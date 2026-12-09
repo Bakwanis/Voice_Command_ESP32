@@ -8,11 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <title>VoxCMD — Kontrol Suara ESP32</title>
 <link rel="manifest" href="manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root{
-  --bg:#0a0e17; --surface:#131926; --surface-2:#1c2333; --surface-3:#252d3f;
-  --border:#232c42; --text:#e6edf7; --text-dim:#8b96ad; --text-dimmer:#5a6478;
-  --accent:#3b82f6; --accent-soft:rgba(59,130,246,.15);
+  --bg:#0c0f2e; --surface:#15193f; --surface-2:#1e2352; --surface-3:#2a3066;
+  --border:#2c3270; --text:#e6edf7; --text-dim:#8b96ad; --text-dimmer:#5a6478;
+  --accent:#2ee6d6; --accent-soft:rgba(46,230,214,.14); --amber:#ffb547;
   --success:#10b981; --success-soft:rgba(16,185,129,.15);
   --danger:#ef4444; --danger-soft:rgba(239,68,68,.15);
   --warning:#f59e0b; --warning-soft:rgba(245,158,11,.15);
@@ -25,7 +27,7 @@
 html,body{height:100%}
 body{
   background:var(--bg); color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  font-family:"Sora",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   font-size:15px; line-height:1.45; overflow:hidden;
   -webkit-font-smoothing:antialiased;
 }
@@ -348,6 +350,26 @@ input,textarea,select{font:inherit;color:inherit}
 .text-dim{color:var(--text-dim)}
 .text-sm{font-size:13px}
 .text-xs{font-size:11px}
+body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
+.btn-primary{color:#06202a}
+.bot{width:150px;height:84px;margin:0 auto 18px;border-radius:28px;background:#0a0d26;border:2px solid var(--border);display:flex;justify-content:center;align-items:center;gap:30px;box-shadow:inset 0 0 22px rgba(46,230,214,.12)}
+.bot i{width:24px;height:34px;border-radius:12px;background:var(--accent);box-shadow:0 0 14px var(--accent);animation:blink 4.5s infinite;transition:all .25s}
+.bot.listen i{height:40px;animation:look 2.4s ease-in-out infinite}
+.bot.happy i{height:14px;border-radius:14px 14px 4px 4px;background:var(--amber);box-shadow:0 0 14px var(--amber);animation:none}
+.bot.sad i{height:10px;background:var(--danger);box-shadow:0 0 12px var(--danger);animation:none}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes look{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+.quick{margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+.quick h3{font-size:15px;margin-bottom:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;padding:7px 13px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--text-dim);font-size:13px}
+.chip.on{background:var(--accent);color:#06202a;font-weight:600}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.qbtn{text-align:left;padding:11px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border);font-size:13px;font-weight:600}
+.qbtn small{display:block;font-weight:400;color:var(--text-dim);margin-top:3px;font-size:11.5px}
+.qbtn:active{background:var(--accent-soft);border-color:var(--accent)}
+.cmd-grp{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);margin-right:6px}
+@media (prefers-reduced-motion:reduce){.bot i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -356,7 +378,7 @@ input,textarea,select{font:inherit;color:inherit}
 
   <!-- ========== TOP BAR ========== -->
   <header id="topbar">
-    <h1>Vox<span>CMD</span></h1>
+    <h1>Robo<span>Vox</span></h1>
     <div class="pills">
       <span id="pillMic" class="pill off">Mic mati</span>
       <span id="pillConn" class="pill">—</span>
@@ -375,6 +397,7 @@ input,textarea,select{font:inherit;color:inherit}
       </div>
 
       <div class="hero">
+        <div id="bot" class="bot" aria-hidden="true"><i></i><i></i></div>
         <div class="mic-wrap">
           <button id="micBtn" class="mic-btn" onclick="toggleMic()" aria-label="Nyalakan mikrofon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -403,6 +426,12 @@ input,textarea,select{font:inherit;color:inherit}
           <div class="fb-sub" id="fbSub">—</div>
           <span class="fb-payload" id="fbPayload" style="display:none"></span>
         </div>
+      </div>
+
+      <div class="quick">
+        <h3>Kontrol cepat</h3>
+        <div id="qChips" class="chips"></div>
+        <div id="qGrid" class="qgrid"></div>
       </div>
 
       <div class="tip">
@@ -486,6 +515,7 @@ input,textarea,select{font:inherit;color:inherit}
           <input id="pauseMs" type="number" min="500" max="4000" step="100"/>
           <div class="help">Waktu diam sebelum perintah dianggap selesai. Default 1500 ms.</div>
         </div>
+        <div class="field"><label><input id="ttsOn" type="checkbox"/> Robot menjawab dengan suara</label></div>
         <button class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan</button>
       </div>
 
@@ -509,7 +539,7 @@ input,textarea,select{font:inherit;color:inherit}
       <div class="card">
         <h3>ℹ️ Tentang</h3>
         <div class="text-sm text-dim" style="line-height:1.7">
-          <b style="color:var(--text)">VoxCMD v2.0</b><br>
+          <b style="color:var(--text)">RoboVox v3.0 — ESP32 + DHT11 + LDR + IR + OLED + DS1302 + 5 sensor sentuh</b><br>
           Kontrol suara untuk ESP32 via WiFi/BLE.<br>
           Dibangun dengan Web Speech API + Web Bluetooth.
         </div>
@@ -578,27 +608,104 @@ input,textarea,select{font:inherit;color:inherit}
    ========================================================================== */
 
 /* ---------- KONSTANTA ---------- */
-const STORAGE_KEY = "voxcmd_v2";
+const STORAGE_KEY = "voxcmd_v3";
 const MAX_LOG = 100;
 const MAX_ACCUM = 150;
 const COOLDOWN_MS = 1500;
 const NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const NUS_RX      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
+/* Kata kerja sinonim otomatis disatukan (lihat SYN): nyalain/hidupkan/aktifkan → nyalakan, matiin/padamkan → matikan, naikin/besarkan → naikkan, kecilkan/pelankan → turunkan, tunjukkan/perlihatkan → tampilkan.
+   "a&b" = semua bagian harus ada (urutan bebas). Payload {n}=angka, {t}=HH:MM, {now}=waktu HP. */
+const CMD_TABLE = [
+ // ---- SENSOR (DHT11, LDR) ----
+ ["Sensor","Cek Suhu","SUHU","suhu ruangan|suhu&berapa|berapa derajat|panas&berapa|temperatur|cek suhu","Cek suhu ruangan"],
+ ["Sensor","Cek Kelembapan","HUMIDITY","kelembapan|kelembaban|humidity|lembap&berapa|cek lembap","Cek kelembapan"],
+ ["Sensor","Cek Cahaya","CAHAYA","cahaya|intensitas cahaya|terang&berapa|gelap&apakah|cek ldr|ruangan gelap","Cek cahaya ruangan"],
+ ["Sensor","Laporan Semua Sensor","SENSOR_ALL","semua sensor|laporan sensor|kondisi ruangan|cek ruangan|keadaan ruangan","Laporan semua sensor"],
+ ["Sensor","Indeks Kenyamanan","KOMFORT","nyaman&ruangan|ruangan&gerah|apakah gerah|indeks kenyamanan","Cek kenyamanan ruangan"],
+ // ---- WAKTU (DS1302) ----
+ ["Waktu","Jam Sekarang","JAM","jam berapa|pukul berapa|waktu sekarang|lihat jam|cek jam","Cek jam"],
+ ["Waktu","Tanggal","TANGGAL","tanggal berapa|tanggal hari ini|tanggal sekarang|bulan apa|tahun berapa","Cek tanggal"],
+ ["Waktu","Hari","HARI","hari apa|sekarang hari","Cek hari"],
+ ["Waktu","Sinkron Jam RTC","RTC_SET:{now}","sinkron jam|sinkronkan jam|atur jam robot|setel jam robot|samakan jam|update jam","Jam robot disamakan dengan HP"],
+ ["Waktu","Pasang Alarm","ALARM_SET:{t}","pasang alarm|setel alarm|atur alarm|bangunkan|alarm jam|alarm pukul","Alarm dipasang"],
+ ["Waktu","Matikan Alarm","ALARM_OFF","matikan alarm|hapus alarm|batalkan alarm|stop alarm|cukup alarm","Alarm dimatikan"],
+ ["Waktu","Cek Alarm","ALARM_INFO","alarm&berapa|cek alarm|alarm aktif|lihat alarm","Cek alarm"],
+ ["Waktu","Timer (menit)","TIMER:{n}","timer|hitung mundur|ingatkan&menit","Timer dimulai"],
+ ["Waktu","Stop Timer","TIMER_OFF","matikan timer|stop timer|batalkan timer|hentikan timer","Timer dihentikan"],
+ ["Waktu","Stopwatch Mulai","SW_START","mulai stopwatch|nyalakan stopwatch|stopwatch mulai","Stopwatch berjalan"],
+ ["Waktu","Stopwatch Stop","SW_STOP","stop stopwatch|matikan stopwatch|hentikan stopwatch","Stopwatch berhenti"],
+ ["Waktu","Jadwal Matikan Semua","SCHED_OFF:{t}","jadwal&matikan semua|jadwalkan&matikan|matikan semua&nanti","Jadwal dibuat"],
+ // ---- TV (IR) ----
+ ["TV","TV Nyala","TV_ON","nyalakan tv|nyalakan televisi|tv nyala|buka tv","TV dinyalakan"],
+ ["TV","TV Mati","TV_OFF","matikan tv|matikan televisi|tv mati|tutup tv","TV dimatikan"],
+ ["TV","Volume Naik","TV_VOL_UP","naikkan volume|volume&naikkan|suara tv&naikkan|volume naik","Volume dinaikkan"],
+ ["TV","Volume Turun","TV_VOL_DOWN","turunkan volume|volume&turunkan|suara tv&turunkan|volume turun","Volume diturunkan"],
+ ["TV","Bisukan TV","TV_MUTE","bisukan|mute|diamkan tv|senyapkan","TV dibisukan"],
+ ["TV","Channel Berikutnya","TV_CH_UP","channel berikutnya|channel selanjutnya|saluran berikutnya|next channel|channel naik","Channel berikutnya"],
+ ["TV","Channel Sebelumnya","TV_CH_DOWN","channel sebelumnya|saluran sebelumnya|channel turun|previous channel","Channel sebelumnya"],
+ ["TV","Pindah Channel","TV_CH:{n}","pindah channel|pindah saluran|buka channel|channel nomor|ke channel","Pindah channel"],
+ // ---- AC (IR) ----
+ ["AC","AC Nyala","AC_ON","nyalakan ac|nyalakan pendingin|ac nyala","AC dinyalakan"],
+ ["AC","AC Mati","AC_OFF","matikan ac|matikan pendingin|ac mati","AC dimatikan"],
+ ["AC","Suhu AC Naik","AC_TEMP_UP","naikkan suhu ac|suhu ac&naikkan|ac&kurang dingin|ac terlalu dingin","Suhu AC dinaikkan"],
+ ["AC","Suhu AC Turun","AC_TEMP_DOWN","turunkan suhu ac|suhu ac&turunkan|ac&lebih dingin|dinginkan","Suhu AC diturunkan"],
+ ["AC","Atur Suhu AC","AC_SET:{n}","ac&derajat|atur suhu ac|setel ac|suhu ac ke","Suhu AC diatur"],
+ ["AC","AC Mode Swing","AC_SWING","swing|ayunkan ac|ac berputar","Swing AC diubah"],
+ // ---- LAMPU & KIPAS (IR) ----
+ ["Lampu","Lampu Nyala","LAMPU_ON","nyalakan lampu|lampu nyala|terangkan ruangan","Lampu dinyalakan"],
+ ["Lampu","Lampu Mati","LAMPU_OFF","matikan lampu|lampu mati|gelapkan ruangan","Lampu dimatikan"],
+ ["Lampu","Lampu Redup","LAMPU_DIM","redupkan lampu|lampu redup|lampu&turunkan","Lampu diredupkan"],
+ ["Lampu","Lampu Terang","LAMPU_BRIGHT","lampu&naikkan|lampu terang|terangkan lampu","Lampu diterangkan"],
+ ["Lampu","Kipas Nyala","KIPAS_ON","nyalakan kipas|kipas nyala","Kipas dinyalakan"],
+ ["Lampu","Kipas Mati","KIPAS_OFF","matikan kipas|kipas mati","Kipas dimatikan"],
+ ["Lampu","Kecepatan Kipas","KIPAS_SPEED","kipas&naikkan|kipas&kencang|kecepatan kipas|kipas&turunkan","Kecepatan kipas diubah"],
+ // ---- OTOMASI ----
+ ["Otomasi","Lampu Otomatis (LDR)","AUTO_LAMPU_ON","lampu otomatis|nyalakan&otomatis lampu|lampu&sensor cahaya","Lampu otomatis aktif"],
+ ["Otomasi","Matikan Lampu Otomatis","AUTO_LAMPU_OFF","matikan lampu otomatis|lampu otomatis&matikan|lampu manual","Lampu otomatis nonaktif"],
+ ["Otomasi","AC Otomatis (DHT11)","AUTO_AC_ON","ac otomatis|nyalakan&otomatis ac|ac&sensor suhu","AC otomatis aktif"],
+ ["Otomasi","Matikan AC Otomatis","AUTO_AC_OFF","matikan ac otomatis|ac otomatis&matikan|ac manual","AC otomatis nonaktif"],
+ ["Otomasi","Mode Tidur","MODE_TIDUR","mode tidur|mau tidur|saya tidur|selamat malam|waktunya tidur","Mode tidur aktif. Selamat tidur"],
+ ["Otomasi","Mode Bangun","MODE_BANGUN","mode bangun|selamat pagi|saya bangun|sudah bangun","Selamat pagi"],
+ ["Otomasi","Mode Nonton","MODE_FILM","mode nonton|mode film|mau nonton|nonton film","Mode nonton aktif"],
+ ["Otomasi","Mode Keluar Rumah","MODE_KELUAR","mode keluar|saya pergi|keluar rumah|berangkat dulu","Semua perangkat dimatikan"],
+ ["Otomasi","Matikan Semua","ALL_OFF","matikan semua|semua mati|padamkan semuanya","Semua dimatikan"],
+ // ---- LAYAR OLED ----
+ ["Layar","Layar Nyala","OLED_ON","nyalakan layar|layar nyala|nyalakan oled","Layar dinyalakan"],
+ ["Layar","Layar Mati","OLED_OFF","matikan layar|layar mati|matikan oled","Layar dimatikan"],
+ ["Layar","Tampilkan Jam","OLED_JAM","tampilkan jam|jam di layar|mode jam","Menampilkan jam"],
+ ["Layar","Tampilkan Sensor","OLED_SENSOR","tampilkan sensor|tampilkan suhu|sensor di layar|dashboard","Menampilkan sensor"],
+ ["Layar","Wajah Robot","OLED_WAJAH","tampilkan wajah|wajah robot|mode wajah","Menampilkan wajah"],
+ ["Layar","Robot Senyum","OLED_SENANG","senyum|tersenyum|ekspresi senang","Robot tersenyum"],
+ ["Layar","Robot Sedih","OLED_SEDIH","sedih|ekspresi sedih","Robot sedih"],
+ ["Layar","Layar Redup","OLED_DIM","redupkan layar|layar&turunkan|layar redup","Layar diredupkan"],
+ ["Layar","Layar Terang","OLED_BRIGHT","terangkan layar|layar&naikkan|layar terang","Layar diterangkan"],
+ // ---- REMOTE IR ----
+ ["Remote","Rekam Remote","IR_LEARN","rekam remote|pelajari remote|belajar remote|simpan tombol remote","Arahkan remote ke robot"],
+ ["Remote","Kirim Rekaman","IR_REPLAY","kirim rekaman|ulangi remote|putar rekaman remote|tembak ir","Kode IR dikirim"],
+ ["Remote","Info Kode IR","IR_INFO","kode ir|cek remote|kode remote","Cek kode IR"],
+ // ---- SENTUH ----
+ ["Sentuh","Aktifkan Sensor Sentuh","TOUCH_ON","nyalakan sentuh|nyalakan sensor sentuh|buka kunci sentuh","Sensor sentuh aktif"],
+ ["Sentuh","Kunci Sensor Sentuh","TOUCH_OFF","matikan sentuh|kunci sentuh|matikan sensor sentuh|kunci tombol","Sensor sentuh dikunci"],
+ ["Sentuh","Status Sentuh","TOUCH_INFO","status sentuh|cek sentuh|tes sentuh|fungsi tombol","Cek sensor sentuh"],
+ // ---- ROBOT ----
+ ["Robot","Sapa Robot","SAPA","halo robot|hai robot|halo|assalamualaikum|apa kabar","Halo! Saya siap membantu"],
+ ["Robot","Status Robot","STATUS","status robot|cek status|robot&baik|kondisi robot","Cek status robot"],
+ ["Robot","Info WiFi","WIFI_INFO","info wifi|alamat ip|sinyal wifi|cek wifi","Cek WiFi"],
+ ["Robot","Mode Senyap","SILENT_ON","mode senyap|jangan berisik|diam robot","Mode senyap aktif"],
+ ["Robot","Mode Normal","SILENT_OFF","mode normal|boleh bicara|nonaktifkan senyap","Mode normal"],
+ ["Robot","Restart Robot","RESTART","restart robot|nyalakan ulang|mulai ulang robot|reboot","Robot dimulai ulang"],
+ ["Robot","Bantuan","HELP","bantuan|apa yang bisa kamu lakukan|daftar perintah|tolong bantu","Buka tab Perintah untuk daftar lengkap"]
+];
+const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
+  id: payload.split(":")[0].toLowerCase(), group, label, payload, reply, keywords: kw.split("|")
+}));
+
 const DEFAULT_STATE = {
-  settings: { lang: "id-ID", pauseMs: 1500 },
+  settings: { lang: "id-ID", pauseMs: 1500, tts: true },
   connection: { mode: "wifi", wifiBase: "" },
-  commands: [
-    { id: "suhu",      label: "Cek Suhu",       keywords: ["suhu","temperatur","temperature","berapa derajat"], payload: "SUHU" },
-    { id: "humidity",  label: "Cek Kelembapan", keywords: ["kelembapan","kelembaban","humidity","lembap"], payload: "HUMIDITY" },
-    { id: "lampu_on",  label: "Lampu ON",       keywords: ["nyalakan lampu","hidupkan lampu","lampu nyala","lampu hidup"], payload: "LAMPU_ON" },
-    { id: "lampu_off", label: "Lampu OFF",      keywords: ["matikan lampu","padamkan lampu","lampu mati","lampu padam"], payload: "LAMPU_OFF" },
-    { id: "tv_on",     label: "TV ON",          keywords: ["nyalakan tv","hidupkan tv","tv nyala","tv hidup"], payload: "TV_ON" },
-    { id: "tv_off",    label: "TV OFF",         keywords: ["matikan tv","padamkan tv","tv mati","tv padam"], payload: "TV_OFF" },
-    { id: "ac_on",     label: "AC ON",          keywords: ["nyalakan ac","hidupkan ac","ac nyala","ac hidup"], payload: "AC_ON" },
-    { id: "ac_off",    label: "AC OFF",         keywords: ["matikan ac","padamkan ac","ac mati","ac padam"], payload: "AC_OFF" },
-    { id: "all_off",   label: "Semua OFF",      keywords: ["matikan semua","semua mati","padamkan semua"], payload: "ALL_OFF" }
-  ]
+  commands: CMDS
 };
 
 /* ---------- STATE RUNTIME ---------- */
@@ -674,6 +781,7 @@ function saveState() {
 
 /* ---------- UI: STATUS ---------- */
 function updateStatus() {
+  setFace(micOn ? "listen" : "");
   const pm = $("pillMic");
   pm.textContent = micOn ? "🎤 Mendengarkan" : "Mic mati";
   pm.className = "pill " + (micOn ? "on" : "off");
@@ -862,57 +970,133 @@ function onResult(event) {
 }
 
 /* ---------- PENCocokan PERINTAH ---------- */
+const SYN = [
+  [/\b(nyalain|hidupin|hidupkan|nyalakanlah|aktifkan|aktifin|onkan|on kan|jalankan)\b/g, "nyalakan"],
+  [/\b(matiin|padamkan|padamin|nonaktifkan|offkan|off kan|mati kan|hentikan)\b/g, "matikan"],
+  [/\b(naikin|besarkan|besarin|gedein|keraskan|kencangkan|tambah|tambahkan|tingkatkan)\b/g, "naikkan"],
+  [/\b(turunin|kecilkan|kecilin|pelankan|kurangi|kurangin|lirihkan)\b/g, "turunkan"],
+  [/\b(tunjukkan|tunjukin|perlihatkan|munculkan|tampilin|lihatkan)\b/g, "tampilkan"],
+  [/\b(brp|berapakah)\b/g, "berapa"], [/\b(televisi)\b/g, "tv"], [/\b(saluran)\b/g, "channel"]
+];
+const NUMW = {satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9,sepuluh:10,sebelas:11,"dua belas":12,"lima belas":15,"dua puluh":20,"tiga puluh":30};
+function canon(s) {
+  let n = " " + normalize(s) + " ";
+  for (const [re, w] of SYN) n = n.replace(re, w);
+  for (const [w, v] of Object.entries(NUMW)) n = n.replace(new RegExp("\\b" + w + "\\b", "g"), v);
+  return n.replace(/\s+/g, " ").trim();
+}
+function hasPhrase(n, p) {
+  return new RegExp("(^|\\s)" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\s|$)").test(n);
+}
+const pad = x => String(x).padStart(2, "0");
+function resolvePayload(payload, raw, n) {
+  if (payload.includes("{now}")) {
+    const d = new Date();
+    payload = payload.replace("{now}", `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`);
+  }
+  if (payload.includes("{t}")) {
+    const m = (raw + " " + n).match(/(\d{1,2})(?:\s*[:.]\s*|\s+lewat\s+)?(\d{2})?/);
+    if (!m) return null;
+    let h = +m[1], mi = +(m[2] || 0);
+    if (/\b(sore|malam)\b/.test(n) && h < 12) h += 12;
+    if (/\bsetengah\b/.test(n)) { h = (h + 23) % 24; mi = 30; }
+    if (h > 23 || mi > 59) return null;
+    payload = payload.replace("{t}", pad(h) + ":" + pad(mi));
+  }
+  if (payload.includes("{n}")) {
+    const m = n.match(/\d+/);
+    if (!m) return null;
+    payload = payload.replace("{n}", m[0]);
+  }
+  return payload;
+}
 function matchCommands(text) {
-  const n = normalize(text);
+  const n = canon(text);
   if (!n) return [];
-  const out = [];
-  const seen = new Set();
+  const hits = [];
   for (const cmd of state.commands) {
-    if (seen.has(cmd.id)) continue;
+    let best = null;
     for (const kw of (cmd.keywords || [])) {
-      const k = normalize(kw);
-      if (!k) continue;
-      const re = new RegExp("(^|\\s)" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\s|$)");
-      if (re.test(n)) {
-        out.push(cmd);
-        seen.add(cmd.id);
-        break;
+      const parts = String(kw).split("&").map(canon).filter(Boolean);
+      if (parts.length && parts.every(p => hasPhrase(n, p))) {
+        const words = parts.join(" ").split(" ");
+        if (!best || words.length > best.length) best = words;
       }
     }
+    if (!best) continue;
+    const payload = resolvePayload(cmd.payload, text, n);
+    if (payload === null) continue;
+    hits.push({ cmd: { ...cmd, payload }, words: best });
   }
-  return out;
+  // Buang perintah yang kata kuncinya cuma bagian dari kata kunci lain yang lebih spesifik
+  return hits.filter(h => !hits.some(o => o !== h && o.words.length > h.words.length &&
+    h.words.every(w => o.words.includes(w)))).map(h => h.cmd);
+}
+
+let speaking = false;
+function speak(text) {
+  if (state.settings.tts === false || !window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = state.settings.lang || "id-ID";
+  speaking = true;
+  u.onend = u.onerror = () => setTimeout(() => { speaking = false; }, 400);
+  speechSynthesis.speak(u);
+}
+let faceTimer = null;
+function setFace(mood, ms) {
+  const b = $("bot"); if (!b) return;
+  clearTimeout(faceTimer);
+  b.className = "bot " + (mood || "");
+  if (ms) faceTimer = setTimeout(() => setFace(micOn ? "listen" : ""), ms);
 }
 
 function processUtterance(text) {
+  if (speaking) return;
   const n = normalize(text);
   if (!n) return;
   const now = Date.now();
   if (n === lastProcessed.text && now - lastProcessed.at < 1000) return;
   lastProcessed = { text: n, at: now };
-
   log("📝 " + text);
   const matches = matchCommands(text);
-
   if (!matches.length) {
-    showFeedback("info", "Tidak ada perintah cocok", "Ucapanmu tidak memicu perintah apapun.", null);
+    setFace("sad", 1500);
+    showFeedback("info", "Belum paham", "Coba ucapkan seperti contoh di Kontrol cepat, atau tambah kata kunci di tab Perintah.", null);
     return;
   }
+  runCommands(matches, now);
+}
 
-  // Gabung semua perintah jadi satu feedback ringkas
-  const labels = matches.map(c => c.label).join(" • ");
-  const payloads = matches.map(c => c.payload).join(" ");
-
+function runCommands(matches, now = Date.now()) {
   for (const cmd of matches) {
-    if (now - (lastSent[cmd.id] || 0) < COOLDOWN_MS) {
-      log("⏭️ Skip (cooldown): " + cmd.label);
-      continue;
-    }
+    if (now - (lastSent[cmd.id] || 0) < COOLDOWN_MS) { log("⏭️ Skip (cooldown): " + cmd.label); continue; }
     lastSent[cmd.id] = now;
     sendCommand(cmd);
   }
-
   vibrate([25, 40, 25]);
-  showFeedback("success", "Dikenali: " + labels, "Mengirim perintah…", payloads);
+  setFace("happy", 1600);
+  speak(matches.map(c => c.reply).filter(Boolean).join(". "));
+  showFeedback("success", "Dikenali: " + matches.map(c => c.label).join(" • "), "Mengirim perintah…", matches.map(c => c.payload).join(" "));
+}
+
+let quickGroup = null;
+function renderQuick() {
+  const groups = [...new Set(state.commands.map(c => c.group || "Lainnya"))];
+  if (!groups.includes(quickGroup)) quickGroup = groups[0];
+  $("qChips").innerHTML = groups.map(g =>
+    `<button class="chip ${g === quickGroup ? "on" : ""}" onclick="quickGroup='${esc(g)}';renderQuick()">${esc(g)}</button>`).join("");
+  $("qGrid").innerHTML = state.commands.filter(c => (c.group || "Lainnya") === quickGroup).map(c =>
+    `<button class="qbtn" onclick="quickSend('${esc(c.id)}')">${esc(c.label)}<small>“${esc(c.keywords[0].replace(/&/g, " … "))}”</small></button>`).join("");
+}
+function quickSend(id) {
+  const c = state.commands.find(x => x.id === id);
+  if (!c) return;
+  if (/\{[nt]\}/.test(c.payload)) {
+    toast("Perintah ini butuh angka/jam — ucapkan, mis. “" + c.keywords[0] + " 7”", "info");
+    return;
+  }
+  runCommands([{ ...c, payload: resolvePayload(c.payload, "", "") }]);
 }
 
 /* ---------- PENGIRIMAN ---------- */
@@ -931,6 +1115,8 @@ async function sendCommand(cmd) {
       const r = await fetch(url, { mode: "cors", cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       log(`✅ ${cmd.label} → ${cmd.payload} (HTTP ${r.status})`);
+      const txt = (await r.text()).trim();
+      if (txt && txt.length < 160 && !/^ok$/i.test(txt)) { log("🤖 " + txt); showFeedback("success", cmd.label, txt, cmd.payload); speak(txt); }
     } catch (e) {
       log(`❌ Gagal ${cmd.label}: ${e.message}`);
       showFeedback("error", "Gagal kirim: " + cmd.label, e.message, cmd.payload);
@@ -1029,6 +1215,7 @@ function disconnectBT() {
 
 /* ---------- PERINTAH: RENDER ---------- */
 function renderCommands() {
+  if ($("qGrid")) renderQuick();
   const search = ($("searchCmd").value || "").toLowerCase().trim();
   const list = $("cmdList");
   list.innerHTML = "";
@@ -1051,7 +1238,7 @@ function renderCommands() {
       el.className = "cmd-card";
       el.innerHTML = `
         <div class="cc-head">
-          <div class="cc-label">${esc(cmd.label)}</div>
+          <div class="cc-label"><span class="cmd-grp">${esc(cmd.group || "Lainnya")}</span>${esc(cmd.label)}</div>
           <div class="cc-payload">${esc(cmd.payload)}</div>
         </div>
         <div class="cc-keywords">
@@ -1200,6 +1387,7 @@ function resetCmds() {
 /* ---------- PENGATURAN ---------- */
 function saveSettings() {
   state.settings.lang = $("langSelect").value;
+  state.settings.tts = $("ttsOn").checked;
   state.settings.pauseMs = Math.max(500, Math.min(4000, parseInt($("pauseMs").value, 10) || 1500));
   saveState();
   // Rebuild recognizer agar bahasa baru berlaku
@@ -1215,6 +1403,8 @@ function init() {
   $("connMode").value = state.connection.mode || "wifi";
   $("langSelect").value = state.settings.lang || "id-ID";
   $("pauseMs").value = state.settings.pauseMs || 1500;
+  $("ttsOn").checked = state.settings.tts !== false;
+  renderQuick();
 
   onConnModeChange();
   renderCommands();
