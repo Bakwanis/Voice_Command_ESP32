@@ -62,7 +62,7 @@ input,textarea,select{font:inherit;color:inherit}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 
 #bottombar{
-  display:grid;grid-template-columns:repeat(3,1fr);
+  display:grid;grid-template-columns:repeat(5,1fr);
   border-top:1px solid var(--border);background:var(--surface);
   padding-bottom:var(--safe-b);flex-shrink:0;
 }
@@ -154,7 +154,7 @@ input,textarea,select{font:inherit;color:inherit}
 .feedback .fb-icon{font-size:22px;line-height:1;flex-shrink:0}
 .feedback .fb-body{flex:1;min-width:0}
 .feedback .fb-title{font-weight:700;font-size:15px;color:var(--text);margin-bottom:2px}
-.feedback .fb-sub{font-size:13px;color:var(--text-dim);word-break:break-word}
+.feedback .fb-sub{white-space:pre-line;font-size:13px;color:var(--text-dim);word-break:break-word}
 .feedback .fb-payload{
   font-family:ui-monospace,monospace;font-size:11px;margin-top:4px;
   color:var(--text-dim);background:rgba(0,0,0,.25);padding:2px 6px;
@@ -369,6 +369,15 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 .qbtn small{display:block;font-weight:400;color:var(--text-dim);margin-top:3px;font-size:11.5px}
 .qbtn:active{background:var(--accent-soft);border-color:var(--accent)}
 .cmd-grp{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);margin-right:6px}
+.clock{text-align:center;padding:28px 12px 22px;margin-bottom:14px;border-radius:24px;background:#0a0d26;border:2px solid var(--border)}
+.clk-time{font-size:clamp(54px,17vw,92px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent);text-shadow:0 0 24px rgba(46,230,214,.35);line-height:1}
+.clk-period{margin:8px auto 14px;display:inline-block;padding:4px 14px;border-radius:var(--r-pill);background:rgba(255,181,71,.15);color:var(--amber);font-weight:600}
+.clk-date{font-size:20px;font-weight:600;margin-bottom:4px}
+.rhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rbtn{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--border)}
+.rbtn small{display:block;color:var(--text-dim);font-size:11.5px}
+.rbtn .ok{color:var(--success);font-size:12px}.rbtn .no{color:var(--warning);font-size:12px}
+.rcard input{flex:1;min-width:0;padding:9px 11px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border)}
 @media (prefers-reduced-motion:reduce){.bot i{animation:none!important}}
 </style>
 </head>
@@ -463,6 +472,33 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
         Total <b id="cmdCount">0</b> perintah
       </div>
 
+    </section>
+
+    <!-- ===== TAB: JAM ===== -->
+    <section id="tab-jam" class="tab-panel hidden">
+      <div class="clock">
+        <div id="clkTime" class="clk-time">--:--:--</div>
+        <div id="clkPeriod" class="clk-period">—</div>
+        <div id="clkDate" class="clk-date">—</div>
+        <div id="clkWeek" class="text-sm text-dim">—</div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="syncRTC()">Samakan jam robot (DS1302) dengan HP</button>
+      <div class="tip mt-12">Tanya dengan suara: “jam berapa”, “menit berapa”, “detik berapa”, “jam lengkap”, “tanggal berapa”, “tanggal saja”, “hari apa”, “besok hari apa”, “bulan apa”, “bulan ke berapa”, “tahun berapa”, “minggu ke berapa”, “sekarang pagi atau siang”.<br><br>Hitung: “11 kali 11”, “5 tambah 3 kali 2”, “akar 144”, “2 pangkat 10”, “jelaskan perkalian”, “kasih soal matematika”.</div>
+    </section>
+
+    <!-- ===== TAB: REMOTE ===== -->
+    <section id="tab-remote" class="tab-panel hidden">
+      <div class="card">
+        <h3>📡 Daftarkan remote</h3>
+        <div class="chips">
+          <button class="chip" onclick="addRemote('tv',true)">+ TV</button><button class="chip" onclick="addRemote('ac',true)">+ AC</button>
+          <button class="chip" onclick="addRemote('lampu',true)">+ Lampu</button><button class="chip" onclick="addRemote('kipas',true)">+ Kipas</button>
+        </div>
+        <div class="row full mt-8"><input id="newRemote" placeholder="Nama lain, mis. proyektor" style="flex:1;min-width:0;padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)"/>
+          <button class="btn btn-primary" onclick="addRemote($('newRemote').value,true);$('newRemote').value=''">Tambah</button></div>
+        <div class="help mt-8">Cara: tambah remote → tambah tombol → ketuk Rekam → tekan tombol di remote asli ke arah IR receiver. ESP32 menyimpan kodenya. Bisa juga lewat suara: “daftarkan remote tv”, “rekam tombol power remote tv”, lalu “nyalakan tv” atau “tekan tombol mute remote tv”.</div>
+      </div>
+      <div id="remoteList"></div>
     </section>
 
     <!-- ===== TAB: SETELAN ===== -->
@@ -560,6 +596,14 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <span>Perintah</span>
       <span id="tabBadge" class="badge hidden">0</span>
     </button>
+    <button class="tab-btn" data-tab="jam" onclick="switchTab('jam')">
+      <span class="ico">🕐</span>
+      <span>Jam</span>
+    </button>
+    <button class="tab-btn" data-tab="remote" onclick="switchTab('remote')">
+      <span class="ico">📡</span>
+      <span>Remote</span>
+    </button>
     <button class="tab-btn" data-tab="setelan" onclick="switchTab('setelan')">
       <span class="ico">⚙️</span>
       <span>Setelan</span>
@@ -608,7 +652,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
    ========================================================================== */
 
 /* ---------- KONSTANTA ---------- */
-const STORAGE_KEY = "voxcmd_v3";
+const STORAGE_KEY = "voxcmd_v4";
 const MAX_LOG = 100;
 const MAX_ACCUM = 150;
 const COOLDOWN_MS = 1500;
@@ -621,13 +665,10 @@ const CMD_TABLE = [
  // ---- SENSOR (DHT11, LDR) ----
  ["Sensor","Cek Suhu","SUHU","suhu ruangan|suhu&berapa|berapa derajat|panas&berapa|temperatur|cek suhu","Cek suhu ruangan"],
  ["Sensor","Cek Kelembapan","HUMIDITY","kelembapan|kelembaban|humidity|lembap&berapa|cek lembap","Cek kelembapan"],
- ["Sensor","Cek Cahaya","CAHAYA","cahaya|intensitas cahaya|terang&berapa|gelap&apakah|cek ldr|ruangan gelap","Cek cahaya ruangan"],
+ ["Sensor","Cek Cahaya","CAHAYA","cahaya&berapa|cek cahaya|intensitas cahaya|seberapa terang|terang&berapa|gelap&apakah|cek ldr|ruangan gelap","Cek cahaya ruangan"],
  ["Sensor","Laporan Semua Sensor","SENSOR_ALL","semua sensor|laporan sensor|kondisi ruangan|cek ruangan|keadaan ruangan","Laporan semua sensor"],
  ["Sensor","Indeks Kenyamanan","KOMFORT","nyaman&ruangan|ruangan&gerah|apakah gerah|indeks kenyamanan","Cek kenyamanan ruangan"],
  // ---- WAKTU (DS1302) ----
- ["Waktu","Jam Sekarang","JAM","jam berapa|pukul berapa|waktu sekarang|lihat jam|cek jam","Cek jam"],
- ["Waktu","Tanggal","TANGGAL","tanggal berapa|tanggal hari ini|tanggal sekarang|bulan apa|tahun berapa","Cek tanggal"],
- ["Waktu","Hari","HARI","hari apa|sekarang hari","Cek hari"],
  ["Waktu","Sinkron Jam RTC","RTC_SET:{now}","sinkron jam|sinkronkan jam|atur jam robot|setel jam robot|samakan jam|update jam","Jam robot disamakan dengan HP"],
  ["Waktu","Pasang Alarm","ALARM_SET:{t}","pasang alarm|setel alarm|atur alarm|bangunkan|alarm jam|alarm pukul","Alarm dipasang"],
  ["Waktu","Matikan Alarm","ALARM_OFF","matikan alarm|hapus alarm|batalkan alarm|stop alarm|cukup alarm","Alarm dimatikan"],
@@ -642,7 +683,7 @@ const CMD_TABLE = [
  ["TV","TV Mati","TV_OFF","matikan tv|matikan televisi|tv mati|tutup tv","TV dimatikan"],
  ["TV","Volume Naik","TV_VOL_UP","naikkan volume|volume&naikkan|suara tv&naikkan|volume naik","Volume dinaikkan"],
  ["TV","Volume Turun","TV_VOL_DOWN","turunkan volume|volume&turunkan|suara tv&turunkan|volume turun","Volume diturunkan"],
- ["TV","Bisukan TV","TV_MUTE","bisukan|mute|diamkan tv|senyapkan","TV dibisukan"],
+ ["TV","Bisukan TV","TV_MUTE","bisukan tv|mute|tv&bisukan|diamkan tv|senyapkan tv","TV dibisukan"],
  ["TV","Channel Berikutnya","TV_CH_UP","channel berikutnya|channel selanjutnya|saluran berikutnya|next channel|channel naik","Channel berikutnya"],
  ["TV","Channel Sebelumnya","TV_CH_DOWN","channel sebelumnya|saluran sebelumnya|channel turun|previous channel","Channel sebelumnya"],
  ["TV","Pindah Channel","TV_CH:{n}","pindah channel|pindah saluran|buka channel|channel nomor|ke channel","Pindah channel"],
@@ -650,9 +691,9 @@ const CMD_TABLE = [
  ["AC","AC Nyala","AC_ON","nyalakan ac|nyalakan pendingin|ac nyala","AC dinyalakan"],
  ["AC","AC Mati","AC_OFF","matikan ac|matikan pendingin|ac mati","AC dimatikan"],
  ["AC","Suhu AC Naik","AC_TEMP_UP","naikkan suhu ac|suhu ac&naikkan|ac&kurang dingin|ac terlalu dingin","Suhu AC dinaikkan"],
- ["AC","Suhu AC Turun","AC_TEMP_DOWN","turunkan suhu ac|suhu ac&turunkan|ac&lebih dingin|dinginkan","Suhu AC diturunkan"],
+ ["AC","Suhu AC Turun","AC_TEMP_DOWN","turunkan suhu ac|suhu ac&turunkan|ac&lebih dingin|dinginkan ruangan|ac&dingin sekali","Suhu AC diturunkan"],
  ["AC","Atur Suhu AC","AC_SET:{n}","ac&derajat|atur suhu ac|setel ac|suhu ac ke","Suhu AC diatur"],
- ["AC","AC Mode Swing","AC_SWING","swing|ayunkan ac|ac berputar","Swing AC diubah"],
+ ["AC","AC Mode Swing","AC_SWING","swing ac|ac&swing|ayunkan ac|arah angin ac","Swing AC diubah"],
  // ---- LAMPU & KIPAS (IR) ----
  ["Lampu","Lampu Nyala","LAMPU_ON","nyalakan lampu|lampu nyala|terangkan ruangan","Lampu dinyalakan"],
  ["Lampu","Lampu Mati","LAMPU_OFF","matikan lampu|lampu mati|gelapkan ruangan","Lampu dimatikan"],
@@ -677,26 +718,24 @@ const CMD_TABLE = [
  ["Layar","Tampilkan Jam","OLED_JAM","tampilkan jam|jam di layar|mode jam","Menampilkan jam"],
  ["Layar","Tampilkan Sensor","OLED_SENSOR","tampilkan sensor|tampilkan suhu|sensor di layar|dashboard","Menampilkan sensor"],
  ["Layar","Wajah Robot","OLED_WAJAH","tampilkan wajah|wajah robot|mode wajah","Menampilkan wajah"],
- ["Layar","Robot Senyum","OLED_SENANG","senyum|tersenyum|ekspresi senang","Robot tersenyum"],
- ["Layar","Robot Sedih","OLED_SEDIH","sedih|ekspresi sedih","Robot sedih"],
+ ["Layar","Robot Senyum","OLED_SENANG","robot senyum|coba senyum|tersenyumlah|ekspresi senang","Robot tersenyum"],
+ ["Layar","Robot Sedih","OLED_SEDIH","robot sedih|ekspresi sedih|pasang wajah sedih","Robot sedih"],
  ["Layar","Layar Redup","OLED_DIM","redupkan layar|layar&turunkan|layar redup","Layar diredupkan"],
  ["Layar","Layar Terang","OLED_BRIGHT","terangkan layar|layar&naikkan|layar terang","Layar diterangkan"],
  // ---- REMOTE IR ----
- ["Remote","Rekam Remote","IR_LEARN","rekam remote|pelajari remote|belajar remote|simpan tombol remote","Arahkan remote ke robot"],
- ["Remote","Kirim Rekaman","IR_REPLAY","kirim rekaman|ulangi remote|putar rekaman remote|tembak ir","Kode IR dikirim"],
  ["Remote","Info Kode IR","IR_INFO","kode ir|cek remote|kode remote","Cek kode IR"],
  // ---- SENTUH ----
  ["Sentuh","Aktifkan Sensor Sentuh","TOUCH_ON","nyalakan sentuh|nyalakan sensor sentuh|buka kunci sentuh","Sensor sentuh aktif"],
  ["Sentuh","Kunci Sensor Sentuh","TOUCH_OFF","matikan sentuh|kunci sentuh|matikan sensor sentuh|kunci tombol","Sensor sentuh dikunci"],
  ["Sentuh","Status Sentuh","TOUCH_INFO","status sentuh|cek sentuh|tes sentuh|fungsi tombol","Cek sensor sentuh"],
  // ---- ROBOT ----
- ["Robot","Sapa Robot","SAPA","halo robot|hai robot|halo|assalamualaikum|apa kabar","Halo! Saya siap membantu"],
+ ["Robot","Sapa Robot","SAPA","halo robot|hai robot|halo|hai|assalamualaikum|apa kabar|selamat siang|selamat sore","Halo! Saya siap membantu"],
  ["Robot","Status Robot","STATUS","status robot|cek status|robot&baik|kondisi robot","Cek status robot"],
  ["Robot","Info WiFi","WIFI_INFO","info wifi|alamat ip|sinyal wifi|cek wifi","Cek WiFi"],
  ["Robot","Mode Senyap","SILENT_ON","mode senyap|jangan berisik|diam robot","Mode senyap aktif"],
  ["Robot","Mode Normal","SILENT_OFF","mode normal|boleh bicara|nonaktifkan senyap","Mode normal"],
  ["Robot","Restart Robot","RESTART","restart robot|nyalakan ulang|mulai ulang robot|reboot","Robot dimulai ulang"],
- ["Robot","Bantuan","HELP","bantuan|apa yang bisa kamu lakukan|daftar perintah|tolong bantu","Buka tab Perintah untuk daftar lengkap"]
+ ["Robot","Bantuan","HELP","bantuan|apa yang bisa kamu lakukan|daftar perintah|kamu bisa apa|bisa apa saja","Buka tab Perintah untuk daftar lengkap"]
 ];
 const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
   id: payload.split(":")[0].toLowerCase(), group, label, payload, reply, keywords: kw.split("|")
@@ -705,6 +744,7 @@ const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
 const DEFAULT_STATE = {
   settings: { lang: "id-ID", pauseMs: 1500, tts: true },
   connection: { mode: "wifi", wifiBase: "" },
+  remotes: [],
   commands: CMDS
 };
 
@@ -769,6 +809,7 @@ function loadState() {
     if (s.settings) Object.assign(m.settings, s.settings);
     if (s.connection) Object.assign(m.connection, s.connection);
     if (Array.isArray(s.commands)) m.commands = s.commands;
+    if (Array.isArray(s.remotes)) m.remotes = s.remotes;
     return m;
   } catch (_) {
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1051,6 +1092,288 @@ function setFace(mood, ms) {
   if (ms) faceTimer = setTimeout(() => setFace(micOn ? "listen" : ""), ms);
 }
 
+/* =========================================================
+   OTAK LOKAL: matematika, waktu/tanggal, belajar, remote IR
+   ========================================================= */
+const NW = {nol:0,kosong:0,satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9,sepuluh:10,sebelas:11};
+function numWords(s) {
+  const t = s.split(" "), out = [];
+  const isNum = w => w in NW || ["belas","puluh","ratus","seratus","ribu","seribu","juta"].includes(w);
+  for (let i = 0; i < t.length;) {
+    if (!(t[i] in NW || t[i] === "seratus" || t[i] === "seribu")) { out.push(t[i++]); continue; }
+    let total = 0, h = 0, s2 = 0;
+    for (; i < t.length && isNum(t[i]); i++) {
+      const w = t[i];
+      if (w in NW) s2 += NW[w];
+      else if (w === "belas") s2 += 10;
+      else if (w === "puluh") s2 *= 10;
+      else if (w === "ratus") { h += s2 * 100; s2 = 0; }
+      else if (w === "seratus") h += 100;
+      else if (w === "ribu") { total += (h + s2) * 1000; h = s2 = 0; }
+      else if (w === "seribu") total += 1000;
+      else if (w === "juta") { total += (h + s2) * 1e6; h = s2 = 0; }
+    }
+    out.push(String(total + h + s2));
+  }
+  return out.join(" ");
+}
+
+/* ---------- MATEMATIKA ---------- */
+function toExpr(raw) {
+  let s = " " + raw.toLowerCase().replace(/[?!]/g, " ").replace(/(\d),(\d)/g, "$1.$2") + " ";
+  s = numWords(s.replace(/\s+/g, " ").trim());
+  const R = [
+    [/akar pangkat (3|tiga) dari|akar pangkat 3|akar kubik( dari)?/g, " cbrt "],
+    [/akar kuadrat( dari)?|akar dari|akar|√/g, " sqrt "],
+    [/pangkat (2|dua)|kuadrat/g, " ^ 2 "], [/pangkat (3|tiga)|kubik/g, " ^ 3 "],
+    [/dipangkatkan( dengan)?|pangkat/g, " ^ "],
+    [/ditambah( dengan)?|tambah|plus|\+/g, " + "],
+    [/dikurangi( dengan)?|\bkurang\b|minus|−/g, " - "],
+    [/dikalikan( dengan)?|dikali( dengan)?|\bkali\b|×|\*/g, " * "],
+    [/(\d)\s*x\s*(\d)/g, "$1 * $2"],
+    [/dibagi( dengan)?|\bbagi\b|÷|:/g, " / "],
+    [/kurung buka/g, " ( "], [/kurung tutup/g, " ) "]
+  ];
+  for (const [re, w] of R) s = s.replace(re, w);
+  const toks = s.match(/\d+(\.\d+)?|sqrt|cbrt|[-+*/^()]/g) || [];
+  return toks;
+}
+function parseMath(toks) {
+  let i = 0;
+  const peek = () => toks[i], next = () => toks[i++];
+  function prim() {
+    const t = next();
+    if (t === undefined) throw 0;
+    if (t === "-") return { op: "neg", a: prim() };
+    if (t === "(") { const e = add(); if (next() !== ")") throw 0; return e; }
+    if (t === "sqrt" || t === "cbrt") return { op: t, a: pow() };
+    if (/^\d/.test(t)) return { v: +t };
+    throw 0;
+  }
+  function pow() { const b = prim(); if (peek() === "^") { next(); return { op: "^", a: b, b: pow() }; } return b; }
+  function mul() { let a = pow(); while (peek() === "*" || peek() === "/") { const o = next(); a = { op: o, a, b: pow() }; } return a; }
+  function add() { let a = mul(); while (peek() === "+" || peek() === "-") { const o = next(); a = { op: o, a, b: mul() }; } return a; }
+  const e = add(); if (i !== toks.length) throw 0; return e;
+}
+const fmtN = x => Number.isInteger(x) ? x.toLocaleString("id-ID") : (+x.toFixed(4)).toLocaleString("id-ID", { maximumFractionDigits: 4 });
+const SYM = { "+": "+", "-": "−", "*": "×", "/": ":", "^": "^" };
+function evalSteps(e, steps) {
+  if ("v" in e) return e.v;
+  const a = evalSteps(e.a, steps);
+  if (e.op === "neg") return -a;
+  if (e.op === "sqrt" || e.op === "cbrt") {
+    if (e.op === "sqrt" && a < 0) throw new Error("Akar dari bilangan negatif tidak ada di bilangan real");
+    const r = e.op === "sqrt" ? Math.sqrt(a) : Math.cbrt(a);
+    steps.push(`${e.op === "sqrt" ? "√" : "∛"}${fmtN(a)} = ${fmtN(r)}` + (Number.isInteger(r) ? `  (karena ${fmtN(r)} × ${fmtN(r)}${e.op === "cbrt" ? " × " + fmtN(r) : ""} = ${fmtN(a)})` : ""));
+    return r;
+  }
+  const b = evalSteps(e.b, steps);
+  if (e.op === "/" && b === 0) throw new Error("Tidak bisa dibagi dengan nol");
+  const r = { "+": a + b, "-": a - b, "*": a * b, "/": a / b, "^": Math.pow(a, b) }[e.op];
+  steps.push(`${fmtN(a)} ${SYM[e.op]} ${fmtN(b)} = ${fmtN(r)}`);
+  return r;
+}
+function mathTip(e, r) {
+  if (!e.b || !("v" in e.a) || !("v" in e.b)) return "";
+  const a = e.a.v, b = e.b.v;
+  if (e.op === "*" && Number.isInteger(a) && Number.isInteger(b) && b >= 10 && b < 100 && b % 10) {
+    const p = b - b % 10, q = b % 10;
+    return `Cara cepat: ${a} × ${b} = ${a} × ${p} + ${a} × ${q} = ${fmtN(a * p)} + ${fmtN(a * q)} = ${fmtN(r)}`;
+  }
+  if (e.op === "^" && Number.isInteger(b) && b >= 2 && b <= 6) return `Artinya ${Array(b).fill(fmtN(a)).join(" × ")} = ${fmtN(r)}`;
+  if (e.op === "/" && Number.isInteger(a) && Number.isInteger(b) && a % b) return `${a} : ${b} = ${Math.floor(a / b)} sisa ${a % b}`;
+  return "";
+}
+function tryMath(raw) {
+  const n = normalize(raw);
+  if (/\b(jam|pukul|alarm|timer|menit|detik|channel|saluran|derajat|volume)\b/.test(n)) return false;
+  const toks = toExpr(raw);
+  if (!toks.some(t => /[-+*/^]|sqrt|cbrt/.test(t)) || !toks.some(t => /^\d/.test(t))) return false;
+  let tree;
+  try { tree = parseMath(toks); } catch (_) { return false; }
+  try {
+    const steps = [], r = evalSteps(tree, steps);
+    const tip = mathTip(tree, r);
+    const lines = (steps.length > 1 ? ["Langkah (kali/bagi dulu, lalu tambah/kurang):", ...steps] : steps.filter(x => x.includes("karena"))).concat(tip ? [tip] : []);
+    answer("🧮", "Hasilnya " + fmtN(r), lines.join("\n"), "Hasilnya " + fmtN(r), "MATH:" + (+r.toFixed(4)));
+  } catch (err) { answer("🧮", "Tidak bisa dihitung", err.message, err.message); }
+  return true;
+}
+
+/* ---------- PELAJARAN & KUIS ---------- */
+const LESSONS = {
+  penjumlahan: "Penjumlahan (+) = menggabungkan. 7 + 5 = 12. Tips: genapkan dulu ke 10: 7 + 3 = 10, sisa 2, jadi 12.",
+  pengurangan: "Pengurangan (−) = mengambil. 15 − 8 = 7. Tips: hitung naik dari 8 ke 15, jaraknya 7.",
+  perkalian: "Perkalian (×) = penjumlahan berulang. 4 × 3 = 4 + 4 + 4 = 12. Tips: pecah angka, 12 × 11 = 12 × 10 + 12 = 132.",
+  pembagian: "Pembagian (:) = membagi rata. 12 : 3 = 4 karena 3 × 4 = 12. Kalau tidak habis ada sisa: 14 : 3 = 4 sisa 2.",
+  pangkat: "Pangkat = perkalian berulang angka yang sama. 2³ = 2 × 2 × 2 = 8. Pangkat 2 disebut kuadrat: 5² = 25.",
+  akar: "Akar = kebalikan pangkat. √49 = 7 karena 7 × 7 = 49. Akar pangkat tiga: ∛27 = 3 karena 3 × 3 × 3 = 27.",
+  urutan: "Urutan hitung: kurung dulu, lalu pangkat/akar, lalu kali dan bagi (dari kiri), terakhir tambah dan kurang. 2 + 3 × 4 = 2 + 12 = 14."
+};
+const LESSON_KEYS = { tambah: "penjumlahan", jumlah: "penjumlahan", kurang: "pengurangan", kali: "perkalian", bagi: "pembagian", pangkat: "pangkat", kuadrat: "pangkat", akar: "akar", urutan: "urutan", kabataku: "urutan" };
+let quiz = null;
+function tryLearn(n) {
+  if (/\b(soal|kuis|latihan|tes aku|uji aku)\b/.test(n) && /\b(beri|kasih|buat|mulai|ayo|minta|matematika|lagi)\b/.test(n)) {
+    const ops = ["+", "-", "*", "/"], o = ops[Math.floor(Math.random() * 4)];
+    let a = 2 + Math.floor(Math.random() * 20), b = 2 + Math.floor(Math.random() * 12);
+    if (o === "/") a = a * b; if (o === "-" && b > a) [a, b] = [b, a];
+    quiz = { q: `${a} ${SYM[o]} ${b}`, ans: { "+": a + b, "-": a - b, "*": a * b, "/": a / b }[o] };
+    answer("📚", `Berapa ${quiz.q}?`, "Ucapkan jawabanmu, mis. “jawabannya 12”.", `Berapa ${quiz.q.replace("×", "kali").replace(":", "dibagi").replace("−", "dikurangi")}?`);
+    return true;
+  }
+  if (/\b(apa itu|jelaskan|belajar|ajari|ajarkan|pelajari|cara|bagaimana|apa arti)\b/.test(n)) {
+    for (const [k, v] of Object.entries(LESSON_KEYS)) if (n.includes(k)) { answer("📚", v[0].toUpperCase() + v.slice(1), LESSONS[v], LESSONS[v]); return true; }
+  }
+  return false;
+}
+function tryQuizAnswer(raw) {
+  if (!quiz) return false;
+  const m = numWords(normalize(raw).replace(/(\d) (\d{3})\b/g, "$1$2")).match(/-?\d+(\.\d+)?/);
+  if (!m || toExpr(raw).some(t => /[+*/^]/.test(t))) return false;
+  const ok = +m[0] === quiz.ans, q = quiz; quiz = null;
+  answer(ok ? "🎉" : "💡", ok ? "Benar!" : "Belum tepat", `${q.q} = ${fmtN(q.ans)}. Ucapkan “soal lagi” untuk lanjut.`, ok ? "Benar, hebat!" : `Belum tepat. Jawabannya ${fmtN(q.ans)}`);
+  return true;
+}
+
+/* ---------- WAKTU & TANGGAL ---------- */
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+function periode(d) {
+  const m = d.getHours() * 60 + d.getMinutes();
+  return m < 240 ? "malam" : m < 330 ? "subuh" : m < 660 ? "pagi" : m < 900 ? "siang" : m < 1080 ? "sore" : m < 1140 ? "senja" : "malam";
+}
+const weekOfMonth = d => Math.ceil(d.getDate() / 7);
+function weekOfYear(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+}
+const fullDate = d => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+const hms = d => [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join(":");
+function tryTime(n) {
+  if (/\b(alarm|timer|jadwal|stopwatch|sinkron|samakan|atur|setel|pasang)\b/.test(n)) return false;
+  const d = new Date(), H = d.getHours(), p = periode(d);
+  if (/\bbesok\b/.test(n) && /hari apa/.test(n)) { const x = new Date(+d + 864e5); return answer("📅", "Besok " + HARI[x.getDay()], "", "Besok hari " + HARI[x.getDay()], "INFO_HARI:" + x.getDay()); }
+  if (/\bkemarin\b/.test(n) && /hari apa/.test(n)) { const x = new Date(+d - 864e5); return answer("📅", "Kemarin " + HARI[x.getDay()], "", "Kemarin hari " + HARI[x.getDay()], "INFO_HARI:" + x.getDay()); }
+  if (/\btanggal\b/.test(n) && /\b(saja|aja|doang|ke berapa|keberapa|angkanya)\b/.test(n)) return answer("📅", "Tanggal " + d.getDate(), "", "Tanggal " + d.getDate(), "INFO_TGL:" + d.getDate());
+  if (/tanggal (berapa|hari ini|sekarang|lengkap)|hari ini tanggal|hari dan tanggal|hari tanggal/.test(n)) return answer("📅", fullDate(d), "", "Sekarang " + fullDate(d), `INFO_TANGGAL:${d.getDay()},${d.getDate()},${d.getMonth() + 1},${d.getFullYear()}`);
+  if (/hari apa|hari ini hari/.test(n)) return answer("📅", HARI[d.getDay()], "", "Hari " + HARI[d.getDay()], "INFO_HARI:" + d.getDay());
+  if (/bulan (ke ?berapa|keberapa|angka)/.test(n)) return answer("📅", "Bulan ke-" + (d.getMonth() + 1), "", "Bulan ke " + (d.getMonth() + 1), "INFO_BULAN:" + (d.getMonth() + 1));
+  if (/bulan (apa|berapa|sekarang|ini)/.test(n)) return answer("📅", BULAN[d.getMonth()], "", "Bulan " + BULAN[d.getMonth()], "INFO_BULAN:" + (d.getMonth() + 1));
+  if (/tahun (berapa|apa|sekarang|ini)/.test(n) && !/minggu|pekan/.test(n)) return answer("📅", String(d.getFullYear()), "", "Tahun " + d.getFullYear(), "INFO_TAHUN:" + d.getFullYear());
+  if (/(minggu|pekan) (ke ?berapa|keberapa)/.test(n)) {
+    if (/tahun/.test(n)) return answer("📅", "Minggu ke-" + weekOfYear(d) + " tahun " + d.getFullYear(), "", "Minggu ke " + weekOfYear(d), "INFO_MINGGU_TAHUN:" + weekOfYear(d));
+    const w = weekOfMonth(d);
+    return answer("📅", "Minggu ke-" + w, `Bulan ${BULAN[d.getMonth()]} punya ${Math.ceil(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() / 7)} minggu (hari ke-1–7 = minggu ke-1, dst). Hari ini tanggal ${d.getDate()}.`, "Minggu ke " + w, "INFO_MINGGU:" + w);
+  }
+  if (/\bdetik\b/.test(n) && /berapa|sekarang/.test(n) && !/\bjam\b/.test(n)) return answer("⏱️", "Detik ke-" + d.getSeconds(), "", "Detik ke " + d.getSeconds(), "INFO_DETIK:" + d.getSeconds());
+  if (/\bmenit\b/.test(n) && /berapa|sekarang/.test(n) && !/\bjam\b|lagi/.test(n)) return answer("⏱️", "Menit ke-" + d.getMinutes(), "", "Menit ke " + d.getMinutes(), "INFO_MENIT:" + d.getMinutes());
+  if (/lengkap|jam menit|menit detik|waktu sekarang|waktu saat ini|jam detail/.test(n) && /jam|waktu|pukul/.test(n)) return answer("🕐", hms(d), p[0].toUpperCase() + p.slice(1), `Pukul ${H} lewat ${d.getMinutes()} menit ${d.getSeconds()} detik`, "INFO_WAKTU:" + hms(d));
+  if (/(jam|pukul) berapa|sekarang jam|sekarang pukul|lihat jam|cek jam/.test(n)) { const h12 = H % 12 || 12; return answer("🕐", `Jam ${h12} ${p}`, `Pukul ${pad(H)}.00`, `Sekarang jam ${h12} ${p}`, `INFO_JAM:${H},${p.toUpperCase()}`); }
+  if (/\b(pagi|siang|sore|malam|subuh|senja)\b/.test(n) && /\b(sekarang|masih|apa|ini|atau)\b/.test(n) && !/selamat|mode/.test(n)) return answer("🌗", "Sekarang " + p, "", "Sekarang " + p, "INFO_PERIODE:" + p.toUpperCase());
+  return false;
+}
+
+/* ---------- REMOTE IR ---------- */
+const slug = s => normalize(s).replace(/\s+/g, "_");
+const PRESET = {
+  tv: ["power", "volume naik", "volume turun", "mute", "channel naik", "channel turun"],
+  ac: ["power", "suhu naik", "suhu turun", "mode", "swing"],
+  lampu: ["nyala", "mati", "redup", "terang"], kipas: ["power", "kecepatan", "ayun"]
+};
+function defaultPhrases(r, b) {
+  const ph = [`${b} ${r}`, `${r} ${b}`, `${b} remote ${r}`, `tombol ${b} ${r}`, `remote ${r} ${b}`];
+  if (b === "power" || b === "nyala") ph.push(`nyalakan ${r}`);
+  if (b === "power" || b === "mati") ph.push(`matikan ${r}`);
+  if (/naik|terang|kecepatan/.test(b)) ph.push(`${b.replace(/ ?naik/, "")}&${r}&naikkan`);
+  if (/turun|redup/.test(b)) ph.push(`${b.replace(/ ?turun/, "")}&${r}&turunkan`);
+  return ph;
+}
+function findRemote(name) { return state.remotes.find(r => r.id === slug(name)); }
+function addRemote(name, quiet) {
+  name = normalize(name); if (!name) return null;
+  let r = findRemote(name);
+  if (!r) { r = { id: slug(name), name, buttons: [] }; state.remotes.push(r); saveState(); }
+  renderRemotes();
+  if (!quiet) answer("📡", "Remote " + name + " siap", "Sekarang daftarkan tombolnya, mis. “rekam tombol power remote " + name + "”.", "Remote " + name + " ditambahkan");
+  return r;
+}
+function addButton(r, bname) {
+  bname = normalize(bname);
+  let b = r.buttons.find(x => x.id === slug(bname));
+  if (!b) { b = { id: slug(bname), name: bname, phrases: defaultPhrases(r.name, bname), learned: false, code: "" }; r.buttons.push(b); saveState(); }
+  return b;
+}
+function addPresets(rid) {
+  const r = state.remotes.find(x => x.id === rid); if (!r) return;
+  const key = Object.keys(PRESET).find(k => r.name.includes(k)) || "tv";
+  PRESET[key].forEach(b => addButton(r, b)); renderRemotes();
+}
+async function learnButton(rid, bid) {
+  const r = state.remotes.find(x => x.id === rid), b = r && r.buttons.find(x => x.id === bid);
+  if (!b) return;
+  setFace("listen");
+  answer("📡", `Tekan tombol “${b.name}” di remote ${r.name}`, "Arahkan remote ke IR receiver robot, waktu 10 detik.", `Tekan tombol ${b.name} di remote ${r.name} sekarang`);
+  const txt = await sendCommand({ id: "learn", label: `Rekam ${r.name}/${b.name}`, payload: `IR_LEARN:${r.id}:${b.id}` });
+  if (txt === false || (txt && /gagal|timeout|error/i.test(txt))) { setFace("sad", 1500); answer("📡", "Belum terekam", "Ulangi dan tekan tombol remote lebih dekat ke receiver.", "Belum terekam, coba lagi"); return; }
+  b.learned = true; b.code = txt || "(tersimpan di ESP32)"; saveState(); renderRemotes();
+  setFace("happy", 1500); answer("✅", `Tombol ${b.name} terekam`, "Kode: " + b.code + "\nUcapkan: “" + b.phrases[0] + "”", `Tombol ${b.name} remote ${r.name} tersimpan`);
+}
+function pressButton(r, b) {
+  if (!b.learned) { answer("📡", `Tombol ${b.name} belum direkam`, `Ucapkan “rekam tombol ${b.name} remote ${r.name}”.`, "Tombol belum direkam"); return; }
+  runCommands([{ id: "ir_" + r.id + b.id, label: `${r.name}: ${b.name}`, payload: `IR_SEND:${r.id}:${b.id}`, reply: `${b.name} ${r.name}` }]);
+}
+function tryRemote(raw) {
+  const n = normalize(raw);
+  let m = n.match(/\b(?:rekam|daftarkan|pelajari|simpan|tambah(?:kan)?)\s+tombol\s+(.+?)\s+(?:di |pada |untuk |dari )?remote\s+(.+)$/);
+  if (m) { const r = addRemote(m[2], true); learnButton(r.id, addButton(r, m[1]).id); return true; }
+  m = n.match(/\b(?:daftarkan|tambah(?:kan)?|buat|bikin|daftar)\s+remote\s+(?:baru\s+)?(.+)$/);
+  if (m) { addRemote(m[1]); return true; }
+  if (/\b(daftar|lihat|cek) remote\b/.test(n)) {
+    const s = state.remotes.map(r => `${r.name}: ${r.buttons.filter(b => b.learned).length}/${r.buttons.length} tombol`).join("\n");
+    return answer("📡", state.remotes.length + " remote terdaftar", s || "Belum ada. Ucapkan “daftarkan remote tv”.", state.remotes.length + " remote terdaftar");
+  }
+  const c = canon(raw); let best = null;
+  for (const r of state.remotes) for (const b of r.buttons) for (const ph of b.phrases) {
+    const parts = ph.split("&").map(canon).filter(Boolean);
+    if (parts.every(p => hasPhrase(c, p))) { const len = parts.join(" ").length; if (!best || len > best.len) best = { r, b, len }; }
+  }
+  if (best) { pressButton(best.r, best.b); return true; }
+  return false;
+}
+function renderRemotes() {
+  const box = $("remoteList"); if (!box) return;
+  if (!state.remotes.length) { box.innerHTML = `<div class="text-sm text-dim" style="padding:12px 2px">Belum ada remote. Pilih jenis di atas atau ucapkan “daftarkan remote tv”.</div>`; return; }
+  box.innerHTML = state.remotes.map(r => `<div class="card rcard"><div class="rhead"><h3>📡 Remote ${esc(r.name)}</h3><button class="btn btn-ghost btn-sm" onclick="delRemote('${r.id}')">Hapus</button></div>
+    ${r.buttons.map(b => `<div class="rbtn"><div><b>${esc(b.name)}</b> <span class="${b.learned ? "ok" : "no"}">${b.learned ? "terekam" : "belum direkam"}</span><small>Ucapkan: “${esc(b.phrases[0])}”</small></div>
+      <button class="btn btn-ghost btn-sm" onclick="learnButton('${r.id}','${b.id}')">Rekam</button>
+      <button class="btn btn-primary btn-sm" onclick="pressButton(state.remotes.find(x=>x.id==='${r.id}'),state.remotes.find(x=>x.id==='${r.id}').buttons.find(x=>x.id==='${b.id}'))">Kirim</button>
+      <button class="btn btn-ghost btn-sm" onclick="delButton('${r.id}','${b.id}')">✕</button></div>`).join("")}
+    <div class="row full mt-8"><input id="nb_${r.id}" placeholder="Nama tombol, mis. volume naik"/><button class="btn btn-primary btn-sm" onclick="const i=$('nb_${r.id}');if(i.value.trim()){addButton(state.remotes.find(x=>x.id==='${r.id}'),i.value);renderRemotes()}">+ Tombol</button></div>
+    ${r.buttons.length ? "" : `<button class="btn btn-ghost btn-sm mt-8" onclick="addPresets('${r.id}')">Isi tombol standar</button>`}</div>`).join("");
+}
+function delRemote(id) { state.remotes = state.remotes.filter(r => r.id !== id); saveState(); renderRemotes(); sendCommand({ id: "irdel", label: "Hapus remote", payload: "IR_DEL:" + id }); }
+function delButton(rid, bid) { const r = state.remotes.find(x => x.id === rid); r.buttons = r.buttons.filter(b => b.id !== bid); saveState(); renderRemotes(); }
+
+/* ---------- JAWABAN & PANEL JAM ---------- */
+function isConnected() { return state.connection.mode === "wifi" ? !!state.connection.wifiBase : !!btChar; }
+function answer(icon, title, sub, say, payload) {
+  showFeedback("success", icon + " " + title, sub || " ", payload || null);
+  log("🤖 " + title + (sub ? " | " + sub.replace(/\n/g, " | ") : ""));
+  setFace("happy", 1600); speak(say || title);
+  if (payload && isConnected()) sendCommand({ id: "info", label: "Info", payload });
+  return true;
+}
+function tickClock() {
+  if (!$("clkTime")) return;
+  const d = new Date();
+  $("clkTime").textContent = hms(d);
+  $("clkPeriod").textContent = periode(d);
+  $("clkDate").textContent = fullDate(d);
+  $("clkWeek").textContent = `Minggu ke-${weekOfMonth(d)} bulan ${BULAN[d.getMonth()]}, minggu ke-${weekOfYear(d)} tahun ${d.getFullYear()}`;
+}
+function syncRTC() { const c = state.commands.find(x => x.payload.startsWith("RTC_SET")); if (c) runCommands([{ ...c, payload: resolvePayload(c.payload, "", "") }]); }
+
 function processUtterance(text) {
   if (speaking) return;
   const n = normalize(text);
@@ -1059,6 +1382,7 @@ function processUtterance(text) {
   if (n === lastProcessed.text && now - lastProcessed.at < 1000) return;
   lastProcessed = { text: n, at: now };
   log("📝 " + text);
+  if (tryQuizAnswer(text) || tryMath(text) || tryTime(n) || tryLearn(n) || tryRemote(text)) return;
   const matches = matchCommands(text);
   if (!matches.length) {
     setFace("sad", 1500);
@@ -1116,13 +1440,14 @@ async function sendCommand(cmd) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       log(`✅ ${cmd.label} → ${cmd.payload} (HTTP ${r.status})`);
       const txt = (await r.text()).trim();
-      if (txt && txt.length < 160 && !/^ok$/i.test(txt)) { log("🤖 " + txt); showFeedback("success", cmd.label, txt, cmd.payload); speak(txt); }
+      if (txt && txt.length < 160 && !/^ok$/i.test(txt) && !/^(IR_LEARN|INFO|MATH)/.test(cmd.payload)) { log("🤖 " + txt); showFeedback("success", cmd.label, txt, cmd.payload); speak(txt); }
+      return txt;
     } catch (e) {
       log(`❌ Gagal ${cmd.label}: ${e.message}`);
       showFeedback("error", "Gagal kirim: " + cmd.label, e.message, cmd.payload);
       toast("Gagal kirim " + cmd.label, "error");
     }
-    return;
+    return false;
   }
 
   if (mode === "bt") {
@@ -1216,6 +1541,7 @@ function disconnectBT() {
 /* ---------- PERINTAH: RENDER ---------- */
 function renderCommands() {
   if ($("qGrid")) renderQuick();
+  renderRemotes(); tickClock(); setInterval(tickClock, 1000);
   const search = ($("searchCmd").value || "").toLowerCase().trim();
   const list = $("cmdList");
   list.innerHTML = "";
