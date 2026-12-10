@@ -658,6 +658,20 @@ const MAX_ACCUM = 150;
 const COOLDOWN_MS = 1500;
 const NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const NUS_RX      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+const NUS_TX      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+let btWaiter = null;
+function onBtNotify(ev) {
+  const txt = new TextDecoder().decode(ev.target.value).trim();
+  if (!txt) return;
+  log("🤖 ESP32: " + txt);
+  if (btWaiter) { const w = btWaiter; btWaiter = null; w(txt); }
+}
+function waitBtReply(ms) {
+  return new Promise(res => {
+    const t = setTimeout(() => { if (btWaiter) { btWaiter = null; res("timeout"); } }, ms);
+    btWaiter = (txt) => { clearTimeout(t); res(txt); };
+  });
+}
 
 /* Kata kerja sinonim otomatis disatukan (lihat SYN): nyalain/hidupkan/aktifkan → nyalakan, matiin/padamkan → matikan, naikin/besarkan → naikkan, kecilkan/pelankan → turunkan, tunjukkan/perlihatkan → tampilkan.
    "a&b" = semua bagian harus ada (urutan bebas). Payload {n}=angka, {t}=HH:MM, {now}=waktu HP. */
@@ -1457,13 +1471,17 @@ async function sendCommand(cmd) {
       return;
     }
     try {
+      const isLearn = cmd.payload.startsWith("IR_LEARN:");
+      const reply = isLearn ? waitBtReply(15000) : null;
       const data = new TextEncoder().encode(cmd.payload + "\n");
       await btChar.writeValue(data);
       log(`✅ BLE ${cmd.label} → ${cmd.payload}`);
+      if (reply) return await reply;
     } catch (e) {
       log(`❌ BLE ${cmd.label}: ${e.message}`);
       showFeedback("error", "Gagal kirim via BLE", e.message, cmd.payload);
       toast("BLE gagal kirim", "error");
+      return false;
     }
   }
 }
@@ -1518,6 +1536,11 @@ async function connectBT() {
     const server = await btDevice.gatt.connect();
     const svc = await server.getPrimaryService(NUS_SERVICE);
     btChar = await svc.getCharacteristic(NUS_RX);
+    try {
+      const txChar = await svc.getCharacteristic(NUS_TX);
+      await txChar.startNotifications();
+      txChar.addEventListener("characteristicvaluechanged", onBtNotify);
+    } catch (e) { log("⚠️ Notifikasi BLE tidak aktif: " + e.message); }
     $("btStatus").textContent = "Tersambung ke " + (btDevice.name || "perangkat");
     log("✅ BLE tersambung: " + (btDevice.name || "?"));
     toast("BLE tersambung", "success");
