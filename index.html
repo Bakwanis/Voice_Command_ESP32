@@ -486,19 +486,13 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <div class="tip mt-12">Tanya dengan suara: “jam berapa”, “menit berapa”, “detik berapa”, “jam lengkap”, “tanggal berapa”, “tanggal saja”, “hari apa”, “besok hari apa”, “bulan apa”, “bulan ke berapa”, “tahun berapa”, “minggu ke berapa”, “sekarang pagi atau siang”.<br><br>Hitung: “11 kali 11”, “5 tambah 3 kali 2”, “akar 144”, “2 pangkat 10”, “jelaskan perkalian”, “kasih soal matematika”.</div>
     </section>
 
-    <!-- ===== TAB: REMOTE ===== -->
-    <section id="tab-remote" class="tab-panel hidden">
-      <div class="card">
-        <h3>📡 Daftarkan remote</h3>
-        <div class="chips">
-          <button class="chip" onclick="addRemote('tv',true)">+ TV</button><button class="chip" onclick="addRemote('ac',true)">+ AC</button>
-          <button class="chip" onclick="addRemote('lampu',true)">+ Lampu</button><button class="chip" onclick="addRemote('kipas',true)">+ Kipas</button>
-        </div>
-        <div class="row full mt-8"><input id="newRemote" placeholder="Nama lain, mis. proyektor" style="flex:1;min-width:0;padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)"/>
-          <button class="btn btn-primary" onclick="addRemote($('newRemote').value,true);$('newRemote').value=''">Tambah</button></div>
-        <div class="help mt-8">Cara: tambah remote → tambah tombol → ketuk Rekam → tekan tombol di remote asli ke arah IR receiver. ESP32 menyimpan kodenya. Bisa juga lewat suara: “daftarkan remote tv”, “rekam tombol power remote tv”, lalu “nyalakan tv” atau “tekan tombol mute remote tv”.</div>
-      </div>
-      <div id="remoteList"></div>
+    <!-- ===== TAB: INFO ===== -->
+    <section id="tab-info" class="tab-panel hidden">
+      <div class="card"><h3>🌤️ Cuaca di lokasimu</h3><div id="wxBox" class="help">Ketuk tombol untuk memuat cuaca terkini.</div>
+        <button class="btn btn-primary btn-sm mt-8" onclick="loadWeather()">Muat cuaca</button></div>
+      <div class="card"><h3>🤖 Keadaan robot</h3><div id="botStats" class="help"></div></div>
+      <div class="card"><h3>💡 Info hari ini</h3><div id="dailyInfo" class="help"></div></div>
+      <div class="card"><h3>🗣️ Contoh kalimat yang bisa diucapkan</h3><div id="cmdTotal" class="help" style="font-weight:600"></div><div id="phraseGuide" class="help"></div></div>
     </section>
 
     <!-- ===== TAB: SETELAN ===== -->
@@ -575,7 +569,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <div class="card">
         <h3>ℹ️ Tentang</h3>
         <div class="text-sm text-dim" style="line-height:1.7">
-          <b style="color:var(--text)">RoboVox v3.0 — ESP32 + DHT11 + LDR + IR + OLED + DS1302 + 5 sensor sentuh</b><br>
+          <b style="color:var(--text)">RoboVox v5.0 — ESP32 + OLED + DHT11 + LDR + DS1302 + PIR + sensor getar + DFPlayer + 5 sensor sentuh</b><br>
           Kontrol suara untuk ESP32 via WiFi/BLE.<br>
           Dibangun dengan Web Speech API + Web Bluetooth.
         </div>
@@ -600,9 +594,9 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <span class="ico">🕐</span>
       <span>Jam</span>
     </button>
-    <button class="tab-btn" data-tab="remote" onclick="switchTab('remote')">
-      <span class="ico">📡</span>
-      <span>Remote</span>
+    <button class="tab-btn" data-tab="info" onclick="switchTab('info');renderInfo()">
+      <span class="ico">🌤️</span>
+      <span>Info</span>
     </button>
     <button class="tab-btn" data-tab="setelan" onclick="switchTab('setelan')">
       <span class="ico">⚙️</span>
@@ -692,40 +686,10 @@ const CMD_TABLE = [
  ["Waktu","Stopwatch Mulai","SW_START","mulai stopwatch|nyalakan stopwatch|stopwatch mulai","Stopwatch berjalan"],
  ["Waktu","Stopwatch Stop","SW_STOP","stop stopwatch|matikan stopwatch|hentikan stopwatch","Stopwatch berhenti"],
  ["Waktu","Jadwal Matikan Semua","SCHED_OFF:{t}","jadwal&matikan semua|jadwalkan&matikan|matikan semua&nanti","Jadwal dibuat"],
- // ---- TV (IR) ----
- ["TV","TV Nyala","TV_ON","nyalakan tv|nyalakan televisi|tv nyala|buka tv","TV dinyalakan"],
- ["TV","TV Mati","TV_OFF","matikan tv|matikan televisi|tv mati|tutup tv","TV dimatikan"],
- ["TV","Volume Naik","TV_VOL_UP","naikkan volume|volume&naikkan|suara tv&naikkan|volume naik","Volume dinaikkan"],
- ["TV","Volume Turun","TV_VOL_DOWN","turunkan volume|volume&turunkan|suara tv&turunkan|volume turun","Volume diturunkan"],
- ["TV","Bisukan TV","TV_MUTE","bisukan tv|mute|tv&bisukan|diamkan tv|senyapkan tv","TV dibisukan"],
- ["TV","Channel Berikutnya","TV_CH_UP","channel berikutnya|channel selanjutnya|saluran berikutnya|next channel|channel naik","Channel berikutnya"],
- ["TV","Channel Sebelumnya","TV_CH_DOWN","channel sebelumnya|saluran sebelumnya|channel turun|previous channel","Channel sebelumnya"],
- ["TV","Pindah Channel","TV_CH:{n}","pindah channel|pindah saluran|buka channel|channel nomor|ke channel","Pindah channel"],
- // ---- AC (IR) ----
- ["AC","AC Nyala","AC_ON","nyalakan ac|nyalakan pendingin|ac nyala","AC dinyalakan"],
- ["AC","AC Mati","AC_OFF","matikan ac|matikan pendingin|ac mati","AC dimatikan"],
- ["AC","Suhu AC Naik","AC_TEMP_UP","naikkan suhu ac|suhu ac&naikkan|ac&kurang dingin|ac terlalu dingin","Suhu AC dinaikkan"],
- ["AC","Suhu AC Turun","AC_TEMP_DOWN","turunkan suhu ac|suhu ac&turunkan|ac&lebih dingin|dinginkan ruangan|ac&dingin sekali","Suhu AC diturunkan"],
- ["AC","Atur Suhu AC","AC_SET:{n}","ac&derajat|atur suhu ac|setel ac|suhu ac ke","Suhu AC diatur"],
- ["AC","AC Mode Swing","AC_SWING","swing ac|ac&swing|ayunkan ac|arah angin ac","Swing AC diubah"],
- // ---- LAMPU & KIPAS (IR) ----
- ["Lampu","Lampu Nyala","LAMPU_ON","nyalakan lampu|lampu nyala|terangkan ruangan","Lampu dinyalakan"],
- ["Lampu","Lampu Mati","LAMPU_OFF","matikan lampu|lampu mati|gelapkan ruangan","Lampu dimatikan"],
- ["Lampu","Lampu Redup","LAMPU_DIM","redupkan lampu|lampu redup|lampu&turunkan","Lampu diredupkan"],
- ["Lampu","Lampu Terang","LAMPU_BRIGHT","lampu&naikkan|lampu terang|terangkan lampu","Lampu diterangkan"],
- ["Lampu","Kipas Nyala","KIPAS_ON","nyalakan kipas|kipas nyala","Kipas dinyalakan"],
- ["Lampu","Kipas Mati","KIPAS_OFF","matikan kipas|kipas mati","Kipas dimatikan"],
- ["Lampu","Kecepatan Kipas","KIPAS_SPEED","kipas&naikkan|kipas&kencang|kecepatan kipas|kipas&turunkan","Kecepatan kipas diubah"],
  // ---- OTOMASI ----
- ["Otomasi","Lampu Otomatis (LDR)","AUTO_LAMPU_ON","lampu otomatis|nyalakan&otomatis lampu|lampu&sensor cahaya","Lampu otomatis aktif"],
- ["Otomasi","Matikan Lampu Otomatis","AUTO_LAMPU_OFF","matikan lampu otomatis|lampu otomatis&matikan|lampu manual","Lampu otomatis nonaktif"],
- ["Otomasi","AC Otomatis (DHT11)","AUTO_AC_ON","ac otomatis|nyalakan&otomatis ac|ac&sensor suhu","AC otomatis aktif"],
- ["Otomasi","Matikan AC Otomatis","AUTO_AC_OFF","matikan ac otomatis|ac otomatis&matikan|ac manual","AC otomatis nonaktif"],
  ["Otomasi","Mode Tidur","MODE_TIDUR","mode tidur|mau tidur|saya tidur|selamat malam|waktunya tidur","Mode tidur aktif. Selamat tidur"],
  ["Otomasi","Mode Bangun","MODE_BANGUN","mode bangun|selamat pagi|saya bangun|sudah bangun","Selamat pagi"],
- ["Otomasi","Mode Nonton","MODE_FILM","mode nonton|mode film|mau nonton|nonton film","Mode nonton aktif"],
  ["Otomasi","Mode Keluar Rumah","MODE_KELUAR","mode keluar|saya pergi|keluar rumah|berangkat dulu","Semua perangkat dimatikan"],
- ["Otomasi","Matikan Semua","ALL_OFF","matikan semua|semua mati|padamkan semuanya","Semua dimatikan"],
  // ---- LAYAR OLED ----
  ["Layar","Layar Nyala","OLED_ON","nyalakan layar|layar nyala|nyalakan oled","Layar dinyalakan"],
  ["Layar","Layar Mati","OLED_OFF","matikan layar|layar mati|matikan oled","Layar dimatikan"],
@@ -736,20 +700,77 @@ const CMD_TABLE = [
  ["Layar","Robot Sedih","OLED_SEDIH","robot sedih|ekspresi sedih|pasang wajah sedih","Robot sedih"],
  ["Layar","Layar Redup","OLED_DIM","redupkan layar|layar&turunkan|layar redup","Layar diredupkan"],
  ["Layar","Layar Terang","OLED_BRIGHT","terangkan layar|layar&naikkan|layar terang","Layar diterangkan"],
- // ---- REMOTE IR ----
- ["Remote","Info Kode IR","IR_INFO","kode ir|cek remote|kode remote","Cek kode IR"],
  // ---- SENTUH ----
  ["Sentuh","Aktifkan Sensor Sentuh","TOUCH_ON","nyalakan sentuh|nyalakan sensor sentuh|buka kunci sentuh","Sensor sentuh aktif"],
  ["Sentuh","Kunci Sensor Sentuh","TOUCH_OFF","matikan sentuh|kunci sentuh|matikan sensor sentuh|kunci tombol","Sensor sentuh dikunci"],
  ["Sentuh","Status Sentuh","TOUCH_INFO","status sentuh|cek sentuh|tes sentuh|fungsi tombol","Cek sensor sentuh"],
+ // ---- SUARA ROBOT (DFPlayer) ----
+ ["Suara","Volume Robot Naik","VOL_UP","suara robot&naikkan|volume robot&naikkan|keraskan suaramu|bicara lebih keras","Volume robot dinaikkan"],
+ ["Suara","Volume Robot Turun","VOL_DOWN","suara robot&turunkan|volume robot&turunkan|pelankan suaramu|bicara lebih pelan","Volume robot diturunkan"],
+ ["Suara","Atur Volume Robot","VOL:{n}","volume robot ke|atur volume robot|volume suara robot","Volume robot diatur"],
+ ["Suara","Putar Musik","MUSIK","putar musik|nyalakan musik|putar lagu|mau dengar lagu","Memutar musik"],
+ ["Suara","Suara Relaksasi","RELAKS","suara hujan|suara alam|musik relaksasi|mau relaksasi","Memutar suara relaksasi"],
+ ["Suara","Dongeng","DONGENG","dongeng|ceritakan cerita|cerita sebelum tidur|bacakan cerita","Aku bacakan dongeng"],
+ ["Suara","Stop Suara","AUDIO_STOP","stop musik|matikan musik|hentikan lagu|stop suara|diam dulu","Suara dihentikan"],
+ // ---- SENSOR GERAK & GETAR ----
+ ["Sensor","Sapa Otomatis Nyala","PIR_ON","nyalakan sapa otomatis|sensor gerak&nyalakan|sapa aku kalau datang","Sapa otomatis aktif"],
+ ["Sensor","Sapa Otomatis Mati","PIR_OFF","matikan sapa otomatis|sensor gerak&matikan|jangan menyapa","Sapa otomatis dimatikan"],
+ ["Sensor","Cek Gerakan","PIR_INFO","ada orang|cek gerakan|ada gerakan|cek sensor gerak","Cek sensor gerak"],
+ ["Sensor","Reaksi Getar Nyala","SHAKE_ON","nyalakan sensor getar|reaksi getar&nyalakan","Reaksi getar aktif"],
+ ["Sensor","Reaksi Getar Mati","SHAKE_OFF","matikan sensor getar|reaksi getar&matikan","Reaksi getar dimatikan"],
  // ---- ROBOT ----
+ ["Robot","Robot Tidur","ROBOT_TIDUR","robot tidur|tidur dulu robot|istirahat robot","Selamat tidur, robot istirahat"],
+ ["Robot","Robot Bangun","ROBOT_BANGUN","robot bangun|bangun robot|ayo bangun robot","Robot sudah bangun"],
+ ["Robot","Ekspresi Kaget","OLED_KAGET","ekspresi kaget|robot kaget|pasang wajah kaget","Robot kaget"],
+ ["Robot","Ekspresi Marah","OLED_MARAH","ekspresi marah|robot marah|pasang wajah marah","Robot pura-pura marah"],
+ ["Robot","Ekspresi Mengantuk","OLED_NGANTUK","ekspresi mengantuk|robot ngantuk|pasang wajah ngantuk","Robot mengantuk"],
+ ["Robot","Kedipkan Mata","OLED_KEDIP","kedipkan mata|robot berkedip|coba berkedip","Robot berkedip"],
+ ["Suara","Bunyikan Bel","BEEP","bunyikan bel|bunyi bip|tes suara|tes speaker","Bel dibunyikan"],
+ ["Suara","Robot Ucapkan Jam","SAY_JAM","robot sebutkan jam|ucapkan jam|bacakan jam","Robot menyebutkan jam"],
+ ["Suara","Robot Ucapkan Suhu","SAY_SUHU","robot sebutkan suhu|ucapkan suhu|bacakan suhu","Robot menyebutkan suhu"],
+ ["Robot","Menari","DANCE","menari|joget|ayo menari|goyang dong","Ayo joget!"],
+ ["Robot","Hitung Mundur Seru","COUNTDOWN","hitung mundur seru|countdown","Tiga, dua, satu!"],
+ // ---- EKSPRESI WAJAH ----
+ ["Ekspresi","Wajah Jatuh Cinta","OLED_CINTA","jatuh cinta|wajah cinta|mata hati|ekspresi cinta|sayang aku","Aku sayang kamu juga!"],
+ ["Ekspresi","Wajah Tertawa","OLED_TAWA","tertawa|ketawa|wajah tertawa|ekspresi tertawa","Hahaha!"],
+ ["Ekspresi","Wajah Menangis","OLED_NANGIS","menangis|nangis|wajah menangis|pura pura nangis","Huhuhu, sedih"],
+ ["Ekspresi","Wajah Bingung","OLED_BINGUNG","wajah bingung|ekspresi bingung|pura pura bingung","Hmm, bingung"],
+ ["Ekspresi","Wajah Malu","OLED_MALU","wajah malu|ekspresi malu|malu malu","Aduh, jadi malu"],
+ ["Ekspresi","Wajah Keren","OLED_KEREN","wajah keren|pakai kacamata|gaya keren|ekspresi keren","Keren, kan?"],
+ ["Ekspresi","Wajah Pusing","OLED_PUSING","wajah pusing|ekspresi pusing|pura pura pusing","Aduh, pusing"],
+ ["Ekspresi","Wajah Berpikir","OLED_PIKIR","wajah berpikir|ekspresi berpikir|coba berpikir","Hmm, sedang berpikir"],
+ ["Ekspresi","Wajah Lapar","OLED_LAPAR","wajah lapar|ekspresi lapar|robot lapar","Aku lapar"],
+ ["Ekspresi","Mengedipkan Satu Mata","OLED_WINK","kedipkan satu mata|wink|kedip genit","Kedip!"],
+ ["Ekspresi","Melirik Kiri Kanan","OLED_LIRIK","lirik kiri kanan|melirik|lihat kiri kanan","Melirik"],
+ // ---- AKSI & INTERAKSI ----
+ ["Aksi","Lambaikan Tangan","LAMBAI","lambaikan tangan|dadah|da da|sampai jumpa|melambai","Dadah!"],
+ ["Aksi","Mengangguk","ANGGUK","mengangguk|anggukkan kepala|bilang iya","Iya, iya!"],
+ ["Aksi","Menggeleng","GELENG","menggeleng|gelengkan kepala|bilang tidak","Tidak, tidak!"],
+ ["Aksi","Tos","TOS","tos|tos dulu|high five|beri tos","Tos!"],
+ ["Aksi","Peluk Robot","PELUK","peluk|peluk aku|pelukan|minta peluk","Peluk erat!"],
+ ["Aksi","Salaman","SALAM","salaman|jabat tangan|ayo salaman","Salam kenal!"],
+ ["Aksi","Bersin","BERSIN","bersin|coba bersin|pura pura bersin","Hacih!"],
+ ["Aksi","Menguap","MENGUAP","menguap|coba menguap","Hoaam"],
+ ["Aksi","Bersiul","SIUL","bersiul|siulan|coba bersiul","Fiuu fiuu"],
+ ["Aksi","Suara Lucu","SUARA_LUCU","suara lucu|bunyi lucu|bikin suara aneh","Suara lucu!"],
+ ["Aksi","Tepuk Tangan","TEPUK","tepuk tangan|beri tepuk tangan|applause","Prok prok prok!"],
+ // ---- ANIMASI LAYAR ----
+ ["Animasi","Animasi Hujan","ANIM_HUJAN","animasi hujan|tampilkan hujan|layar hujan","Turun hujan"],
+ ["Animasi","Animasi Bintang","ANIM_BINTANG","animasi bintang|tampilkan bintang|langit malam","Bintang berkelip"],
+ ["Animasi","Animasi Kembang Api","ANIM_KEMBANG","kembang api|animasi kembang api|rayakan","Duar! Kembang api!"],
+ ["Animasi","Animasi Hati","ANIM_HATI","animasi hati|tampilkan hati|banyak hati","Penuh cinta"],
+ ["Animasi","Animasi Detak Jantung","ANIM_JANTUNG","detak jantung|animasi jantung","Dag dig dug"],
+ ["Animasi","Screensaver","ANIM_SAVER","screensaver|layar santai|mode santai","Mode santai"],
+ // ---- PERMAINAN DI ROBOT ----
+ ["Main","Game Refleks Sentuh","GAME_REFLEKS","main refleks|game refleks|uji refleks|tes refleks","Sentuh secepatnya saat layar berubah!"],
+ ["Main","Game Hafalan Urutan","GAME_SIMON","main hafalan|game urutan|ingat urutan|simon says","Ingat urutan sentuhannya!"],
+ ["Main","Game Hitung Domba","GAME_DOMBA","hitung domba|susah tidur|tidak bisa tidur","Satu domba, dua domba..."],
  ["Robot","Sapa Robot","SAPA","halo robot|hai robot|halo|hai|assalamualaikum|apa kabar|selamat siang|selamat sore","Halo! Saya siap membantu"],
  ["Robot","Status Robot","STATUS","status robot|cek status|robot&baik|kondisi robot","Cek status robot"],
- ["Robot","Info WiFi","WIFI_INFO","info wifi|alamat ip|sinyal wifi|cek wifi","Cek WiFi"],
  ["Robot","Mode Senyap","SILENT_ON","mode senyap|jangan berisik|diam robot","Mode senyap aktif"],
  ["Robot","Mode Normal","SILENT_OFF","mode normal|boleh bicara|nonaktifkan senyap","Mode normal"],
  ["Robot","Restart Robot","RESTART","restart robot|nyalakan ulang|mulai ulang robot|reboot","Robot dimulai ulang"],
- ["Robot","Bantuan","HELP","bantuan|apa yang bisa kamu lakukan|daftar perintah|kamu bisa apa|bisa apa saja","Buka tab Perintah untuk daftar lengkap"]
+ ["Robot","Bantuan","HELP","bantuan|apa yang bisa kamu lakukan|daftar perintah|kamu bisa apa|bisa apa saja","Aku bisa cek suhu dan jam, mengingatkan, mode belajar, bercerita, melucu, dan bermain suit atau tebak angka"]
 ];
 const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
   id: payload.split(":")[0].toLowerCase(), group, label, payload, reply, keywords: kw.split("|")
@@ -758,7 +779,6 @@ const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
 const DEFAULT_STATE = {
   settings: { lang: "id-ID", pauseMs: 1500, tts: true },
   connection: { mode: "wifi", wifiBase: "" },
-  remotes: [],
   commands: CMDS
 };
 
@@ -822,8 +842,9 @@ function loadState() {
     const m = JSON.parse(JSON.stringify(DEFAULT_STATE));
     if (s.settings) Object.assign(m.settings, s.settings);
     if (s.connection) Object.assign(m.connection, s.connection);
-    if (Array.isArray(s.commands)) m.commands = s.commands;
-    if (Array.isArray(s.remotes)) m.remotes = s.remotes;
+    if (Array.isArray(s.commands)) m.commands = [...s.commands, ...m.commands.filter(d => !s.commands.some(c => c.id === d.id))];
+    const IRX = /^(TV_|AC_|LAMPU|KIPAS|IR_|AUTO_|ALL_OFF|MODE_FILM|WIFI)/;
+    m.commands = m.commands.filter(c => !IRX.test(c.payload || ""));
     return m;
   } catch (_) {
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1065,6 +1086,47 @@ function resolvePayload(payload, raw, n) {
   }
   return payload;
 }
+/* ---------- PENCOCOKAN BERBASIS PERSENTASE ----------
+   Setiap kata kunci dibandingkan per kata dengan ucapan (tahan salah dengar/typo).
+   Skor = 85% kelengkapan kata kunci + 15% ketepatan ucapan. Cocok persis = 100%. */
+const STOP = new Set("tolong dong ya yuk coba robot robox robovox aku saya mau ingin bisa kamu yang di ke dan nya sih deh sekarang ini itu please lah kah".split(" "));
+const MIN_SCORE = 0.6, HINT_SCORE = 0.4;
+function lev(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length];
+}
+function wsim(a, b) {
+  if (a === b) return 1;
+  if (a.length > 3 && b.length > 3 && (a.startsWith(b) || b.startsWith(a))) return 0.9;
+  const s = 1 - lev(a, b) / Math.max(a.length, b.length);
+  return s >= 0.75 ? s : 0;
+}
+const content = s => canon(s).split(" ").filter(w => w && !STOP.has(w));
+function kwScore(words, kw) {
+  const ks = content(String(kw).replace(/&/g, " "));
+  if (!ks.length || !words.length) return 0;
+  let sum = 0;
+  for (const k of ks) sum += Math.max(...words.map(w => wsim(w, k)));
+  return 0.85 * (sum / ks.length) + 0.15 * Math.min(1, sum / words.length);
+}
+function rankCommands(text) {
+  const words = content(text), n = canon(text);
+  return state.commands.map(cmd => {
+    let score = 0;
+    for (const kw of cmd.keywords || []) {
+      const parts = String(kw).split("&").map(canon).filter(Boolean);
+      const s = parts.length && parts.every(p => hasPhrase(n, p)) ? 1 : kwScore(words, kw);
+      if (s > score) score = s;
+    }
+    return { cmd, score };
+  }).filter(r => r.score > 0).sort((a, b) => b.score - a.score);
+}
+const pct = s => Math.round(s * 100) + "%";
+
 function matchCommands(text) {
   const n = canon(text);
   if (!n) return [];
@@ -1088,12 +1150,130 @@ function matchCommands(text) {
     h.words.every(w => o.words.includes(w)))).map(h => h.cmd);
 }
 
-let speaking = false;
+/* =========================================================
+   OTAK ASISTEN: kepribadian, obrolan, hiburan, permainan, pengingat
+   Setiap jawaban mengirim EMO:<emosi>,<folder>,<file> ke robot
+   (ekspresi OLED + suara DFPlayer dari folder/file tersebut).
+   ========================================================= */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const mood = { senang: 60, lastTalk: Date.now(), idleWarned: false };
+let game = null;
+const reminders = [];
+const nama = () => state.settings.userName || "";
+function salam() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
+function say(emo, text, cue) {
+  talkCount++;
+  mood.lastTalk = Date.now(); mood.idleWarned = false;
+  if (emo === "senang") mood.senang = Math.min(100, mood.senang + 5);
+  showFeedback("success", "🤖 RoboVox", text, null);
+  log("🤖 " + text);
+  setFace(["sedih", "bosan", "bingung"].includes(emo) ? "sad" : "happy", 2500);
+  speak(text);
+  if (isConnected()) sendCommand({ id: "emo", label: "Ekspresi", payload: `EMO:${emo}${cue ? "," + cue : ""}` });
+  return true;
+}
+const JOKES = ["Kenapa robot tidak pernah takut? Karena hatinya terbuat dari baja!", "Kenapa buku matematika selalu sedih? Karena isinya penuh masalah.", "Hewan apa yang paling kuat? Kerbau, soalnya bisa mengangkat kepalanya sendiri.", "Kenapa jam dinding tidak pernah lapar? Karena tiap hari sudah makan waktu.", "Apa bedanya aku dan kulkas? Kulkas cuma dingin, aku dingin tapi perhatian."];
+const PANTUN = ["Pergi ke pasar membeli tomat, jangan lupa membeli roti. Kalau belajar dengan semangat, cita-cita pasti tercapai nanti.", "Burung pipit terbang ke awan, hinggap sebentar di pohon jati. Senang sekali punya kawan, yang selalu baik dan rendah hati.", "Jalan-jalan ke kota Bogor, jangan lupa membeli talas. Kalau kamu sering molor, tugas sekolah jadi tak beres."];
+const FAKTA = ["Gurita punya tiga jantung.", "Madu yang disimpan dengan benar bisa bertahan sangat lama tanpa basi.", "Cahaya matahari butuh sekitar delapan menit untuk sampai ke Bumi.", "Indonesia punya lebih dari tujuh belas ribu pulau.", "Jantung manusia berdetak sekitar seratus ribu kali setiap hari."];
+const MOTIV = ["Pelan-pelan tidak apa-apa, yang penting tidak berhenti.", "Kesalahan itu tanda kamu sedang belajar. Ayo coba lagi!", "Kamu sudah sejauh ini, jangan menyerah sekarang.", "Satu langkah kecil hari ini lebih baik daripada tidak sama sekali."];
+const RIDDLE = [["Apa yang makin diisi makin ringan?", "balon"], ["Apa yang punya kaki tapi tidak bisa berjalan?", "meja"], ["Benda apa yang punya gigi tapi tidak bisa menggigit?", "sisir"], ["Apa yang selalu datang tapi tidak pernah sampai?", "besok"]];
+const SUIT = ["batu", "gunting", "kertas"];
+
+function tryGame(n) {
+  if (/\b(menyerah|udahan|berhenti main|stop main|sudah main)\b/.test(n)) {
+    const g = game; game = null;
+    return say("sedih", g.type === "angka" ? `Yah, angkanya ${g.target}. Lain kali coba lagi ya!` : g.type === "riddle" ? `Jawabannya ${g.a}. Lain kali pasti bisa!` : "Oke, permainan selesai.", "7,9");
+  }
+  if (game.type === "suit") {
+    const p = SUIT.find(s => n.includes(s)); if (!p) return false;
+    const r = pick(SUIT); game = null;
+    const menang = (p === "batu" && r === "gunting") || (p === "gunting" && r === "kertas") || (p === "kertas" && r === "batu");
+    return p === r ? say("senang", `Aku juga ${r}! Seri, ayo lagi?`, "7,3") : menang ? say("sedih", `Aku ${r}. Yah, kamu menang!`, "7,4") : say("senang", `Aku ${r}. Hore, aku menang!`, "7,5");
+  }
+  if (game.type === "angka") {
+    const m = canon(n).match(/\d+/); if (!m) return false;
+    const v = +m[0]; game.tries++;
+    if (v === game.target) { const t = game.tries; game = null; return say("senang", `Benar! Angkanya ${v}. Kamu menebak dalam ${t} kali.`, "7,6"); }
+    return say("berpikir", v < game.target ? `Lebih besar dari ${v}.` : `Lebih kecil dari ${v}.`, v < game.target ? "7,7" : "7,8");
+  }
+  if (game.type === "riddle") {
+    const g = game; game = null;
+    return n.includes(g.a) ? say("senang", `Betul sekali, jawabannya ${g.a}! Kamu pintar.`, "7,6") : say("senang", `Hehe, kurang tepat. Jawabannya ${g.a}!`, "7,9");
+  }
+  return false;
+}
+
+function addReminder(what, ms, repeat) {
+  const fire = () => { vibrate([200, 100, 200]); toast("⏰ " + what, "info"); say("semangat", `${nama() ? nama() + ", " : ""}waktunya ${what}!`, "6,1"); };
+  const id = repeat ? setInterval(fire, ms) : setTimeout(() => { fire(); reminders.splice(reminders.findIndex(r => r.id === id), 1); }, ms);
+  reminders.push({ id, what, repeat });
+}
+
+const INTENTS = [
+  [/\b(siapa (kamu|namamu)|kamu siapa|perkenalkan diri\w*|kenalan dong)\b/, () => say("senang", `Halo, aku RoboVox, robot asisten${nama() ? " milik " + nama() : ""}. Aku bisa cek suhu, jam, mengingatkan, bermain, bercerita, dan menemanimu ngobrol.`, "3,1")],
+  [/\bnama (saya|aku|ku) (adalah )?([a-z]+)/, (n, m) => { state.settings.userName = cap(m[3]); saveState(); return say("senang", `Senang berkenalan, ${state.settings.userName}! Aku akan mengingat namamu.`, "3,2"); }],
+  [/\bsiapa nama (saya|aku|ku)\b/, () => nama() ? say("senang", `Namamu ${nama()}, tentu aku ingat!`, "3,3") : say("bingung", "Kamu belum memberi tahu. Bilang saja, nama saya ...", "4,3")],
+  [/\bapa kabar\b/, () => mood.senang > 50 ? say("senang", `${salam()}${nama() ? " " + nama() : ""}! Aku baik dan semangat. Kamu sendiri bagaimana?`, "3,4") : say("bosan", "Aku agak bosan, nih. Ajak aku main dong!", "3,5")],
+  [/\b(terima kasih|makasih|thanks)\b/, () => say("senang", pick(["Sama-sama!", "Dengan senang hati!", "Siap, kapan saja!"]), "3,6")],
+  [/\bkamu (lucu|pintar|hebat|keren|imut|baik)\b/, () => { mood.senang = Math.min(100, mood.senang + 15); return say("malu", pick(["Hehe, jadi malu.", "Terima kasih, kamu juga hebat!", "Aduh, aku jadi tersipu."]), "5,1"); }],
+  [/\b(aku|saya) (sedih|kesepian|galau)\b/, () => say("sedih", "Peluk dulu. Aku di sini menemanimu. Mau dengar lelucon atau kata semangat?", "5,2")],
+  [/\b(aku|saya) (capek|lelah|ngantuk)\b/, () => say("sedih", "Istirahat dulu ya. Minum air putih, lalu tarik napas pelan-pelan.", "5,3")],
+  [/\b(aku|saya) (senang|bahagia|gembira)\b/, () => say("senang", "Ikut senang! Semoga harimu terus menyenangkan.", "5,4")],
+  [/\b(aku|saya) bosan\b/, () => say("semangat", "Ayo main! Bilang: main suit, tebak angka, tebak-tebakan, atau minta lelucon.", "7,1")],
+  [/\b(lelucon|lawakan|cerita lucu|lucu dong|joke)\b/, () => say("senang", pick(JOKES), "8," + (1 + Math.floor(Math.random() * 10)))],
+  [/\bpantun\b/, () => say("senang", pick(PANTUN), "8,20")],
+  [/\b(fakta|tahukah kamu|info menarik)\b/, () => say("berpikir", "Tahukah kamu? " + pick(FAKTA), "8,30")],
+  [/\b(motivasi|semangati|semangat dong|kata bijak)\b/, () => say("semangat", pick(MOTIV), "8,40")],
+  [/\b(tebak tebakan|teka teki)\b/, () => { const [q, a] = pick(RIDDLE); game = { type: "riddle", a }; return say("berpikir", q + " Ayo tebak!", "7,2"); }],
+  [/\b(suit|suwit|batu gunting kertas|main jankenpon)\b/, () => { game = { type: "suit" }; return say("semangat", "Ayo suit! Sebutkan batu, gunting, atau kertas.", "7,3"); }],
+  [/\btebak angka\b/, () => { game = { type: "angka", target: 1 + Math.floor(Math.random() * 100), tries: 0 }; return say("semangat", "Aku sudah memikirkan angka 1 sampai 100. Coba tebak!", "7,4"); }],
+  [/\b((lempar|kocok|lemparkan|putar) dadu|main dadu|dadu)\b/, () => say("senang", `Dadunya keluar angka ${1 + Math.floor(Math.random() * 6)}!`, "7,10")],
+  [/\b((lempar|lemparkan|putar) koin|koin|angka atau gambar)\b/, () => say("senang", `Hasilnya ${pick(["angka", "gambar"])}!`, "7,11")],
+  [/\b(mode belajar|pomodoro|fokus belajar)\b/, (n) => { const v = +(canon(n).match(/\d+/) || [25])[0]; sendCommand({ id: "timer", label: "Timer", payload: "TIMER:" + v }); addReminder("istirahat lima menit, kerja bagus", v * 60000); return say("semangat", `Mode belajar ${v} menit dimulai. Semangat, aku temani!`, "6,2"); }],
+  [/\bingatkan\b.*\b\d+ (menit|jam)\b/, (n) => {
+    const c = canon(n), m = c.match(/(\d+) (menit|jam)/), ms = +m[1] * (m[2] === "jam" ? 3600000 : 60000), rep = /\bsetiap\b/.test(c);
+    const what = c.replace(/.*ingatkan( aku| saya)?( untuk| buat)?/, "").replace(/(dalam |setiap )?\d+ (menit|jam)( lagi)?/, "").trim() || "cek pengingatmu";
+    addReminder(what, ms, rep);
+    return say("senang", `Siap! Aku ingatkan ${what} ${rep ? "setiap" : "dalam"} ${m[1]} ${m[2]}.`, "6,3");
+  }],
+  [/\b(daftar|cek) pengingat\b/, () => say("berpikir", reminders.length ? "Pengingat aktif: " + reminders.map(r => r.what + (r.repeat ? " (berulang)" : "")).join(", ") + "." : "Belum ada pengingat aktif.", "6,4")],
+  [/\b(hapus|batalkan) (semua )?pengingat\b/, () => { reminders.forEach(r => { clearTimeout(r.id); clearInterval(r.id); }); reminders.length = 0; return say("senang", "Semua pengingat sudah dihapus.", "6,5"); }]
+];
+
+function tryAssistant(text, n) {
+  if (game && tryGame(n)) return true;
+  for (const [re, fn] of INTENTS) { const m = n.match(re); if (m) return fn(n, m, text); }
+  return false;
+}
+
+// Robot menyapa sendiri bila lama tidak diajak bicara (saat aplikasi terbuka)
+setInterval(() => {
+  const idle = Date.now() - mood.lastTalk;
+  mood.senang = Math.max(0, mood.senang - 1);
+  if (idle > 15 * 60000 && !mood.idleWarned && isConnected()) {
+    mood.idleWarned = true;
+    sendCommand({ id: "emo", label: "Ekspresi", payload: "EMO:bosan,5,5" });
+    log("🤖 Robot bosan: “Halo... ada orang?”");
+  }
+}, 60000);
+
+let speaking = false, idVoice = null, warnedVoice = false;
+function pickVoice() {
+  const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  idVoice = vs.find(v => /^id/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^id/i.test(v.lang)) || vs.find(v => /indonesia/i.test(v.name)) || null;
+}
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function speak(text) {
   if (state.settings.tts === false || !window.speechSynthesis || !text) return;
+  text = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, "").replace(/\bOK\b/g, "oke").replace(/°C/g, " derajat").replace(/%/g, " persen").trim();
+  if (!text) return;
+  if (!idVoice) pickVoice();
+  if (!idVoice && !warnedVoice) { warnedVoice = true; toast("Suara Bahasa Indonesia belum ada di HP. Buka Pengaturan > Bahasa > Output teks-ke-suara, lalu pasang data suara Bahasa Indonesia.", "info"); }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = state.settings.lang || "id-ID";
+  u.lang = "id-ID"; if (idVoice) u.voice = idVoice;
+  u.rate = 1; u.pitch = 1.15;
   speaking = true;
   u.onend = u.onerror = () => setTimeout(() => { speaking = false; }, 400);
   speechSynthesis.speak(u);
@@ -1107,7 +1287,7 @@ function setFace(mood, ms) {
 }
 
 /* =========================================================
-   OTAK LOKAL: matematika, waktu/tanggal, belajar, remote IR
+   OTAK LOKAL: matematika, waktu/tanggal, belajar
    ========================================================= */
 const NW = {nol:0,kosong:0,satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9,sepuluh:10,sebelas:11};
 function numWords(s) {
@@ -1288,88 +1468,89 @@ function tryTime(n) {
   return false;
 }
 
-/* ---------- REMOTE IR ---------- */
-const slug = s => normalize(s).replace(/\s+/g, "_");
-const PRESET = {
-  tv: ["power", "volume naik", "volume turun", "mute", "channel naik", "channel turun"],
-  ac: ["power", "suhu naik", "suhu turun", "mode", "swing"],
-  lampu: ["nyala", "mati", "redup", "terang"], kipas: ["power", "kecepatan", "ayun"]
-};
-function defaultPhrases(r, b) {
-  const ph = [`${b} ${r}`, `${r} ${b}`, `${b} remote ${r}`, `tombol ${b} ${r}`, `remote ${r} ${b}`];
-  if (b === "power" || b === "nyala") ph.push(`nyalakan ${r}`);
-  if (b === "power" || b === "mati") ph.push(`matikan ${r}`);
-  if (/naik|terang|kecepatan/.test(b)) ph.push(`${b.replace(/ ?naik/, "")}&${r}&naikkan`);
-  if (/turun|redup/.test(b)) ph.push(`${b.replace(/ ?turun/, "")}&${r}&turunkan`);
-  return ph;
-}
-function findRemote(name) { return state.remotes.find(r => r.id === slug(name)); }
-function addRemote(name, quiet) {
-  name = normalize(name); if (!name) return null;
-  let r = findRemote(name);
-  if (!r) { r = { id: slug(name), name, buttons: [] }; state.remotes.push(r); saveState(); }
-  renderRemotes();
-  if (!quiet) answer("📡", "Remote " + name + " siap", "Sekarang daftarkan tombolnya, mis. “rekam tombol power remote " + name + "”.", "Remote " + name + " ditambahkan");
-  return r;
-}
-function addButton(r, bname) {
-  bname = normalize(bname);
-  let b = r.buttons.find(x => x.id === slug(bname));
-  if (!b) { b = { id: slug(bname), name: bname, phrases: defaultPhrases(r.name, bname), learned: false, code: "" }; r.buttons.push(b); saveState(); }
-  return b;
-}
-function addPresets(rid) {
-  const r = state.remotes.find(x => x.id === rid); if (!r) return;
-  const key = Object.keys(PRESET).find(k => r.name.includes(k)) || "tv";
-  PRESET[key].forEach(b => addButton(r, b)); renderRemotes();
-}
-async function learnButton(rid, bid) {
-  const r = state.remotes.find(x => x.id === rid), b = r && r.buttons.find(x => x.id === bid);
-  if (!b) return;
-  setFace("listen");
-  answer("📡", `Tekan tombol “${b.name}” di remote ${r.name}`, "Arahkan remote ke IR receiver robot, waktu 10 detik.", `Tekan tombol ${b.name} di remote ${r.name} sekarang`);
-  const txt = await sendCommand({ id: "learn", label: `Rekam ${r.name}/${b.name}`, payload: `IR_LEARN:${r.id}:${b.id}` });
-  if (txt === false || (txt && /gagal|timeout|error/i.test(txt))) { setFace("sad", 1500); answer("📡", "Belum terekam", "Ulangi dan tekan tombol remote lebih dekat ke receiver.", "Belum terekam, coba lagi"); return; }
-  b.learned = true; b.code = txt || "(tersimpan di ESP32)"; saveState(); renderRemotes();
-  setFace("happy", 1500); answer("✅", `Tombol ${b.name} terekam`, "Kode: " + b.code + "\nUcapkan: “" + b.phrases[0] + "”", `Tombol ${b.name} remote ${r.name} tersimpan`);
-}
-function pressButton(r, b) {
-  if (!b.learned) { answer("📡", `Tombol ${b.name} belum direkam`, `Ucapkan “rekam tombol ${b.name} remote ${r.name}”.`, "Tombol belum direkam"); return; }
-  runCommands([{ id: "ir_" + r.id + b.id, label: `${r.name}: ${b.name}`, payload: `IR_SEND:${r.id}:${b.id}`, reply: `${b.name} ${r.name}` }]);
-}
-function tryRemote(raw) {
-  const n = normalize(raw);
-  let m = n.match(/\b(?:rekam|daftarkan|pelajari|simpan|tambah(?:kan)?)\s+tombol\s+(.+?)\s+(?:di |pada |untuk |dari )?remote\s+(.+)$/);
-  if (m) { const r = addRemote(m[2], true); learnButton(r.id, addButton(r, m[1]).id); return true; }
-  m = n.match(/\b(?:daftarkan|tambah(?:kan)?|buat|bikin|daftar)\s+remote\s+(?:baru\s+)?(.+)$/);
-  if (m) { addRemote(m[1]); return true; }
-  if (/\b(daftar|lihat|cek) remote\b/.test(n)) {
-    const s = state.remotes.map(r => `${r.name}: ${r.buttons.filter(b => b.learned).length}/${r.buttons.length} tombol`).join("\n");
-    return answer("📡", state.remotes.length + " remote terdaftar", s || "Belum ada. Ucapkan “daftarkan remote tv”.", state.remotes.length + " remote terdaftar");
-  }
-  const c = canon(raw); let best = null;
-  for (const r of state.remotes) for (const b of r.buttons) for (const ph of b.phrases) {
-    const parts = ph.split("&").map(canon).filter(Boolean);
-    if (parts.every(p => hasPhrase(c, p))) { const len = parts.join(" ").length; if (!best || len > best.len) best = { r, b, len }; }
-  }
-  if (best) { pressButton(best.r, best.b); return true; }
-  return false;
-}
-function renderRemotes() {
-  const box = $("remoteList"); if (!box) return;
-  if (!state.remotes.length) { box.innerHTML = `<div class="text-sm text-dim" style="padding:12px 2px">Belum ada remote. Pilih jenis di atas atau ucapkan “daftarkan remote tv”.</div>`; return; }
-  box.innerHTML = state.remotes.map(r => `<div class="card rcard"><div class="rhead"><h3>📡 Remote ${esc(r.name)}</h3><button class="btn btn-ghost btn-sm" onclick="delRemote('${r.id}')">Hapus</button></div>
-    ${r.buttons.map(b => `<div class="rbtn"><div><b>${esc(b.name)}</b> <span class="${b.learned ? "ok" : "no"}">${b.learned ? "terekam" : "belum direkam"}</span><small>Ucapkan: “${esc(b.phrases[0])}”</small></div>
-      <button class="btn btn-ghost btn-sm" onclick="learnButton('${r.id}','${b.id}')">Rekam</button>
-      <button class="btn btn-primary btn-sm" onclick="pressButton(state.remotes.find(x=>x.id==='${r.id}'),state.remotes.find(x=>x.id==='${r.id}').buttons.find(x=>x.id==='${b.id}'))">Kirim</button>
-      <button class="btn btn-ghost btn-sm" onclick="delButton('${r.id}','${b.id}')">✕</button></div>`).join("")}
-    <div class="row full mt-8"><input id="nb_${r.id}" placeholder="Nama tombol, mis. volume naik"/><button class="btn btn-primary btn-sm" onclick="const i=$('nb_${r.id}');if(i.value.trim()){addButton(state.remotes.find(x=>x.id==='${r.id}'),i.value);renderRemotes()}">+ Tombol</button></div>
-    ${r.buttons.length ? "" : `<button class="btn btn-ghost btn-sm mt-8" onclick="addPresets('${r.id}')">Isi tombol standar</button>`}</div>`).join("");
-}
-function delRemote(id) { state.remotes = state.remotes.filter(r => r.id !== id); saveState(); renderRemotes(); sendCommand({ id: "irdel", label: "Hapus remote", payload: "IR_DEL:" + id }); }
-function delButton(rid, bid) { const r = state.remotes.find(x => x.id === rid); r.buttons = r.buttons.filter(b => b.id !== bid); saveState(); renderRemotes(); }
+INTENTS.push(
+  [/\bpilih(kan)? (antara )?(.+?) atau (.+)$/, (n, m) => say("berpikir", `Hmm... aku pilih ${pick([m[3], m[4]])}!`, "7,13")],
+  [/\b(ramalan|ramal|nasib) (hari ini|aku|saya)\b/, () => say("senang", "Ramalan seru hari ini: " + pick(["ada kabar baik datang tak terduga.", "kamu akan tersenyum lebih banyak dari biasanya.", "rezeki kecil menantimu, misalnya jajanan enak.", "hari yang pas untuk belajar hal baru.", "seseorang sedang memikirkan kebaikanmu."]) + " Ini cuma hiburan, ya!", "8,60")],
+  [/\b(tantangan|kasih tantangan|beri tantangan)\b/, () => say("semangat", "Tantangan: " + pick(["lompat di tempat sepuluh kali!", "sebutkan lima nama buah dalam sepuluh detik!", "tahan senyum selama tiga puluh detik!", "minum segelas air putih sekarang!", "puji satu orang di dekatmu!"]), "7,14")],
+  [/\b(hibur|menghibur) (aku|saya)\b/, () => say("senang", pick(JOKES) + " Semoga kamu tersenyum!", "8,2")],
+  [/\b(puji|pujian) (aku|saya)\b/, () => say("senang", pick(["Kamu orang yang hebat dan baik hati!", "Senyummu bikin suasana jadi cerah!", "Kamu pintar dan pantang menyerah!"]), "5,7")],
+  [/\bhitung (sampai|hingga) (\d+)\b/, (n, m) => { const v = Math.min(+m[2], 20); return say("senang", Array.from({ length: v }, (_, i) => i + 1).join(", ") + ". Selesai!", "7,15"); }],
+  [/\bhompimpa\b/, () => say("senang", `Hompimpa alaium gambreng! Aku keluar telapak ${pick(["putih", "hitam"])}!`, "7,16")],
+  [/\b(tebak warna|warna favorit)\b/, () => say("senang", `Warna favoritku ${pick(["biru", "hijau", "kuning", "oranye"])}. Kalau kamu?`, "3,12")],
+  [/\b(kamu suka apa|hobimu|hobi kamu)\b/, () => say("senang", "Hobiku mendengarkan perintah, bermain suit, dan menghitung bintang di layarku!", "3,13")],
+  [/\b(aku|saya) sayang kamu\b/, () => say("cinta", "Aku juga sayang kamu! Terima kasih sudah merawatku.", "5,8")],
+  [/\b(aku|saya) (marah|kesal)\b/, () => say("sedih", "Tarik napas dalam-dalam, hitung sampai lima, lalu buang pelan-pelan. Aku di sini.", "5,9")],
+  [/\b(aku|saya) takut\b/, () => say("sedih", "Tenang, aku menemanimu. Nyalakan lampu dan dengarkan suara yang menenangkan, ya.", "5,10")]
+);
 
-/* ---------- JAWABAN & PANEL JAM ---------- */
+/* ---------- INFO: cuaca (Open-Meteo), info harian, keadaan robot ---------- */
+const WMO = {0:"cerah",1:"cerah berawan",2:"berawan",3:"mendung",45:"berkabut",48:"berkabut",51:"gerimis",53:"gerimis",55:"gerimis lebat",61:"hujan ringan",63:"hujan",65:"hujan lebat",80:"hujan lokal",81:"hujan lokal",82:"hujan deras",95:"badai petir",96:"badai petir",99:"badai petir"};
+let wx = null, talkCount = 0;
+function loadWeather() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(async p => {
+      try {
+        const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude.toFixed(2)}&longitude=${p.coords.longitude.toFixed(2)}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=2`;
+        const j = await (await fetch(u)).json(), d = j.daily;
+        wx = { t: Math.round(j.current.temperature_2m), h: j.current.relative_humidity_2m, w: WMO[j.current.weather_code] || "berawan", wind: Math.round(j.current.wind_speed_10m),
+               max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]), rain: d.precipitation_probability_max[0],
+               w2: WMO[d.weather_code[1]] || "berawan", max2: Math.round(d.temperature_2m_max[1]), rain2: d.precipitation_probability_max[1] };
+        renderInfo(); res(wx);
+      } catch (_) { if ($("wxBox")) $("wxBox").textContent = "Gagal memuat cuaca, periksa internet."; res(null); }
+    }, () => { if ($("wxBox")) $("wxBox").textContent = "Izin lokasi ditolak. Izinkan lokasi agar cuaca bisa dimuat."; res(null); }, { timeout: 10000 });
+  });
+}
+function renderInfo() {
+  if (!$("wxBox")) return;
+  const d = new Date(), y0 = new Date(d.getFullYear(), 0, 1), ny = new Date(d.getFullYear() + 1, 0, 1);
+  const dayNo = Math.floor((d - y0) / 864e5) + 1, toNY = Math.ceil((ny - d) / 864e5);
+  if (wx) $("wxBox").innerHTML = `<div style="font-size:2rem;font-weight:600">${wx.t}°C <span style="font-size:1rem">${cap(wx.w)}</span></div>
+    Kelembapan ${wx.h}% · Angin ${wx.wind} km/jam<br>Hari ini ${wx.min}–${wx.max}°C, peluang hujan ${wx.rain}%<br>Besok ${wx.w2}, maks ${wx.max2}°C, peluang hujan ${wx.rain2}%`;
+  $("dailyInfo").innerHTML = `📅 ${fullDate(d)}<br>📈 Hari ke-${dayNo} tahun ${d.getFullYear()}, ${toNY} hari lagi menuju tahun baru<br>💡 ${FAKTA[dayNo % FAKTA.length]}<br>✨ ${MOTIV[dayNo % MOTIV.length]}`;
+  const bar = "█".repeat(Math.round(mood.senang / 10)) + "░".repeat(10 - Math.round(mood.senang / 10));
+  $("botStats").innerHTML = `${mood.senang > 60 ? "😄 Senang" : mood.senang > 30 ? "🙂 Biasa" : "🥱 Bosan"} <code>${bar}</code> ${mood.senang}%<br>
+    👤 Pemilik: ${esc(nama() || "belum dikenalkan")}<br>💬 Obrolan sesi ini: ${talkCount}<br>⏰ Pengingat aktif: ${reminders.length}${reminders.length ? " (" + reminders.map(r => esc(r.what)).join(", ") + ")" : ""}<br>
+    🔗 ${isConnected() ? "Terhubung ke robot" : "Belum terhubung ke robot"}`;
+  $("cmdTotal").textContent = `Total ${state.commands.length + INTENTS.length} perintah: ${state.commands.length} perintah robot + ${INTENTS.length} obrolan & permainan.`;
+  $("phraseGuide").innerHTML = PHRASES.map(([g, l]) => `<b>${g}</b><br>${l.map(x => "“" + x + "”").join(" · ")}`).join("<br><br>");
+}
+const PHRASES = [
+  ["👋 Kenalan & ngobrol", ["siapa kamu", "nama saya Budi", "apa kabar", "kamu pintar", "aku sedih", "aku bosan", "siapa yang membuatmu"]],
+  ["🌤️ Cuaca & info", ["cuaca hari ini", "besok hujan tidak", "suhu ruangan", "kondisi ruangan", "berapa hari lagi tahun baru", "hari apa besok"]],
+  ["🕐 Waktu & pengingat", ["jam berapa", "tanggal berapa", "ingatkan aku minum setiap 30 menit", "mode belajar 25 menit", "pasang alarm jam 5", "timer 10 menit", "cek pengingat"]],
+  ["🎮 Hiburan & permainan", ["lelucon", "pantun", "fakta unik", "motivasi", "tebak tebakan", "main suit", "tebak angka", "lempar dadu", "lempar koin", "pilih nasi goreng atau bakso", "ramalan hari ini", "kasih tantangan", "hompimpa", "main refleks", "hitung sampai 10"]],
+  ["😊 Ekspresi & aksi", ["tertawa", "wajah cinta", "pakai kacamata", "lambaikan tangan", "tos dulu", "peluk aku", "bersin", "kembang api", "animasi bintang"]],
+  ["🧮 Belajar", ["berapa 12 kali 8", "akar 144", "belajar perkalian", "tips belajar", "tips sehat", "umur saya lahir tahun 2010"]],
+  ["🤖 Robot", ["menari", "robot tidur", "volume robot naik", "nyalakan sapa otomatis", "ekspresi kaget", "putar musik"]]
+];
+const TIPS_SEHAT = ["Minum air putih sekitar delapan gelas sehari.", "Tidur tujuh sampai sembilan jam agar tubuh segar.", "Istirahatkan mata dua puluh detik setiap dua puluh menit menatap layar.", "Gerakkan badan minimal tiga puluh menit setiap hari.", "Perbanyak sayur dan buah setiap makan."];
+const TIPS_BELAJAR = ["Belajar dua puluh lima menit, lalu istirahat lima menit.", "Jelaskan ulang pelajaran dengan kata-katamu sendiri.", "Jauhkan HP saat sedang fokus belajar.", "Buat catatan singkat dan gambar peta pikiran.", "Ulangi materi besok harinya agar lebih menempel."];
+const KEGIATAN = ["membaca buku sepuluh halaman", "merapikan meja belajar", "jalan santai sepuluh menit", "menggambar sesuatu yang kamu suka", "menelepon teman atau keluarga", "belajar satu kata bahasa baru"];
+INTENTS.unshift(
+  [/\b(cuaca|akan hujan|hujan (tidak|nggak|gak|enggak)|perlu (bawa )?payung)\b/, (n) => {
+    say("berpikir", "Sebentar, aku cek cuacanya.", "4,4");
+    loadWeather().then(w => {
+      if (!w) return say("bingung", "Maaf, cuacanya belum bisa dimuat. Pastikan internet dan izin lokasi aktif.", "4,3");
+      if (/\bbesok\b/.test(n)) return say("berpikir", `Besok diperkirakan ${w.w}, suhu maksimal ${w.max2} derajat, peluang hujan ${w.rain2} persen.${w.rain2 > 50 ? " Siapkan payung ya!" : ""}`, "8,50");
+      say(w.rain > 50 ? "berpikir" : "senang", `Sekarang ${w.w}, ${w.t} derajat, kelembapan ${w.h} persen. Peluang hujan hari ini ${w.rain} persen.${w.rain > 50 ? " Jangan lupa bawa payung!" : ""}`, "8,50");
+    });
+    return true;
+  }],
+  [/\bberapa hari lagi\b.*\btahun baru\b/, () => { const d = new Date(); return say("senang", `${Math.ceil((new Date(d.getFullYear() + 1, 0, 1) - d) / 864e5)} hari lagi menuju tahun baru ${d.getFullYear() + 1}!`, "8,51"); }],
+  [/\b(hari apa besok|besok hari apa)\b/, () => { const d = new Date(Date.now() + 864e5); return say("senang", `Besok hari ${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}.`, "8,52"); }],
+  [/\blahir\b.*\b((19|20)\d\d)\b/, (n, m) => say("senang", `Berarti tahun ini kamu berumur ${new Date().getFullYear() - +m[1]} tahun, atau ${new Date().getFullYear() - +m[1] - 1} kalau belum ulang tahun.`, "8,53")],
+  [/\b(ulang tahun|ultah)\b.*\b(saya|aku)\b|\b(saya|aku) (ulang tahun|ultah)\b/, () => say("senang", `Selamat ulang tahun${nama() ? ", " + nama() : ""}! Semoga sehat, bahagia, dan semua cita-citamu tercapai!`, "3,10")],
+  [/\b(siapa (yang )?(membuatmu|pembuatmu|penciptamu)|kamu dibuat)\b/, () => say("senang", `Aku dibuat oleh ${nama() || "pemilikku"} dengan otak ESP32, layar OLED, dan banyak sensor. Aku terus belajar!`, "3,11")],
+  [/\btips (sehat|kesehatan)\b/, () => say("semangat", "Tips sehat: " + pick(TIPS_SEHAT), "8,54")],
+  [/\b(tips|cara) belajar\b/, () => say("semangat", "Tips belajar: " + pick(TIPS_BELAJAR), "8,55")],
+  [/\b(saran kegiatan|harus ngapain|enaknya ngapain|mau ngapain)\b/, () => say("senang", "Bagaimana kalau " + pick(KEGIATAN) + "?", "8,56")],
+  [/\b(aku|saya) lapar\b/, () => say("senang", "Yuk makan dulu! Jangan lupa sayur dan minum air putih ya.", "5,6")],
+  [/\b(nyanyi|bernyanyi|nyanyikan)\b/, () => say("senang", "Siap, aku nyanyikan lagu!", "10,1")],
+  [/\b(acak angka|angka acak|pilih angka)\b/, () => say("senang", `Angka acaknya ${1 + Math.floor(Math.random() * 100)}!`, "7,12")],
+  [/\b(kata hari ini|kutipan)\b/, () => say("semangat", MOTIV[new Date().getDate() % MOTIV.length], "8,40")]
+);
+
 function isConnected() { return state.connection.mode === "wifi" ? !!state.connection.wifiBase : !!btChar; }
 function answer(icon, title, sub, say, payload) {
   showFeedback("success", icon + " " + title, sub || " ", payload || null);
@@ -1396,11 +1577,19 @@ function processUtterance(text) {
   if (n === lastProcessed.text && now - lastProcessed.at < 1000) return;
   lastProcessed = { text: n, at: now };
   log("📝 " + text);
-  if (tryQuizAnswer(text) || tryMath(text) || tryTime(n) || tryLearn(n) || tryRemote(text)) return;
-  const matches = matchCommands(text);
+  if (tryQuizAnswer(text) || tryAssistant(text, n) || tryMath(text) || tryTime(n) || tryLearn(n)) return;
+  let matches = matchCommands(text).map(c => ({ ...c, score: 1 }));
+  const ranked = rankCommands(text);
+  log("🎯 Kecocokan: " + (ranked.slice(0, 3).map(r => `${r.cmd.label} ${pct(r.score)}`).join(" · ") || "tidak ada"));
+  if (!matches.length && ranked.length && ranked[0].score >= MIN_SCORE) {
+    const r = ranked[0], payload = resolvePayload(r.cmd.payload, text, canon(text));
+    if (payload !== null) matches = [{ ...r.cmd, payload, score: r.score }];
+  }
+  if (!matches.length && ranked.length && ranked[0].score >= HINT_SCORE) {
+    return say("bingung", `Maksudmu “${ranked[0].cmd.label}”? Kecocokannya ${pct(ranked[0].score)}. Coba ucapkan lebih jelas, misalnya “${ranked[0].cmd.keywords[0].replace(/&/g, " ")}”.`, "4,3");
+  }
   if (!matches.length) {
-    setFace("sad", 1500);
-    showFeedback("info", "Belum paham", "Coba ucapkan seperti contoh di Kontrol cepat, atau tambah kata kunci di tab Perintah.", null);
+    say("bingung", pick(["Maaf, aku belum paham. Coba ulangi ya?", "Hmm, aku belum tahu maksudnya. Coba kata lain?", "Aku masih belajar, bisa diulang dengan kalimat lain?"]), "4,3");
     return;
   }
   runCommands(matches, now);
@@ -1415,7 +1604,7 @@ function runCommands(matches, now = Date.now()) {
   vibrate([25, 40, 25]);
   setFace("happy", 1600);
   speak(matches.map(c => c.reply).filter(Boolean).join(". "));
-  showFeedback("success", "Dikenali: " + matches.map(c => c.label).join(" • "), "Mengirim perintah…", matches.map(c => c.payload).join(" "));
+  showFeedback("success", "Dikenali: " + matches.map(c => c.label + (c.score ? ` (${pct(c.score)})` : "")).join(" • "), "Kecocokan dihitung dari kata kunci · mengirim perintah…", matches.map(c => c.payload).join(" "));
 }
 
 let quickGroup = null;
@@ -1454,7 +1643,7 @@ async function sendCommand(cmd) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       log(`✅ ${cmd.label} → ${cmd.payload} (HTTP ${r.status})`);
       const txt = (await r.text()).trim();
-      if (txt && txt.length < 160 && !/^ok$/i.test(txt) && !/^(IR_LEARN|INFO|MATH)/.test(cmd.payload)) { log("🤖 " + txt); showFeedback("success", cmd.label, txt, cmd.payload); speak(txt); }
+      if (txt && txt.length < 160 && !/^ok$/i.test(txt) && !/^(INFO|MATH|EMO)/.test(cmd.payload)) { log("🤖 " + txt); showFeedback("success", cmd.label, txt, cmd.payload); speak(txt); }
       return txt;
     } catch (e) {
       log(`❌ Gagal ${cmd.label}: ${e.message}`);
@@ -1471,12 +1660,9 @@ async function sendCommand(cmd) {
       return;
     }
     try {
-      const isLearn = cmd.payload.startsWith("IR_LEARN:");
-      const reply = isLearn ? waitBtReply(15000) : null;
       const data = new TextEncoder().encode(cmd.payload + "\n");
       await btChar.writeValue(data);
       log(`✅ BLE ${cmd.label} → ${cmd.payload}`);
-      if (reply) return await reply;
     } catch (e) {
       log(`❌ BLE ${cmd.label}: ${e.message}`);
       showFeedback("error", "Gagal kirim via BLE", e.message, cmd.payload);
@@ -1564,7 +1750,7 @@ function disconnectBT() {
 /* ---------- PERINTAH: RENDER ---------- */
 function renderCommands() {
   if ($("qGrid")) renderQuick();
-  renderRemotes(); tickClock(); setInterval(tickClock, 1000);
+  renderInfo(); tickClock(); setInterval(tickClock, 1000);
   const search = ($("searchCmd").value || "").toLowerCase().trim();
   const list = $("cmdList");
   list.innerHTML = "";
