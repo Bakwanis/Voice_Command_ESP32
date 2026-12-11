@@ -1255,7 +1255,7 @@ function ensureRecognizer() {
   };
 
   r.onend = () => {
-    if (!micOn) return;
+    if (!micOn || speaking) return;
     clearTimeout(restartTimer);
     restartTimer = setTimeout(() => {
       if (!micOn) return;
@@ -1282,6 +1282,7 @@ function toggleMic() {
 }
 
 function startMic() {
+  if (speaking) { log("🔊 Mic menunggu robot selesai bicara"); return; }
   const r = ensureRecognizer();
   if (!r) return;
   micOn = true;
@@ -1311,6 +1312,7 @@ function stopMic(silent) {
 
 /* ---------- MIC: HASIL PENGENALAN ---------- */
 function onResult(event) {
+  if (speaking) return; // Abaikan suara speaker robot agar tidak dianggap sebagai perintah.
   let finalPart = "";
   interimText = "";
 
@@ -1454,12 +1456,18 @@ let game = null;
 const reminders = [];
 const nama = () => state.settings.userName || "";
 function salam() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
+function conciseReply(value) {
+  const parts = String(value || "").match(/[^.!?]+[.!?]*/g) || [String(value || "")];
+  let result = parts.map(x => x.trim()).filter(Boolean).slice(0, 2).join(" ");
+  if (result.length > 240) result = result.slice(0, 237).replace(/\s+\S*$/, "") + "…";
+  return result;
+}
 function say(emo, text, cue, en) {
   talkCount++;
   mood.lastTalk = Date.now(); mood.idleWarned = false;
   if (emo === "senang") mood.senang = Math.min(100, mood.senang + 5);
   const useEn = outLang() === "en" && !!en;
-  const out = useEn ? en : text;
+  const out = conciseReply(useEn ? en : text);
   showFeedback("success", "🤖 RoboVox", out, null);
   $("gpSay").textContent = out;
   log("🤖 " + out);
@@ -1950,11 +1958,9 @@ function detectGame(n, strict) {
   if (has(n, /\b(daftar|list|menu|pilihan|jumlah) (game|permainan)\b|\b(game|permainan)(nya)? (apa saja|apa aja|apa)\b|\bada (game|permainan) apa\b|\bada berapa (game|permainan)\b|\bbisa main apa\b/)) return { id: "daftar", score: 1 };
   if (has(n, /\b(daftar perintah|refleks|simon|urutan|hitung mundur|stopwatch)\b/)) return null;
   const wants = PLAY_WORD.test(n);
-  if (strict && !wants) {
-    /* di dalam game: nama game dua kata atau lebih (mis. "lempar koin") sudah cukup untuk pindah */
-    for (const id of KEYS) for (const a of GAME[id].alias) if (a.includes(" ") && hasPhrase(n, a)) return { id, score: 1, len: a.length };
-    return null;
-  }
+  // Nama game yang hanya disebut di dalam kalimat penjelasan bukan perintah untuk memulai.
+  // Pengguna perlu mengatakan "main ...", "mulai ...", "buka ...", atau "game ...".
+  if (!wants) return null;
   const words = n.split(" ");
   let best = null;
   for (const id of KEYS) for (const a of GAME[id].alias) {
@@ -1977,11 +1983,17 @@ function openList() {
     L("Sebutkan nama game atau nomornya. Ucapkan “keluar” untuk menutup.", "Say a game name or number. Say “exit” to close."));
   show([`${KEYS.length} game tersedia`, `${KEYS.length} games available`]);
   oledText("PILIH GAME", "1 Tic Tac Toe  2 Suit", "3 Dadu  4 Koin", "5 Ular Tangga");
-  s.repeat = () => say("senang", `Ada ${KEYS.length} permainan: ${KEYS.map(k => GAME[k].name).join(", ")}. Mau main yang mana?`, "7,1",
-    `We have ${KEYS.length} games: ${KEYS.map(k => GAME[k].nameEn).join(", ")}. Which one do you want?`);
+  s.repeat = () => say("senang", "Ada lima game: Tic Tac Toe, Suit, Dadu, Koin, dan Ular Tangga. Sebutkan pilihanmu.",
+    "7,1", "Five games: Tic Tac Toe, Rock Paper Scissors, Dice, Coin, and Snakes and Ladders. Say your choice.");
   s.input = n => {
-    const m = numWords(n).match(/^(?:(?:saya |aku )?(?:pilih |mau |ingin )?)?(?:game |permainan )?(?:nomor |angka )?(\d+)$/);
-    const k = m && KEYS[+m[1] - 1];
+    const clean = bare(n);
+    const m = numWords(clean).match(/^(?:(?:saya |aku )?(?:pilih |mau |ingin |main |bermain )?)?(?:game |permainan )?(?:nomor |angka )?(\d+)$/);
+    let k = m && KEYS[+m[1] - 1];
+    if (!k) {
+      for (const id of KEYS) {
+        if (GAME[id].alias.some(a => hasPhrase(clean, a))) { k = id; break; }
+      }
+    }
     return k ? openGame(k) : null;
   };
   return s.repeat();
@@ -2026,6 +2038,10 @@ function tryGame(n) {
   if (has(n, /\b(matikan|stop|hentikan)\b.*\b(alarm|timer|musik|lagu)\b/)) return false;
   if (has(n, /\b(keluar|udahan|tutup (game|permainan)|(berhenti|stop|selesai|sudah|cukup) (main|bermain|game|permainan))\b/)) return exitGame();
   if (has(n, /\b(ganti|berganti|pindah|pilih) (game|permainan)\b|\b(game|permainan) lain\b/)) return openList();
+  if (s.key === "daftar") {
+    const selected = s.input(n);
+    if (selected !== null && selected !== false) return true;
+  }
   const other = detectGame(n, true);
   if (other && other.id !== s.key) return openGame(other.id, false, n, other.score);
   if (has(n, /\b(main lagi|ulangi permainan|mulai ulang|dari awal|tanding lagi|rematch)\b/)) return s.again();
@@ -2087,7 +2103,7 @@ setInterval(() => {
 }, 60000);
 
 /* ---------- SUARA ROBOT (TTS) & BAHASA ---------- */
-let speaking = false, idVoice = null, enVoice = null, voicesReady = false, warnedVoice = false;
+let speaking = false, speechToken = 0, idVoice = null, enVoice = null, voicesReady = false, warnedVoice = false;
 const vlang = v => String(v.lang || "").replace("_", "-").toLowerCase();
 const isEN = () => /^en/i.test(state.settings.lang || "");
 /* Bahasa jawaban robot: "id" bila ada suara Indonesia, "en" bila pilih English atau suara Indonesia tidak ada */
@@ -2141,16 +2157,54 @@ function speak(text, lang) {
     warnedVoice = true;
     toast("Suara Indonesia belum terpasang di perangkat. Robot memakai suara Inggris. Lihat Setelan › Suara robot.", "info");
   }
-  speechSynthesis.cancel();
+
+  // Kunci mikrofon selama TTS: suara speaker tidak boleh masuk sebagai perintah.
+  const token = ++speechToken;
+  speaking = true;
+  clearTimeout(restartTimer);
+  clearTimeout(pauseTimer);
+  accumulated = "";
+  interimText = "";
+  if (rec && micOn) {
+    try { rec.stop(); } catch (_) {}
+  }
+  const gt = $("gpTalk");
+  if (gt) gt.textContent = "🔊 Robot sedang bicara — mikrofon dijeda";
+
+  try { speechSynthesis.cancel(); } catch (_) {}
   const parts = (t.match(/[^.!?]+[.!?]*/g) || [t]).map(x => x.trim()).filter(Boolean);
-  speaking = true; const gt = $("gpTalk"); if (gt) gt.textContent = "🔊 Robot sedang bicara, tunggu sebentar";
-  const done = () => setTimeout(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) { speaking = false; if (gt) gt.textContent = "👂 Silakan bicara"; } }, 400);
+
+  const resumeMic = () => {
+    // Tunggu sedikit agar gema speaker benar-benar berhenti sebelum mikrofon dibuka.
+    setTimeout(() => {
+      if (token !== speechToken) return;
+      speaking = false;
+      if (gt) gt.textContent = "👂 Silakan bicara";
+      if (micOn && rec) {
+        accumulated = "";
+        interimText = "";
+        try { rec.start(); }
+        catch (_) {
+          setTimeout(() => {
+            if (micOn && !speaking && rec) {
+              try { rec.start(); } catch (e) { log("⚠️ Mic belum bisa aktif kembali: " + e.message); }
+            }
+          }, 450);
+        }
+      }
+    }, 650);
+  };
+
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p);
     u.lang = v ? v.lang : (lang === "en" ? "en-US" : "id-ID");
     if (v) u.voice = v;
-    u.rate = lang === "id" ? 0.95 : 1; u.pitch = 1;
-    if (i === parts.length - 1) u.onend = u.onerror = done;
+    u.rate = lang === "id" ? 0.95 : 1;
+    u.pitch = 1;
+    if (i === parts.length - 1) {
+      u.onend = resumeMic;
+      u.onerror = resumeMic;
+    }
     speechSynthesis.speak(u);
   });
 }
@@ -2158,7 +2212,7 @@ function testVoice() {
   state.settings.voiceURI = $("voiceSelect").value || "";
   pickVoice();
   const l = outLang();
-  const txt = l === "en" ? "Hi! I'm Robo Vox. Can you hear me clearly?" : "Halo! Aku RoboVox. Suaraku terdengar jelas, kan? Ayo kita bermain tic tac toe.";
+  const txt = l === "en" ? "Hi! I'm Robo Vox. Can you hear me clearly?" : "Halo, aku RoboVox. Tes suara berhasil.";
   speak(txt, l);
   toast(l === "en" ? "Testing voice: English" : "Tes suara: Bahasa Indonesia", "info");
 }
@@ -2549,8 +2603,8 @@ function processUtterance(text) {
   if (wanted) { quiz = null; openGame(wanted.id, false, n, wanted.score); return; }
 
   if (tryQuizAnswer(text) || tryAssistant(text, n) || tryMath(text) || tryTime(n) || tryLearn(n)) return;
-  let matches = matchCommands(text).map(c => ({ ...c, score: 1 }));
-  const ranked = rankCommands(text);
+  let matches = matchCommands(text).filter(c => !/^GAME:/.test(c.payload) || PLAY_WORD.test(n)).map(c => ({ ...c, score: 1 }));
+  const ranked = rankCommands(text).filter(r => !/^GAME:/.test(r.cmd.payload) || PLAY_WORD.test(n));
   log("🎯 Kecocokan: " + (ranked.slice(0, 3).map(r => `${r.cmd.label} ${pct(r.score)}`).join(" · ") || "tidak ada"));
   if (!matches.length && ranked.length && ranked[0].score >= MIN_SCORE) {
     const r = ranked[0], payload = resolvePayload(r.cmd.payload, text, canon(text));
