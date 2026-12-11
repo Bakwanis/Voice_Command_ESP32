@@ -437,6 +437,8 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
         </div>
       </div>
 
+      <div id="gameBox" class="card hidden"></div>
+
       <div class="quick">
         <h3>Kontrol cepat</h3>
         <div id="qChips" class="chips"></div>
@@ -488,6 +490,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 
     <!-- ===== TAB: INFO ===== -->
     <section id="tab-info" class="tab-panel hidden">
+      <div class="card"><h3>🎮 Game suara</h3><div id="gameMenu" class="chips"></div></div>
       <div class="card"><h3>🌤️ Cuaca di lokasimu</h3><div id="wxBox" class="help">Ketuk tombol untuk memuat cuaca terkini.</div>
         <button class="btn btn-primary btn-sm mt-8" onclick="loadWeather()">Muat cuaca</button></div>
       <div class="card"><h3>🤖 Keadaan robot</h3><div id="botStats" class="help"></div></div>
@@ -569,7 +572,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <div class="card">
         <h3>ℹ️ Tentang</h3>
         <div class="text-sm text-dim" style="line-height:1.7">
-          <b style="color:var(--text)">RoboVox v5.0 — ESP32 + OLED + DHT11 + LDR + DS1302 + PIR + sensor getar + DFPlayer + 5 sensor sentuh</b><br>
+          <b style="color:var(--text)">RoboVox v5.0 — ESP32 + OLED + DHT11 + LDR + DS1302 + PIR + DFPlayer + 5 sensor sentuh</b><br>
           Kontrol suara untuk ESP32 via WiFi/BLE.<br>
           Dibangun dengan Web Speech API + Web Bluetooth.
         </div>
@@ -712,12 +715,10 @@ const CMD_TABLE = [
  ["Suara","Suara Relaksasi","RELAKS","suara hujan|suara alam|musik relaksasi|mau relaksasi","Memutar suara relaksasi"],
  ["Suara","Dongeng","DONGENG","dongeng|ceritakan cerita|cerita sebelum tidur|bacakan cerita","Aku bacakan dongeng"],
  ["Suara","Stop Suara","AUDIO_STOP","stop musik|matikan musik|hentikan lagu|stop suara|diam dulu","Suara dihentikan"],
- // ---- SENSOR GERAK & GETAR ----
+ // ---- SENSOR GERAK (PIR) ----
  ["Sensor","Sapa Otomatis Nyala","PIR_ON","nyalakan sapa otomatis|sensor gerak&nyalakan|sapa aku kalau datang","Sapa otomatis aktif"],
  ["Sensor","Sapa Otomatis Mati","PIR_OFF","matikan sapa otomatis|sensor gerak&matikan|jangan menyapa","Sapa otomatis dimatikan"],
  ["Sensor","Cek Gerakan","PIR_INFO","ada orang|cek gerakan|ada gerakan|cek sensor gerak","Cek sensor gerak"],
- ["Sensor","Reaksi Getar Nyala","SHAKE_ON","nyalakan sensor getar|reaksi getar&nyalakan","Reaksi getar aktif"],
- ["Sensor","Reaksi Getar Mati","SHAKE_OFF","matikan sensor getar|reaksi getar&matikan","Reaksi getar dimatikan"],
  // ---- ROBOT ----
  ["Robot","Robot Tidur","ROBOT_TIDUR","robot tidur|tidur dulu robot|istirahat robot","Selamat tidur, robot istirahat"],
  ["Robot","Robot Bangun","ROBOT_BANGUN","robot bangun|bangun robot|ayo bangun robot","Robot sudah bangun"],
@@ -730,6 +731,20 @@ const CMD_TABLE = [
  ["Suara","Robot Ucapkan Suhu","SAY_SUHU","robot sebutkan suhu|ucapkan suhu|bacakan suhu","Robot menyebutkan suhu"],
  ["Robot","Menari","DANCE","menari|joget|ayo menari|goyang dong","Ayo joget!"],
  ["Robot","Hitung Mundur Seru","COUNTDOWN","hitung mundur seru|countdown","Tiga, dua, satu!"],
+ // ---- GAME SUARA ----
+ ["Game","Daftar Game","GAME:daftar","daftar game|list game|main apa|ada game apa|game apa saja|permainan apa saja|pilihan permainan|pilihan game|mau main game|ayo main game|menu game","Ini daftar game yang bisa dimainkan"],
+ ["Game","Tic Tac Toe","GAME:ttt","tic tac toe|tik tak tok|tiktaktok|tictactoe|tic tac|main xo|main x o|game xo|silang bulat|silang lingkaran|main silang|catur jawa|main tic tac toe","Ayo main tic tac toe"],
+ ["Game","Suit Batu Gunting Kertas","GAME:suit","suit|suwit|main suit|ayo suit|adu suit|game suit|batu gunting kertas|gunting batu kertas|kertas gunting batu|jankenpon|janken|pingsut","Ayo suit"],
+ ["Game","Lempar Dadu","GAME:dadu","lempar dadu|kocok dadu|putar dadu|gulirkan dadu|main dadu|lempar dua dadu|kocok dua dadu|angka dadu|acak dadu|dadu","Dadu dilempar"],
+ ["Game","Lempar Koin","GAME:koin","lempar koin|putar koin|tos koin|undi koin|lempar uang logam|angka atau gambar|gambar atau angka|main koin|koin","Koin dilempar"],
+ ["Game","Tebak Angka","GAME:angka","tebak angka|main tebak angka|tebak nomor|tebak bilangan|angka rahasia|game tebak angka|tebak angka 1 sampai 100","Ayo tebak angka"],
+ ["Game","Kuis Hitung Cepat","GAME:hitung","kuis hitung|hitung cepat|kuis hitung cepat|kuis matematika|lomba hitung|adu hitung|main matematika|game matematika|latihan berhitung|tes berhitung|soal matematika","Kuis hitung cepat dimulai"],
+ ["Game","Benar atau Salah","GAME:bs","benar atau salah|benar salah|main benar salah|kuis benar salah|betul atau salah|betul salah|fakta atau bohong|game benar salah","Kuis benar atau salah dimulai"],
+ ["Game","Tebak Ibu Kota","GAME:ibukota","tebak ibu kota|kuis ibu kota|ibu kota provinsi|tebak ibukota|kuis ibukota|main ibu kota|kuis provinsi|tebak provinsi|game ibu kota","Kuis ibu kota dimulai"],
+ ["Game","Tebak Hewan","GAME:hewan","tebak hewan|tebak binatang|kuis hewan|kuis binatang|main tebak hewan|game hewan|game binatang|aku hewan apa|tebak nama hewan","Tebak hewan dimulai"],
+ ["Game","Sambung Kata","GAME:sambung","sambung kata|main sambung kata|game sambung kata|sambung sambungan kata|kata berantai|rantai kata|adu kata|main kata|huruf terakhir","Sambung kata dimulai"],
+ ["Game","Ganjil Genap","GAME:ganjil","ganjil genap|ganjil atau genap|genap atau ganjil|main ganjil genap|tebak ganjil genap|game ganjil genap|tebak ganjil|tebak genap","Ganjil genap dimulai"],
+ ["Game","Ingat Angka","GAME:memori","ingat angka|uji ingatan|tes ingatan|game memori|main memori|latihan ingatan|hafalan angka|hafal angka|daya ingat|asah otak","Uji ingatan dimulai"],
  // ---- EKSPRESI WAJAH ----
  ["Ekspresi","Wajah Jatuh Cinta","OLED_CINTA","jatuh cinta|wajah cinta|mata hati|ekspresi cinta|sayang aku","Aku sayang kamu juga!"],
  ["Ekspresi","Wajah Tertawa","OLED_TAWA","tertawa|ketawa|wajah tertawa|ekspresi tertawa","Hahaha!"],
@@ -773,7 +788,7 @@ const CMD_TABLE = [
  ["Robot","Bantuan","HELP","bantuan|apa yang bisa kamu lakukan|daftar perintah|kamu bisa apa|bisa apa saja","Aku bisa cek suhu dan jam, mengingatkan, mode belajar, bercerita, melucu, dan bermain suit atau tebak angka"]
 ];
 const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
-  id: payload.split(":")[0].toLowerCase(), group, label, payload, reply, keywords: kw.split("|")
+  id: payload.startsWith("GAME:") ? "game_" + payload.slice(5) : payload.split(":")[0].toLowerCase(), group, label, payload, reply, keywords: kw.split("|")
 }));
 
 const DEFAULT_STATE = {
@@ -843,7 +858,7 @@ function loadState() {
     if (s.settings) Object.assign(m.settings, s.settings);
     if (s.connection) Object.assign(m.connection, s.connection);
     if (Array.isArray(s.commands)) m.commands = [...s.commands, ...m.commands.filter(d => !s.commands.some(c => c.id === d.id))];
-    const IRX = /^(TV_|AC_|LAMPU|KIPAS|IR_|AUTO_|ALL_OFF|MODE_FILM|WIFI)/;
+    const IRX = /^(TV_|AC_|LAMPU|KIPAS|IR_|AUTO_|ALL_OFF|MODE_FILM|WIFI|SHAKE_)/;
     m.commands = m.commands.filter(c => !IRX.test(c.payload || ""));
     return m;
   } catch (_) {
@@ -1181,8 +1196,9 @@ const RIDDLE = [["Apa yang makin diisi makin ringan?", "balon"], ["Apa yang puny
 const SUIT = ["batu", "gunting", "kertas"];
 
 function tryGame(n) {
+  if (game.handle && !/\b(menyerah|udahan|berhenti main|stop main|sudah main)\b/.test(n)) return game.handle(n);
   if (/\b(menyerah|udahan|berhenti main|stop main|sudah main)\b/.test(n)) {
-    const g = game; game = null;
+    const g = game; game = null; if ($("gameBox")) $("gameBox").classList.add("hidden");
     return say("sedih", g.type === "angka" ? `Yah, angkanya ${g.target}. Lain kali coba lagi ya!` : g.type === "riddle" ? `Jawabannya ${g.a}. Lain kali pasti bisa!` : "Oke, permainan selesai.", "7,9");
   }
   if (game.type === "suit") {
@@ -1483,6 +1499,114 @@ INTENTS.push(
   [/\b(aku|saya) takut\b/, () => say("sedih", "Tenang, aku menemanimu. Nyalakan lampu dan dengarkan suara yang menenangkan, ya.", "5,10")]
 );
 
+/* =========================================================
+   GAME SUARA (13 game) — papan tampil di kartu #gameBox
+   ========================================================= */
+const scores = { kamu: 0, robot: 0 };
+const toNum = n => { const m = numWords(canon(n)).match(/-?\d+/); return m ? +m[0] : null; };
+const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const diceHTML = v => `<div style="display:inline-grid;grid-template-columns:repeat(3,18px);gap:6px;padding:12px;margin:6px;border:3px solid currentColor;border-radius:14px">${[...Array(9)].map((_, i) => `<span style="width:18px;height:18px;border-radius:50%;background:${DOTS[v].includes(i) ? "currentColor" : "transparent"}"></span>`).join("")}</div>`;
+const roll = () => 1 + Math.floor(Math.random() * 6);
+function board(title, html) {
+  const b = $("gameBox"); if (!b) return;
+  b.classList.remove("hidden");
+  b.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h3>🎮 ${title}</h3><span class="help">Kamu ${scores.kamu} : ${scores.robot} Robot</span></div><div style="text-align:center;font-size:1.1rem;line-height:1.6">${html}</div><div class="help mt-8">Ucapkan “berhenti main” untuk keluar.</div>`;
+}
+function endGame(win) { if (win === true) scores.kamu++; if (win === false) scores.robot++; game = null; setTimeout(() => { const b = $("gameBox"); if (b && !game) b.classList.add("hidden"); }, 6000); }
+function rounds(title, items, ask, check, total = 5) {
+  const list = [...items].sort(() => Math.random() - 0.5).slice(0, total);
+  let i = 0, benar = 0;
+  const next = pre => { if (i >= list.length) { endGame(benar >= Math.ceil(total / 2)); board(title, `Skor akhir: <b>${benar}/${total}</b>`); return say(benar >= total - 1 ? "senang" : "semangat", `${pre} Permainan selesai, kamu benar ${benar} dari ${total}!`, "7,6"); }
+    const q = ask(list[i]); board(title, `Soal ${i + 1}/${total}<br><b>${q}</b><br>Benar: ${benar}`); return say("berpikir", `${pre} Soal ${i + 1}. ${q}`, "7,2"); };
+  game = { type: title, handle: n => { const r = check(list[i], n); if (r === null) return false; if (r.ok) benar++; i++; return next(r.msg); } };
+  return next("");
+}
+/* --- Tic tac toe --- */
+const POS = [["kiri atas", 1], ["tengah atas", 2], ["kanan atas", 3], ["tengah kiri", 4], ["kiri tengah", 4], ["tengah kanan", 6], ["kanan tengah", 6], ["kiri bawah", 7], ["tengah bawah", 8], ["kanan bawah", 9], ["atas", 2], ["kiri", 4], ["tengah", 5], ["kanan", 6], ["bawah", 8]];
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const winner = b => { for (const [a, c, d] of LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(Boolean) ? "seri" : null; };
+function tttDraw(b, msg) { board("Tic Tac Toe", `<div style="display:inline-grid;grid-template-columns:repeat(3,56px);gap:6px">${b.map((v, i) => `<div style="height:56px;border:2px solid currentColor;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;opacity:${v ? 1 : .45}">${v || i + 1}</div>`).join("")}</div><br>${msg}`); }
+function tttAI(b) {
+  for (const s of ["O", "X"]) for (const l of LINES) { const e = l.filter(i => !b[i]); if (e.length === 1 && l.filter(i => b[i] === s).length === 2) return e[0]; }
+  if (!b[4]) return 4;
+  const c = [0, 2, 6, 8].filter(i => !b[i]); if (c.length) return pick(c);
+  return pick(b.map((v, i) => v ? -1 : i).filter(i => i >= 0));
+}
+function startTTT() {
+  const b = Array(9).fill(null);
+  tttDraw(b, "Kamu X, robot O. Sebut nomor 1–9 atau posisi, misalnya “tengah”.");
+  game = { type: "ttt", handle: n => {
+    const c = canon(n); let p = toNum(n); const ps = POS.find(([w]) => c.includes(w));
+    p = p >= 1 && p <= 9 ? p - 1 : ps ? ps[1] - 1 : -1;
+    if (p < 0) return false;
+    if (b[p]) return say("bingung", `Kotak ${p + 1} sudah terisi, pilih yang lain.`, "4,3");
+    b[p] = "X"; let w = winner(b);
+    if (!w) { const r = tttAI(b); b[r] = "O"; w = winner(b); tttDraw(b, w ? "" : `Robot memilih kotak ${r + 1}. Giliranmu!`); if (!w) return say("berpikir", `Aku pilih kotak ${r + 1}. Giliranmu!`, "7,17"); }
+    tttDraw(b, w === "X" ? "🎉 Kamu menang!" : w === "O" ? "🤖 Robot menang!" : "🤝 Seri!");
+    endGame(w === "X" ? true : w === "O" ? false : undefined);
+    return w === "X" ? say("sedih", "Wah, kamu menang! Hebat sekali.", "7,4") : w === "O" ? say("senang", "Hore, aku menang! Main lagi?", "7,5") : say("senang", "Seri! Kita sama kuat.", "7,3");
+  } };
+  return say("semangat", "Ayo main tic tac toe! Kamu X, aku O. Sebutkan nomor kotak satu sampai sembilan.", "7,18");
+}
+/* --- Data game kuis --- */
+const BS = [["Matahari terbit dari timur", 1], ["Ikan bernapas dengan paru-paru", 0], ["Air mendidih pada 100 derajat Celsius", 1], ["Laba-laba punya enam kaki", 0], ["Bulan memancarkan cahaya sendiri", 0], ["Indonesia merdeka tahun 1945", 1], ["Paus termasuk hewan mamalia", 1], ["Satu minggu ada delapan hari", 0], ["Pelangi punya tujuh warna", 1], ["Kelelawar adalah burung", 0]];
+const IBUKOTA = [["Jawa Barat", "bandung"], ["Jawa Tengah", "semarang"], ["Jawa Timur", "surabaya"], ["Bali", "denpasar"], ["Sumatera Utara", "medan"], ["Sulawesi Selatan", "makassar"], ["Kalimantan Timur", "samarinda"], ["Sumatera Barat", "padang"], ["Daerah Istimewa Yogyakarta", "yogyakarta"], ["Nusa Tenggara Barat", "mataram"], ["Papua", "jayapura"], ["Riau", "pekanbaru"]];
+const HEWAN = [["Aku punya belalai panjang dan telinga lebar.", "gajah"], ["Aku bisa melompat jauh dan punya kantong di perut.", "kanguru"], ["Aku berleher sangat panjang.", "jerapah"], ["Aku suka wortel dan telingaku panjang.", "kelinci"], ["Aku raja hutan dan punya surai.", "singa"], ["Aku bisa berubah warna kulit.", "bunglon"], ["Aku berkokok setiap pagi.", "ayam"], ["Aku berjalan lambat dan membawa rumah di punggung.", "kura"]];
+const KATA = "ayam apel api awan bola buku batu bulan cabai cicak domba daun elang ember foto gajah gelas gitar hujan harimau ikan indah jeruk jalan kucing kursi lampu langit meja mobil nanas nasi obat ombak pisang pintu rumah roti sapi sepatu tikus topi ular udang vas wortel warna yoyo zebra".split(" ");
+const isAns = (n, a) => n.includes(a);
+const START = {
+  ttt: startTTT,
+  suit: () => { game = { type: "suit2", handle: n => { const p = SUIT.find(s => n.includes(s)); if (!p) return false; const r = pick(SUIT), E = { batu: "✊", gunting: "✌️", kertas: "✋" };
+      const win = p === r ? undefined : (p === "batu" && r === "gunting") || (p === "gunting" && r === "kertas") || (p === "kertas" && r === "batu");
+      endGame(win); board("Suit", `<span style="font-size:3rem">${E[p]} vs ${E[r]}</span><br>${win === undefined ? "Seri!" : win ? "Kamu menang!" : "Robot menang!"}`);
+      return say(win ? "sedih" : "senang", `Kamu ${p}, aku ${r}. ${win === undefined ? "Seri!" : win ? "Kamu menang!" : "Aku menang!"}`, win === undefined ? "7,3" : win ? "7,4" : "7,5"); } };
+    board("Suit", "Sebutkan: batu ✊, gunting ✌️, atau kertas ✋"); return say("semangat", "Siap suit! Batu, gunting, atau kertas?", "7,3"); },
+  dadu: (n) => { const two = /\bdua dadu\b/.test(n || ""), a = roll(), b = two ? roll() : 0;
+    board("Lempar Dadu", diceHTML(a) + (two ? diceHTML(b) : "") + `<br><b>${two ? `${a} + ${b} = ${a + b}` : a}</b>`);
+    return say("senang", two ? `Dadu pertama ${a}, dadu kedua ${b}, jumlahnya ${a + b}!` : `Dadunya keluar angka ${a}!`, "7,10"); },
+  koin: () => { const r = pick(["angka", "gambar"]); board("Lempar Koin", `<span style="font-size:3rem">🪙</span><br><b>${cap(r)}</b>`); return say("senang", `Koin dilempar... hasilnya ${r}!`, "7,11"); },
+  angka: () => { const t = 1 + Math.floor(Math.random() * 100); let k = 0;
+    game = { type: "angka2", handle: n => { const v = toNum(n); if (v === null) return false; k++;
+      if (v === t) { endGame(true); board("Tebak Angka", `🎉 <b>${t}</b><br>Ditebak dalam ${k} kali`); return say("senang", `Benar! Angkanya ${t}, kamu menebak ${k} kali.`, "7,6"); }
+      board("Tebak Angka", `Tebakan ke-${k}: ${v}<br><b>${v < t ? "⬆️ Lebih besar" : "⬇️ Lebih kecil"}</b>`); return say("berpikir", v < t ? `Lebih besar dari ${v}.` : `Lebih kecil dari ${v}.`, "7,7"); } };
+    board("Tebak Angka", "Aku memikirkan angka 1–100. Tebak!"); return say("semangat", "Aku sudah memikirkan angka satu sampai seratus. Coba tebak!", "7,4"); },
+  hitung: () => rounds("Kuis Hitung Cepat", [...Array(10)].map(() => { const a = 2 + Math.floor(Math.random() * 12), b = 2 + Math.floor(Math.random() * 10), o = pick(["+", "-", "×"]); return [a, b, o]; }),
+    ([a, b, o]) => `Berapa ${a} ${o === "+" ? "tambah" : o === "-" ? "kurang" : "kali"} ${b}?`,
+    ([a, b, o], n) => { const v = toNum(n); if (v === null) return null; const r = o === "+" ? a + b : o === "-" ? a - b : a * b; return { ok: v === r, msg: v === r ? "Benar!" : `Kurang tepat, jawabannya ${r}.` }; }),
+  bs: () => rounds("Benar atau Salah", BS, ([q]) => q + ". Benar atau salah?",
+    ([, t], n) => { const b = /\b(benar|betul|iya|ya)\b/.test(n), s = /\b(salah|tidak|bukan)\b/.test(n); if (!b && !s) return null; const ok = (b && t) || (s && !t); return { ok, msg: ok ? "Tepat!" : `Kurang tepat, itu ${t ? "benar" : "salah"}.` }; }),
+  ibukota: () => rounds("Tebak Ibu Kota", IBUKOTA, ([p]) => `Apa ibu kota provinsi ${p}?`,
+    ([, a], n) => n.split(" ").length < 1 ? null : { ok: isAns(n, a), msg: isAns(n, a) ? "Betul!" : `Jawabannya ${cap(a)}.` }),
+  hewan: () => rounds("Tebak Hewan", HEWAN, ([c]) => c + " Aku hewan apa?",
+    ([, a], n) => ({ ok: isAns(n, a), msg: isAns(n, a) ? "Betul sekali!" : `Aku ${a}!` }), 4),
+  sambung: () => { const used = new Set(); let w = pick(KATA); used.add(w);
+    game = { type: "sambung", handle: n => { const u = n.split(" ").filter(x => x.length >= 3).pop(); if (!u) return false; const need = w.slice(-1);
+      if (u[0] !== need) { endGame(false); board("Sambung Kata", `“${esc(u)}” tidak diawali huruf <b>${need.toUpperCase()}</b>. Robot menang!`); return say("senang", `Yah, kata ${u} tidak diawali huruf ${need}. Aku menang!`, "7,5"); }
+      if (used.has(u)) { endGame(false); return say("senang", `Kata ${u} sudah dipakai. Aku menang!`, "7,5"); }
+      used.add(u); const r = KATA.find(k => k[0] === u.slice(-1) && !used.has(k));
+      if (!r) { endGame(true); board("Sambung Kata", `🎉 Robot tidak punya kata berawalan <b>${u.slice(-1).toUpperCase()}</b>. Kamu menang!`); return say("sedih", "Aduh, aku kehabisan kata. Kamu menang!", "7,4"); }
+      used.add(r); w = r; board("Sambung Kata", `Kamu: ${esc(u)}<br>Robot: <b>${r}</b><br>Giliranmu, awali dengan huruf <b>${r.slice(-1).toUpperCase()}</b>`);
+      return say("berpikir", `${r}. Sekarang huruf ${r.slice(-1)}!`, "7,19"); } };
+    board("Sambung Kata", `Robot: <b>${w}</b><br>Sebutkan kata berawalan huruf <b>${w.slice(-1).toUpperCase()}</b>`);
+    return say("semangat", `Ayo sambung kata! Aku mulai: ${w}. Sebutkan kata yang diawali huruf ${w.slice(-1)}.`, "7,19"); },
+  ganjil: () => { game = { type: "ganjil", handle: n => { const g = /\bganjil\b/.test(n), e = /\bgenap\b/.test(n); if (!g && !e) return false; const a = roll(), b = roll(), s = a + b, ok = (s % 2 === 1) === g;
+      endGame(ok); board("Ganjil Genap", diceHTML(a) + diceHTML(b) + `<br>${a} + ${b} = <b>${s}</b> (${s % 2 ? "ganjil" : "genap"})<br>${ok ? "Kamu menang!" : "Robot menang!"}`);
+      return say(ok ? "sedih" : "senang", `Jumlahnya ${s}, ${s % 2 ? "ganjil" : "genap"}. ${ok ? "Kamu menang!" : "Aku menang!"}`, ok ? "7,4" : "7,5"); } };
+    board("Ganjil Genap", "Tebak jumlah dua dadu: ganjil atau genap?"); return say("semangat", "Tebak, jumlah dua dadu nanti ganjil atau genap?", "7,20"); },
+  memori: () => { const seq = [...Array(4)].map(() => 1 + Math.floor(Math.random() * 9)).join(" ");
+    board("Ingat Angka", `<span style="font-size:2rem;letter-spacing:6px">${seq}</span>`); setTimeout(() => game && game.type === "memori" && board("Ingat Angka", "Angka disembunyikan. Sebutkan urutannya!"), 4000);
+    game = { type: "memori", handle: n => { const got = (numWords(canon(n)).match(/\d/g) || []).join(" "); if (!got) return false; const ok = got === seq; endGame(ok);
+      board("Ingat Angka", `Urutan: <b>${seq}</b><br>Jawabanmu: ${got}<br>${ok ? "🎉 Benar!" : "Belum tepat"}`); return say(ok ? "senang" : "semangat", ok ? "Ingatanmu hebat!" : `Urutannya ${seq}. Coba lagi ya!`, ok ? "7,6" : "7,9"); } };
+    return say("semangat", `Ingat angka ini: ${seq}. Nanti sebutkan lagi urutannya.`, "7,21"); }
+};
+const kwRegex = kw => new RegExp("\\b(" + kw.split("|").filter(k => !k.includes("&")).map(k => normalize(k).replace(/[.*+?^${}()[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|") + ")\\b");
+const GAME_ROWS = CMD_TABLE.filter(r => r[2].startsWith("GAME:"));
+const GAMES = GAME_ROWS.filter(r => r[2] !== "GAME:daftar").map(r => [r[2].slice(5), r[1].replace(" Batu Gunting Kertas", ""), kwRegex(r[3])]);
+START.daftar = () => { board("Daftar Game", GAMES.map(([k, l], i) => `<button class="chip" onclick="startGame('${k}')">${i + 1}. ${l}</button>`).join(" "));
+  return say("senang", "Ada " + GAMES.length + " game: " + GAMES.map(g => g[1]).join(", ") + ". Mau main yang mana?", "7,1"); };
+INTENTS.unshift(...GAME_ROWS.map(r => [kwRegex(r[3]), n => START[r[2].slice(5)](n)]));
+function startGame(k) { game = null; if ($("gameBox")) $("gameBox").scrollIntoView({ behavior: "smooth", block: "center" }); START[k](""); }
+
 /* ---------- INFO: cuaca (Open-Meteo), info harian, keadaan robot ---------- */
 const WMO = {0:"cerah",1:"cerah berawan",2:"berawan",3:"mendung",45:"berkabut",48:"berkabut",51:"gerimis",53:"gerimis",55:"gerimis lebat",61:"hujan ringan",63:"hujan",65:"hujan lebat",80:"hujan lokal",81:"hujan lokal",82:"hujan deras",95:"badai petir",96:"badai petir",99:"badai petir"};
 let wx = null, talkCount = 0;
@@ -1512,6 +1636,7 @@ function renderInfo() {
   $("botStats").innerHTML = `${mood.senang > 60 ? "😄 Senang" : mood.senang > 30 ? "🙂 Biasa" : "🥱 Bosan"} <code>${bar}</code> ${mood.senang}%<br>
     👤 Pemilik: ${esc(nama() || "belum dikenalkan")}<br>💬 Obrolan sesi ini: ${talkCount}<br>⏰ Pengingat aktif: ${reminders.length}${reminders.length ? " (" + reminders.map(r => esc(r.what)).join(", ") + ")" : ""}<br>
     🔗 ${isConnected() ? "Terhubung ke robot" : "Belum terhubung ke robot"}`;
+  $("gameMenu").innerHTML = GAMES.map(([k, l]) => `<button class="chip" onclick="switchTab('utama');startGame('${k}')">${l}</button>`).join("");
   $("cmdTotal").textContent = `Total ${state.commands.length + INTENTS.length} perintah: ${state.commands.length} perintah robot + ${INTENTS.length} obrolan & permainan.`;
   $("phraseGuide").innerHTML = PHRASES.map(([g, l]) => `<b>${g}</b><br>${l.map(x => "“" + x + "”").join(" · ")}`).join("<br><br>");
 }
@@ -1596,6 +1721,8 @@ function processUtterance(text) {
 }
 
 function runCommands(matches, now = Date.now()) {
+  const g = matches.find(c => /^GAME:/.test(c.payload));
+  if (g) { log(`🎮 ${g.label}${g.score ? " (" + pct(g.score) + ")" : ""}`); game = null; START[g.payload.slice(5)](""); return; }
   for (const cmd of matches) {
     if (now - (lastSent[cmd.id] || 0) < COOLDOWN_MS) { log("⏭️ Skip (cooldown): " + cmd.label); continue; }
     lastSent[cmd.id] = now;
