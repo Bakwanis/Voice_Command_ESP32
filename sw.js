@@ -1,11 +1,15 @@
-self.addEventListener("install", e => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+// Selalu ambil versi terbaru dari server; cache hanya dipakai saat offline.
+const CACHE = "robovox-v6";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())
+));
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin || e.request.url.includes("/cmd")) return;
   e.respondWith(
-    caches.open("voxcmd-v3").then(cache =>
-      fetch(e.request).then(r => { cache.put(e.request, r.clone()); return r; })
-        .catch(() => cache.match(e.request))
-    )
+    fetch(e.request, { cache: "no-store" }).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      return r;
+    }).catch(() => caches.match(e.request))
   );
 });
