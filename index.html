@@ -428,10 +428,16 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
   font-size:11.5px;padding:3px 9px;border-radius:var(--r-pill);
   background:rgba(46,230,214,.1);border:1px solid var(--border);color:var(--text-dim);
 }
-#gamePage{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;padding:14px 14px 40px}
-.gp-wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#gamePage{display:flex;flex-direction:column;gap:10px}
 .gp-head{display:flex;justify-content:space-between;align-items:center}
-.gp-head h2{font-size:1.25rem}
+.gp-head h2{font-size:1.1rem}
+.gp-head .close{font-size:18px;padding:4px 10px;color:var(--text-dim)}
+.gp-details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;padding:4px 0}
+.gp-details .help{margin:6px 0}
+.lang-toggle{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);overflow:hidden;background:var(--surface-2)}
+.lang-toggle button{padding:8px 16px;font-size:12.5px;font-weight:600;color:var(--text-dim);transition:background .15s,color .15s}
+.lang-toggle button.on{background:var(--accent-soft);color:var(--accent)}
+.voice-warn{background:var(--warning-soft);border:1px solid #78350f;color:#fcd34d;border-radius:var(--r-sm);padding:9px 11px;font-size:12px;line-height:1.55;margin-top:6px}
 .gp-score{font-size:12px;color:var(--text-dim);text-align:right}
 .gp-stage{text-align:center}
 .gp-big{font-size:1.9rem;font-weight:700;margin:12px 0;line-height:1.35}
@@ -450,7 +456,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 @keyframes diespin{from{transform:rotate(-540deg) scale(.3)}to{transform:none}}
 .coin{display:inline-flex;align-items:center;justify-content:center;width:130px;height:130px;margin:10px;border-radius:50%;border:6px double var(--amber);color:var(--amber);font-size:1.5rem;font-weight:700;animation:coinflip .8s ease-out}
 @keyframes coinflip{from{transform:rotateY(1440deg) translateY(-40px)}to{transform:none}}
-#oled{width:100%;max-width:320px;align-self:center;border:4px solid #222;border-radius:6px;background:#000}
+#oled{width:100%;max-width:340px;align-self:center;image-rendering:pixelated;border:4px solid #222;border-radius:6px;background:#000}
 @media (prefers-reduced-motion:reduce){.bot i{animation:none!important}}
 </style>
 </head>
@@ -460,7 +466,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 
   <!-- ========== TOP BAR ========== -->
   <header id="topbar">
-    <h1>Robo<span>Vox</span> <small style="font-size:11px;opacity:.6">v7.0</small></h1>
+    <h1>Robo<span>Vox</span> <small style="font-size:11px;opacity:.6">v8.0</small></h1>
     <div class="pills">
       <span id="pillMic" class="pill off">Mic mati</span>
       <span id="pillConn" class="pill">—</span>
@@ -492,6 +498,10 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
           <div class="ring-2"></div>
         </div>
         <div id="micLabel" class="mic-label">Ketuk untuk mulai mendengarkan</div>
+        <div id="langToggle" class="lang-toggle" role="group" aria-label="Bahasa mic dan suara robot">
+          <button data-l="id-ID" onclick="setLang('id-ID')">🇮🇩 Indonesia</button>
+          <button data-l="en-US" onclick="setLang('en-US')">🇬🇧 English</button>
+        </div>
       </div>
 
       <div class="live-panel">
@@ -511,6 +521,21 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       </div>
 
 
+      <!-- Kartu game: tampil hanya saat bermain. OLED = layar sementara. -->
+      <div id="gamePage" class="card hidden">
+        <div class="gp-head"><h2 id="gpTitle"></h2><button class="close" onclick="closeGame()" aria-label="Tutup game">✕</button></div>
+        <canvas id="oled" width="256" height="128"></canvas>
+        <div id="gpScore" class="gp-score"></div>
+        <div id="gpInfo" class="gp-info"></div>
+        <div class="gp-say">🤖 <span id="gpSay"></span></div>
+        <div class="gp-heard">🎧 <span id="gpHeard">…</span><div id="gpMatch"></div><div id="gpTalk"></div></div>
+        <details class="gp-details"><summary>🗣️ Perintah game ini</summary>
+          <div class="help" id="gpHow"></div>
+          <table class="gp-table" id="gpCmds"></table>
+          <table class="gp-table" id="gpCommon"></table>
+        </details>
+      </div>
+
       <div class="quick">
         <h3>Kontrol cepat</h3>
         <div id="qChips" class="chips"></div>
@@ -518,7 +543,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       </div>
 
       <div class="tip">
-        💡 <b>Tips:</b> Cukup tekan tombol mic <b>sekali</b>. Bicara kapan saja — perintah langsung terkirim tanpa tombol Send. Tekan mic lagi untuk berhenti.
+        💡 <b>Tips:</b> Tekan mic <b>sekali</b>, lalu bicara kapan saja. Pilih bahasa di atas (Indonesia / English). Saat bermain game, tampilannya muncul di layar OLED robot dan pratinjau kecil di sini.
       </div>
 
     </section>
@@ -605,16 +630,12 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       </div>
 
       <div class="card">
-        <h3>🗣️ Pengenalan Suara</h3>
+        <h3>🗣️ Suara &amp; Bahasa</h3>
         <div class="field">
-          <label>Bahasa</label>
+          <label>Bahasa mic &amp; suara robot</label>
           <select id="langSelect">
             <option value="id-ID">🇮🇩 Indonesia (id-ID)</option>
-            <option value="en-US">🇺🇸 English (en-US)</option>
-            <option value="en-GB">🇬🇧 English UK (en-GB)</option>
-            <option value="ms-MY">🇲🇾 Melayu (ms-MY)</option>
-            <option value="zh-CN">🇨🇳 中文 (zh-CN)</option>
-            <option value="ja-JP">🇯🇵 日本語 (ja-JP)</option>
+            <option value="en-US">🇬🇧 English (en-US)</option>
           </select>
         </div>
         <div class="field">
@@ -623,6 +644,12 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
           <div class="help">Waktu diam sebelum perintah dianggap selesai. Default 1500 ms.</div>
         </div>
         <div class="field"><label><input id="ttsOn" type="checkbox"/> Robot menjawab dengan suara</label></div>
+        <div class="field">
+          <label>Suara robot</label>
+          <select id="voiceSelect"></select>
+          <div id="voiceInfo" class="help"></div>
+          <button class="btn btn-ghost btn-sm mt-8" onclick="testVoice()">🔊 Tes suara robot</button>
+        </div>
         <button class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan</button>
       </div>
 
@@ -646,7 +673,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <div class="card">
         <h3>ℹ️ Tentang</h3>
         <div class="text-sm text-dim" style="line-height:1.7">
-          <b style="color:var(--text)">RoboVox v7.0 — ESP32 + OLED + DHT11 + LDR + DS1302 + PIR + DFPlayer + 5 sensor sentuh</b><br>
+          <b style="color:var(--text)">RoboVox v8.0 — ESP32 + OLED + DHT11 + LDR + DS1302 + PIR + DFPlayer + 5 sensor sentuh</b><br>
           Kontrol suara untuk ESP32 via WiFi/BLE.<br>
           Dibangun dengan Web Speech API + Web Bluetooth.
         </div>
@@ -681,23 +708,6 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
     </button>
   </nav>
 
-</div>
-
-<!-- ========== HALAMAN GAME ========== -->
-<div id="gamePage" class="hidden">
-  <div class="gp-wrap">
-    <div class="gp-head"><h2 id="gpTitle"></h2><button class="close" onclick="closeGame()" aria-label="Tutup">✕</button></div>
-    <div class="help" id="gpHow"></div>
-    <div id="gpScore" class="gp-score"></div>
-    <div id="gpStage" class="gp-stage"></div>
-    <div id="gpInfo" class="gp-info"></div>
-    <div class="gp-say">🤖 <span id="gpSay"></span></div>
-    <div class="gp-heard">🎧 <span id="gpHeard">…</span><div id="gpMatch"></div><div id="gpTalk"></div></div>
-    <button id="gpMic" class="btn btn-primary" style="width:100%" onclick="toggleMic()">🎤 Nyalakan mikrofon</button>
-    <h3>🗣️ Perintah game ini</h3><table class="gp-table" id="gpCmds"></table>
-    <table class="gp-table" id="gpCommon"></table>
-    <h3>📟 Tampilan OLED robot</h3><canvas id="oled" width="256" height="128"></canvas>
-  </div>
 </div>
 
 <!-- ========== MODAL EDIT ========== -->
@@ -736,7 +746,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 
 <script>
 /* ==========================================================================
-   VoxCMD / RoboVox v7.0 — Sistem Game Suara Terpisah & Kata Perintah Lengkap
+   VoxCMD / RoboVox v8.0 — 2 bahasa (ID/EN), 5 game santai, tampilan game di OLED
    ========================================================================== */
 
 const STORAGE_KEY = "voxcmd_v4";
@@ -823,16 +833,9 @@ const CMD_TABLE = [
  ["Game","Daftar Game","GAME:daftar","daftar game|list game|main apa|ada game apa|game apa saja|permainan apa saja|pilihan permainan|pilihan game|mau main game|ayo main game|menu game|buka daftar permainan|lihat pilihan game","Ini daftar game yang bisa dimainkan"],
  ["Game","Tic Tac Toe","GAME:ttt","tic tac toe|tik tak tok|tiktaktok|tictactoe|tic tac|main xo|main x o|game xo|silang bulat|silang lingkaran|main silang|catur jawa|main tic tac toe|bermain game tic tac toe|bermain tic tac toe|buka game tic tac toe|mulai tic tac toe|game x o","Ayo main tic tac toe"],
  ["Game","Suit Batu Gunting Kertas","GAME:suit","suit|suwit|main suit|ayo suit|adu suit|game suit|bermain game suit|bermain suit|batu gunting kertas|gunting batu kertas|kertas gunting batu|jankenpon|janken|pingsut|mulai suit","Ayo suit"],
- ["Game","Lempar Dadu","GAME:dadu","lempar dadu|kocok dadu|putar dadu|gulirkan dadu|main dadu|bermain dadu|lempar dua dadu|kocok dua dadu|angka dadu|acak dadu|dadu|mulai lempar dadu","Dadu dilempar"],
- ["Game","Lempar Koin","GAME:koin","lempar koin|putar koin|tos koin|undi koin|lempar uang logam|angka atau gambar|gambar atau angka|main koin|bermain koin|koin|mulai lempar koin","Koin dilempar"],
- ["Game","Tebak Angka","GAME:angka","tebak angka|main tebak angka|bermain tebak angka|tebak nomor|tebak bilangan|angka rahasia|game tebak angka|tebak angka 1 sampai 100|mulai tebak angka","Ayo tebak angka"],
- ["Game","Kuis Hitung Cepat","GAME:hitung","kuis hitung|hitung cepat|kuis hitung cepat|kuis matematika|lomba hitung|adu hitung|main matematika|bermain matematika|game matematika|latihan berhitung|tes berhitung|perhitungan cepat|tes perhitungan","Kuis hitung cepat dimulai"],
- ["Game","Benar atau Salah","GAME:bs","benar atau salah|benar salah|main benar salah|bermain benar salah|kuis benar salah|betul atau salah|betul salah|fakta atau bohong|game benar salah","Kuis benar atau salah dimulai"],
- ["Game","Tebak Ibu Kota","GAME:ibukota","tebak ibu kota|kuis ibu kota|ibu kota provinsi|tebak ibukota|kuis ibukota|main ibu kota|bermain ibu kota|kuis provinsi|tebak provinsi|game ibu kota","Kuis ibu kota dimulai"],
- ["Game","Tebak Hewan","GAME:hewan","tebak hewan|tebak binatang|kuis hewan|kuis binatang|main tebak hewan|bermain tebak hewan|game hewan|game binatang|aku hewan apa|tebak nama hewan","Tebak hewan dimulai"],
- ["Game","Sambung Kata","GAME:sambung","sambung kata|main sambung kata|bermain sambung kata|game sambung kata|sambung sambungan kata|kata berantai|rantai kata|adu kata|main kata|huruf terakhir","Sambung kata dimulai"],
- ["Game","Ganjil Genap","GAME:ganjil","ganjil genap|ganjil atau genap|genap atau ganjil|main ganjil genap|bermain ganjil genap|tebak ganjil genap|game ganjil genap|tebak ganjil|tebak genap","Ganjil genap dimulai"],
- ["Game","Ingat Angka","GAME:memori","ingat angka|uji ingatan|tes ingatan|game memori|main memori|bermain memori|latihan ingatan|hafalan angka|hafal angka|daya ingat|asah otak","Uji ingatan dimulai"],
+ ["Game","Lempar Dadu","GAME:dadu","lempar dadu|kocok dadu|putar dadu|gulirkan dadu|main dadu|bermain dadu|lempar dua dadu|kocok dua dadu|adu dadu|dadu lawan robot|angka dadu|acak dadu|dadu|mulai lempar dadu","Dadu dilempar"],
+ ["Game","Ular Tangga","GAME:tangga","ular tangga|main ular tangga|bermain ular tangga|game ular tangga|tangga ular|balapan dadu|balapan ular tangga|mulai ular tangga","Ayo balapan ular tangga"],
+ ["Game","Lempar Koin","GAME:koin","lempar koin|putar koin|tos koin|undi koin|lempar uang logam|angka atau gambar|gambar atau angka|tebak koin|tebak gambar atau angka|main koin|bermain koin|koin|mulai lempar koin","Koin dilempar"],
  // ---- EKSPRESI WAJAH ----
  ["Ekspresi","Wajah Jatuh Cinta","OLED_CINTA","jatuh cinta|wajah cinta|mata hati|ekspresi cinta|sayang aku","Aku sayang kamu juga!"],
  ["Ekspresi","Wajah Tertawa","OLED_TAWA","tertawa|ketawa|wajah tertawa|ekspresi tertawa","Hahaha!"],
@@ -917,68 +920,21 @@ Lempar tiga dadu|tiga dadu|lempar tiga dadu, kocok tiga dadu
 Lempar lagi|lempar|dadu lagi, kocok lagi
 Tebak dadu besar|tebak besar|tebak dadu besar, dadunya besar
 Tebak dadu kecil|tebak kecil|tebak dadu kecil, dadunya kecil
+Adu dadu|adu dadu|adu dadu lawan robot, ayo adu dadu, tanding dadu
+Adu dadu 5 poin|adu dadu sampai lima poin|adu dadu lima poin, adu dadu sampai lima
 Riwayat dadu|riwayat|riwayat dadu, tadi keluar berapa saja
 Total semua dadu|total semua|total semua dadu, jumlahkan semua dadu`],
   koin: ["Koin", `
 Lempar sekali|lempar|lemparkan koin, lemparkan sebuah koin, koin lagi
-Tebak Heads|heads|tebak heads, aku pilih heads, pilih gambar
-Tebak Tails|tails|tebak tails, aku pilih tails, pilih angka
+Tebak gambar|gambar|tebak gambar, aku pilih gambar, pilih heads
+Tebak angka koin|angka|tebak angka koin, aku pilih angka koin, pilih tails
 Lempar tiga kali|tiga kali|lempar koin tiga kali, koin tiga kali
 Lempar lima kali|lima kali|lempar koin lima kali, koin lima kali
-Statistik koin|statistik|statistik koin, berapa kali heads`],
-  angka: ["Tebak Angka", `
-Petunjuk angka|petunjuk|petunjuk tebak angka, kasih bocoran angka
-Level 1-20|level mudah|tebak angka mudah, angka satu sampai dua puluh
-Level 1-50|level sedang|tebak angka sedang, angka satu sampai lima puluh
-Level 1-100|level sulit|tebak angka sulit, angka satu sampai seratus
-Cek kisaran|bacakan lagi|kisaran angkanya, angkanya antara berapa
-Menyerah tebak angka|menyerah|menyerah tebak angka, buka angka rahasia`],
-  hitung: ["Hitung Cepat", `
-Soal tambah|mode tambah|mode penjumlahan, latihan tambah tambahan
-Soal kurang|mode kurang|mode pengurangan, latihan kurang kurangan
-Soal kali|mode kali|mode perkalian, latihan kali kalian
-Soal bagi|mode bagi|mode pembagian, latihan bagi bagian
-Soal campuran|mode campuran|mode campuran, soal acak semua
-Hitung mudah|level mudah|hitung cepat mudah, soal yang gampang
-Hitung sedang|level sedang|hitung cepat sedang, soal yang sedang
-Hitung sulit|level sulit|hitung cepat sulit, soal yang susah
-Lewati soal hitung|lewati|lewati soal hitung, aku tidak bisa hitung ini`],
-  bs: ["Benar Salah", `
-Jawab benar|benar|jawabanku benar, menurutku betul
-Jawab salah|salah|jawabanku salah, menurutku keliru
-Lewati pernyataan|lewati|lewati pernyataan, skip benar salah
-Ulang pernyataan|bacakan lagi|ulangi pernyataan, pernyataannya apa
-Sisa soal benar salah|sisa soal|sisa soal benar salah, pernyataan tinggal berapa`],
-  ibukota: ["Ibu Kota", `
-Petunjuk kota|petunjuk|petunjuk ibu kota, huruf depan kotanya
-Lewati provinsi|lewati|lewati provinsi, skip ibu kota
-Ulang soal kota|bacakan lagi|ulangi provinsinya, provinsi apa tadi
-Sisa soal kota|sisa soal|sisa soal ibu kota, provinsi tinggal berapa
-Ulangi kuis kota|main lagi|ulang kuis ibu kota, kuis kota dari awal`],
-  hewan: ["Tebak Hewan", `
-Petunjuk hewan|petunjuk|petunjuk tebak hewan, huruf depan hewannya
-Lewati hewan|lewati|lewati hewan ini, skip tebak hewan
-Ulang ciri hewan|bacakan lagi|ulangi ciri hewan, cirinya apa tadi
-Sisa soal hewan|sisa soal|sisa soal hewan, hewan tinggal berapa
-Ulangi kuis hewan|main lagi|ulang tebak hewan, tebak hewan dari awal`],
-  sambung: ["Sambung Kata", `
-Contoh awalan|petunjuk|petunjuk sambung kata, bantu cari kata
-Kata terakhir|bacakan lagi|kata terakhirnya apa, huruf apa sekarang
-Ganti kata awal|ganti kata|ganti kata awal, kasih kata baru
-Menyerah sambung|menyerah|menyerah sambung kata, aku tidak tahu katanya
-Ulangi sambung kata|main lagi|sambung kata dari awal, ulang sambung kata`],
-  ganjil: ["Ganjil Genap", `
-Pilih ganjil|ganjil|aku pilih ganjil, menurutku ganjil
-Pilih genap|genap|aku pilih genap, menurutku genap
-Rekor beruntun|rekor|rekor ganjil genap, menang beruntun berapa
-Skor ganjil genap|skor|skor ganjil genap, nilai ganjil genap
-Ulangi ganjil genap|main lagi|ganjil genap dari awal, ulang ganjil genap`],
-  memori: ["Ingat Angka", `
-Deret baru|ganti angka|deret angka baru, ganti deret
-Level 3 angka|level tiga|ingat tiga angka, level tiga angka
-Level 5 angka|level lima|ingat lima angka, level lima angka
-Level 7 angka|level tujuh|ingat tujuh angka, level tujuh angka
-Skor ingatan|skor|skor ingatan, nilai ingat angka`]
+Statistik koin|statistik|statistik koin, berapa kali gambar, rekor koin`],
+  tangga: ["Ular Tangga", `
+Lempar dadu tangga|lempar|jalan di ular tangga, giliranku jalan
+Cek posisi|posisi|posisiku di mana, kotak berapa aku
+Lihat tangga dan ular|tangga di mana|ular dan tangga di mana, tangga ular ada di mana`]
 };
 
 const TALK = {
@@ -1185,6 +1141,11 @@ function loadState() {
     }
     const IRX = /^(TV_|AC_|LAMPU|KIPAS|IR_|AUTO_|ALL_OFF|MODE_FILM|WIFI|SHAKE_)/;
     m.commands = m.commands.filter(c => !IRX.test(c.payload || ""));
+    /* v8: hapus perintah game kuis yang sudah dihilangkan (data lama di perangkat) */
+    const GONE = /^(GAME:(angka|hitung|bs|ibukota|hewan|sambung|ganjil|memori)$|AKSI:(angka|hitung|bs|ibukota|hewan|sambung|ganjil|memori):)/;
+    m.commands = m.commands.filter(c => !GONE.test(c.payload || ""));
+    /* v8: mic hanya Indonesia / English */
+    if (!/^(id-ID|en-US)$/.test(m.settings.lang)) m.settings.lang = /^en/i.test(m.settings.lang || "") ? "en-US" : "id-ID";
     return m;
   } catch (_) {
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1218,10 +1179,10 @@ function updateStatus() {
   }
 
   $("micBtn").classList.toggle("on", micOn);
-  $("gpMic").textContent = micOn ? "🎤 Mendengarkan (ketuk untuk berhenti)" : "🎤 Nyalakan mikrofon";
-  $("micLabel").innerHTML = micOn
-    ? "<b>Mendengarkan…</b> bicara kapan saja"
-    : "Ketuk untuk mulai mendengarkan";
+  document.querySelectorAll("#langToggle button").forEach(b => b.classList.toggle("on", b.dataset.l === state.settings.lang));
+  $("micLabel").innerHTML = isEN()
+    ? (micOn ? "<b>Listening…</b> speak anytime" : "Tap to start listening")
+    : (micOn ? "<b>Mendengarkan…</b> bicara kapan saja" : "Ketuk untuk mulai mendengarkan");
   $("noConnBanner").classList.toggle("hidden",
     state.connection.mode === "wifi" ? !!state.connection.wifiBase : !!btChar);
 }
@@ -1493,15 +1454,17 @@ let game = null;
 const reminders = [];
 const nama = () => state.settings.userName || "";
 function salam() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
-function say(emo, text, cue) {
+function say(emo, text, cue, en) {
   talkCount++;
   mood.lastTalk = Date.now(); mood.idleWarned = false;
   if (emo === "senang") mood.senang = Math.min(100, mood.senang + 5);
-  showFeedback("success", "🤖 RoboVox", text, null);
-  $("gpSay").textContent = text;
-  log("🤖 " + text);
+  const useEn = outLang() === "en" && !!en;
+  const out = useEn ? en : text;
+  showFeedback("success", "🤖 RoboVox", out, null);
+  $("gpSay").textContent = out;
+  log("🤖 " + out);
   setFace(["sedih", "bosan", "bingung"].includes(emo) ? "sad" : "happy", 2500);
-  speak(text);
+  speak(out, useEn ? "en" : "id");
   toRobot(`EMO:${emo}${cue ? "," + cue : ""}`);
   return true;
 }
@@ -1510,7 +1473,6 @@ const JOKES = ["Kenapa robot tidak pernah takut? Karena hatinya terbuat dari baj
 const PANTUN = ["Pergi ke pasar membeli tomat, jangan lupa membeli roti. Kalau belajar dengan semangat, cita-cita pasti tercapai nanti.", "Burung pipit terbang ke awan, hinggap sebentar di pohon jati. Senang sekali punya kawan, yang selalu baik dan rendah hati.", "Jalan-jalan ke kota Bogor, jangan lupa membeli talas. Kalau kamu sering molor, tugas sekolah jadi tak beres."];
 const FAKTA = ["Gurita punya tiga jantung.", "Madu yang disimpan dengan benar bisa bertahan sangat lama tanpa basi.", "Cahaya matahari butuh sekitar delapan menit untuk sampai ke Bumi.", "Indonesia punya lebih dari tujuh belas ribu pulau.", "Jantung manusia berdetak sekitar seratus ribu kali setiap hari."];
 const MOTIV = ["Pelan-pelan tidak apa-apa, yang penting tidak berhenti.", "Kesalahan itu tanda kamu sedang belajar. Ayo coba lagi!", "Kamu sudah sejauh ini, jangan menyerah sekarang.", "Satu langkah kecil hari ini lebih baik daripada tidak sama sekali."];
-const RIDDLE = [["Apa yang makin diisi makin ringan?", "balon"], ["Apa yang punya kaki tapi tidak bisa berjalan?", "meja"], ["Benda apa yang punya gigi tapi tidak bisa menggigit?", "sisir"], ["Apa yang selalu datang tapi tidak pernah sampai?", "besok"]];
 const SUIT = ["batu", "gunting", "kertas"];
 
 function addReminder(what, ms, repeat) {
@@ -1519,22 +1481,21 @@ function addReminder(what, ms, repeat) {
   reminders.push({ id, what, repeat });
 }
 
-const BS = [["Matahari terbit dari timur", 1], ["Ikan bernapas dengan paru-paru", 0], ["Air mendidih pada 100 derajat Celsius", 1], ["Laba-laba punya enam kaki", 0], ["Bulan memancarkan cahaya sendiri", 0], ["Indonesia merdeka tahun 1945", 1], ["Paus termasuk hewan mamalia", 1], ["Satu minggu ada delapan hari", 0], ["Pelangi punya tujuh warna", 1], ["Kelelawar adalah burung", 0]];
-const IBUKOTA = [["Jawa Barat", "bandung"], ["Jawa Tengah", "semarang"], ["Jawa Timur", "surabaya"], ["Bali", "denpasar"], ["Sumatera Utara", "medan"], ["Sulawesi Selatan", "makassar"], ["Kalimantan Timur", "samarinda"], ["Sumatera Barat", "padang"], ["Daerah Istimewa Yogyakarta", "yogyakarta"], ["Nusa Tenggara Barat", "mataram"], ["Papua", "jayapura"], ["Riau", "pekanbaru"]];
-const HEWAN = [["Aku punya belalai panjang dan telinga lebar.", "gajah"], ["Aku bisa melompat jauh dan punya kantong di perut.", "kanguru"], ["Aku berleher sangat panjang.", "jerapah"], ["Aku suka wortel dan telingaku panjang.", "kelinci"], ["Aku raja hutan dan punya surai.", "singa"], ["Aku bisa berubah warna kulit.", "bunglon"], ["Aku berkokok setiap pagi.", "ayam"], ["Aku berjalan lambat dan membawa rumah di punggung.", "kura"]];
-const KATA = "ayam apel api awan bola buku batu bulan cabai cicak domba daun elang ember foto gajah gelas gitar hujan harimau ikan indah jeruk jalan kucing kursi lampu langit meja mobil nanas nasi obat ombak pisang pintu rumah roti sapi sepatu tikus topi ular udang vas wortel warna yoyo zebra".split(" ");
 
 /* =========================================================
-   SISTEM GAME v6 — tiap game punya halaman, perintah,
-   dan penerjemah ucapan sendiri (tidak saling tabrakan)
+   SISTEM GAME v8 — 5 game santai, tanpa kuis.
+   Tampilan game muncul di layar OLED ESP32 (pratinjau mini di
+   halaman utama). HP hanya berfungsi sebagai mikrofon + speaker.
+   Setiap kalimat robot berupa pasangan [Indonesia, English].
    ========================================================= */
 const has = (n, re) => re.test(n);
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const shuffle = a => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = rnd(0, i); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 const roll = () => rnd(1, 6);
 const toNum = n => { const m = numWords(normalize(n)).match(/\d+/); return m ? +m[0] : null; };
-/* Deret angka diucapkan satu-satu: "satu dua tiga" -> "123" */
-const toDigits = n => normalize(n).split(" ").map(w => /^\d+$/.test(w) ? w : (w in NW && NW[w] < 10 ? String(NW[w]) : "")).join("");
+/* gabung beberapa pasangan [id, en] menjadi satu pasangan */
+const cat = (...ps) => [0, 1].map(k => ps.filter(Boolean).map(p => p[k]).filter(Boolean).join(" "));
+const prefs = { tttLevel: "sedang", suitTarget: 3 };
 
 /* Pencocokan persentase antar pilihan. Hasil: {id, score} | {ambigu:[..]} | null */
 function bestChoice(n, table, min = 0.7) {
@@ -1559,7 +1520,7 @@ function oledPreview(draw) {
   const x = c.getContext("2d");
   x.setTransform(2, 0, 0, 2, 0, 0);
   x.fillStyle = "#000"; x.fillRect(0, 0, 128, 64);
-  x.fillStyle = x.strokeStyle = "#7ff7ff"; x.textBaseline = "top"; x.font = "8px monospace";
+  x.fillStyle = x.strokeStyle = "#7ff7ff"; x.textBaseline = "top"; x.font = "8px monospace"; x.textAlign = "left";
   draw(x);
 }
 function oledText(title, ...lines) {
@@ -1581,6 +1542,7 @@ function oledBoard(b, l1, l2, l3) {
   });
   toRobot("OT:" + b.map(v => v || ".").join("") + "|" + l.join("|"));
 }
+const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 function oledDice(list, note) {
   oledPreview(x => {
     const s = list.length > 2 ? 36 : 40, gap = (128 - list.length * s) / (list.length + 1);
@@ -1593,7 +1555,6 @@ function oledDice(list, note) {
   });
   toRobot("OD:" + list.join("") + "|" + ascii(note));
 }
-
 function oledCoin(side, note) {
   oledPreview(x => {
     x.beginPath(); x.arc(64, 25, 23, 0, 7); x.stroke();
@@ -1601,36 +1562,46 @@ function oledCoin(side, note) {
   });
   toRobot("OC:" + side + "|" + ascii(note));
 }
+/* Ular tangga: dua batang kemajuan + dua baris catatan (memakai perintah teks OG: yang sudah ada) */
+function oledTrack(me, bot, l3, l4) {
+  const l = ["ULAR TANGGA", `Kamu ${me}  Robot ${bot}`, l3 || "", l4 || ""].map(ascii);
+  oledPreview(x => {
+    x.fillText(l[0], 2, 2); x.fillRect(0, 12, 128, 1);
+    x.fillText("Kamu", 2, 16); x.strokeRect(34, 16, 90, 7); x.fillRect(34, 16, Math.round(90 * me / 30), 7);
+    x.fillText("Robot", 2, 28); x.strokeRect(34, 28, 90, 7); x.fillRect(34, 28, Math.round(90 * bot / 30), 7);
+    x.fillText(l[2], 2, 40); x.fillText(l[3], 2, 52);
+  });
+  toRobot("OG:" + l.join("|"));
+}
 
-/* ---------- HALAMAN GAME ---------- */
-const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const diceHTML = v => `<div class="die">${[...Array(9)].map((_, i) => `<span class="${DOTS[v].includes(i) ? "on" : ""}"></span>`).join("")}</div>`;
-const big = s => `<div class="gp-big">${s}</div>`;
+/* ---------- KARTU GAME DI HALAMAN UTAMA ---------- */
 const COMMON_CMDS = [
-  ["saya mau main lagi", "mengulang game ini dari awal"],
-  ["daftar perintah", "robot membacakan perintah game ini"],
-  ["bacakan lagi", "mengulang soal atau keadaan sekarang"],
-  ["skor", "membacakan skor game ini"],
-  ["saya mau berganti permainan", "kembali ke daftar game"],
-  ["saya mau keluar dari permainan", "menutup halaman game"]
+  ["main lagi", "mengulang game ini dari awal"],
+  ["bacakan lagi", "mengulang keadaan sekarang"],
+  ["skor", "membacakan skor"],
+  ["ganti game", "kembali ke daftar game"],
+  ["keluar", "menutup game"]
 ];
 const scores = {};
 const skorOf = k => scores[k] || (scores[k] = { kamu: 0, robot: 0 });
 function addScore(k, win) { if (win === true) skorOf(k).kamu++; if (win === false) skorOf(k).robot++; renderScore(k); }
-function renderScore(k) { const s = skorOf(k); $("gpScore").textContent = k === "daftar" ? "" : `Kamu ${s.kamu} : ${s.robot} Robot`; }
+function renderScore(k) { const s = skorOf(k); $("gpScore").textContent = k === "daftar" ? "" : L(`Kamu ${s.kamu} : ${s.robot} Robot`, `You ${s.kamu} : ${s.robot} Robot`); }
 
 function openPage(key, icon, title, cmds, how) {
-  $("gamePage").classList.remove("hidden");
-  $("gamePage").dataset.game = key;
+  const gp = $("gamePage");
+  gp.classList.remove("hidden");
+  gp.dataset.game = key;
+  if (activeTab !== "utama") switchTab("utama");
   $("gpTitle").textContent = icon + " " + title;
   $("gpHow").textContent = how;
   $("gpCmds").innerHTML = cmds.map(([a, b]) => `<tr><td>“${esc(a)}”</td><td>${esc(b)}</td></tr>`).join("");
   $("gpCommon").innerHTML = key === "daftar" ? "" : COMMON_CMDS.map(([a, b]) => `<tr><td>“${esc(a)}”</td><td>${esc(b)}</td></tr>`).join("");
-  $("gpMatch").textContent = "";
+  $("gpMatch").textContent = ""; $("gpInfo").textContent = ""; $("gpSay").textContent = "";
   renderScore(key);
-  $("gamePage").scrollTop = 0;
+  setTimeout(() => gp.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
 }
-function show(html, info) { $("gpStage").innerHTML = html; if (info !== undefined) $("gpInfo").textContent = info; }
+/* Visual game ada di OLED. Di HP hanya satu baris keterangan. */
+function show(p) { $("gpInfo").textContent = Array.isArray(p) ? L(p[0], p[1]) : String(p || ""); }
 function heard(text) { $("gpMatch").textContent = text; log("🎮 " + text); }
 function closeGame() {
   if (game && game.timer) clearTimeout(game.timer);
@@ -1639,9 +1610,9 @@ function closeGame() {
   toRobot("OX");
 }
 function exitGame() {
-  const nm = game && GAME[game.key] ? GAME[game.key].name : "permainan";
+  const g = game && GAME[game.key];
   closeGame();
-  return say("senang", `Oke, kita keluar dari ${nm}.`, "7,9");
+  return say("senang", `Oke, kita selesai${g ? " main " + g.name : ""}. Seru tadi!`, "7,9", `Okay, we're done${g ? " with " + g.nameEn : ""}. That was fun!`);
 }
 
 /* ---------- SESI GAME ---------- */
@@ -1650,52 +1621,21 @@ function newSession(key) {
   game = { key, type: key, phase: "play", timer: null, input: () => null, again: () => openGame(key, true), repeat: null };
   return game;
 }
-function finish(s, win, html, spoken, oledLine) {
+const reply = (pair, emo) => say(emo || "berpikir", pair[0], "7,2", pair[1]);
+function finish(s, win, pair, oledLine) {
   s.phase = "post"; addScore(s.key, win);
-  if (html !== null) show(html + `<div class="gp-note">Ucapkan “main lagi”, “berganti permainan”, atau “keluar”.</div>`, "Permainan selesai");
+  show(["Permainan selesai", "Game over"]);
   if (oledLine) oledText(GAME[s.key].name, oledLine, "Ucap: main lagi", "atau: keluar");
   s.input = n => has(n, /\b(ya|iya|ayo|boleh|mau|lagi|lanjut)\b/) ? s.again() : has(n, /\b(tidak|nggak|gak|enggak|sudah|cukup)\b/) ? exitGame() : null;
-  return say(win === false ? "senang" : "semangat", spoken + " Mau main lagi, berganti permainan, atau keluar?", "7,6");
+  return say(win === false ? "senang" : "semangat", cat(pair, ["Mau main lagi, ganti game, atau keluar?", ""])[0], "7,6",
+    cat(pair, ["", "Want to play again, switch games, or quit?"])[1]);
 }
-const reply = (text, emo) => say(emo || "berpikir", text, "7,2");
-
-/* ---------- KUIS BERURUTAN (hitung, benar-salah, ibu kota, hewan) ---------- */
-function quizGame(s, o) {
-  const list = shuffle(o.items).slice(0, 5);
-  let i = 0, benar = 0;
-  const t0 = Date.now();
-  const ask = pre => {
-    if (i >= list.length) {
-      const extra = o.timed ? ` Waktumu ${Math.round((Date.now() - t0) / 1000)} detik.` : "";
-      return finish(s, benar >= 3, big(`${benar}/5`) + `<div>${esc(extra)}</div>`, `${pre} Selesai! Kamu benar ${benar} dari 5.${extra}`, `Skor ${benar}/5`);
-    }
-    const q = o.ask(list[i]);
-    show(big(esc(o.screen ? o.screen(list[i]) : q)), `Soal ${i + 1} dari 5 · benar ${benar}`);
-    const sc = o.oled(list[i]);
-    oledText(`Soal ${i + 1}/5  Benar ${benar}`, ...sc);
-    return reply(`${pre ? pre + " " : ""}Soal ${i + 1}. ${q}`);
-  };
-  s.repeat = () => ask("");
-  s.input = n => {
-    if (has(n, /\bsisa soal\b/)) { heard("Perintah: sisa soal"); return reply(`Tinggal ${5 - i} soal, benar ${benar}.`); }
-    if (has(n, /\b(lewati|lewat|skip|tidak tahu|nggak tahu|gak tahu)\b/)) { const a = o.answer(list[i]); heard("Perintah: lewati"); i++; return ask(`Jawabannya ${a}.`); }
-    if (o.hint && has(n, /\b(petunjuk|bantuan|clue)\b/)) { heard("Perintah: petunjuk"); return reply(o.hint(list[i])); }
-    const r = o.check(list[i], n);
-    if (r === null) return null;
-    heard(`Jawaban terbaca: ${r.read}`);
-    if (r.ok) benar++;
-    i++;
-    return ask(r.ok ? "Benar!" : `Belum tepat, jawabannya ${r.right}.`);
-  };
-  return ask("");
-}
-const spell = a => `Huruf pertamanya ${a[0].toUpperCase()}, jumlah hurufnya ${a.replace(/ /g, "").length}.`;
-const wrapOled = t => { const out = [""]; for (const w of t.split(" ")) { const l = out[out.length - 1]; if ((l + " " + w).trim().length > 21) out.push(w); else out[out.length - 1] = (l + " " + w).trim(); } return out.slice(0, 3); };
 
 /* ---------- 1. TIC TAC TOE ---------- */
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const winner = b => { for (const [a, c, d] of LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(Boolean) ? "seri" : null; };
 const CELL = ["kiri atas", "tengah atas", "kanan atas", "kiri tengah", "tengah", "kanan tengah", "kiri bawah", "tengah bawah", "kanan bawah"];
+const CELL_EN = ["top left", "top middle", "top right", "middle left", "center", "middle right", "bottom left", "bottom middle", "bottom right"];
 /* Nomor 1-9 atau posisi. Hasil 0-8, -1 bila tidak ada, -2 bila membingungkan */
 function parseCell(n) {
   const t = normalize(n).replace(/\b(kotak|kolom|nomor)(\d)/g, "$1 $2");
@@ -1706,49 +1646,71 @@ function parseCell(n) {
   if (!(atas || bawah || kiri || kanan || tengah)) return -1;
   return (atas ? 0 : bawah ? 2 : 1) * 3 + (kiri ? 0 : kanan ? 2 : 1);
 }
-function tttBest(b, me, foe, easy) {
+function minimax(b, me, foe, turn) {
+  const w = winner(b);
+  if (w === "seri") return 0;
+  if (w) return w === me ? 1 : -1;
+  let best = turn === me ? -2 : 2;
+  for (let i = 0; i < 9; i++) if (!b[i]) {
+    b[i] = turn;
+    const sc = minimax(b, me, foe, turn === me ? foe : me);
+    b[i] = null;
+    best = turn === me ? Math.max(best, sc) : Math.min(best, sc);
+  }
+  return best;
+}
+function tttBest(b, me, foe, level) {
   const open = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
   const gap = sym => { for (const l of LINES) { const e = l.filter(i => !b[i]); if (e.length === 1 && l.filter(i => b[i] === sym).length === 2) return e[0]; } return -1; };
   let m = gap(me); if (m >= 0) return m;
-  if (easy) return pick(open);
+  if (level === "mudah") return pick(open);
+  if (level === "sulit") {
+    let best = -2, moves = [];
+    for (const i of open) { b[i] = me; const sc = minimax(b, me, foe, foe); b[i] = null; if (sc > best) { best = sc; moves = [i]; } else if (sc === best) moves.push(i); }
+    return pick(moves);
+  }
   m = gap(foe); if (m >= 0) return m;
   if (!b[4]) return 4;
   const c = [0, 2, 6, 8].filter(i => !b[i]);
   return c.length ? pick(c) : pick(open);
 }
 function playTTT(s) {
-  let me = null, first = null, easy = false, b = Array(9).fill(null), last = "";
-  const grid = () => `<div class="ttt-board">${b.map((v, i) => `<div class="ttt-cell ${v ? v.toLowerCase() : "empty"}">${v || i + 1}</div>`).join("")}</div>`;
-  const draw = (note, l1, l2, l3) => { show(grid(), note); oledBoard(b, l1, l2, l3); };
+  let me = null, first = null, b = Array(9).fill(null), last = "";
+  const LV = { mudah: "easy", sedang: "normal", sulit: "hard" };
   const setup = pre => {
     s.phase = "setup";
-    const q = first === null && !me ? "Mau jalan pertama atau kedua, dan pakai X atau O?" : first === null ? "Mau jalan pertama atau kedua?" : "Mau pakai X atau O?";
-    draw(q, "PILIH:", first === null ? "1st / 2nd" : first ? "Jalan 1" : "Jalan 2", me ? "Simbol " + me : "X / O");
-    return reply((pre ? pre + " " : "") + q);
+    const q = first === null && !me ? ["Mau jalan duluan atau kedua? Dan pakai X atau O?", "Do you want to go first or second, and play X or O?"]
+      : first === null ? ["Mau jalan duluan atau kedua?", "Do you want to go first or second?"]
+      : ["Mau pakai X atau O?", "Do you want X or O?"];
+    show(q);
+    oledBoard(b, "PILIH:", first === null ? "1st / 2nd" : first ? "Jalan 1" : "Jalan 2", me ? "Simbol " + me : "X / O");
+    return reply(cat(pre, q));
   };
   const turn = pre => {
     s.phase = "play";
-    draw(`${pre} Giliranmu (${me}).`, "Giliran", "kamu: " + me, last);
-    return reply(`${pre} Giliranmu. Sebutkan kotak satu sampai sembilan.`.trim());
+    show([`Giliranmu (${me}) · level ${prefs.tttLevel}`, `Your turn (${me}) · ${LV[prefs.tttLevel]} level`]);
+    oledBoard(b, "Giliran", "kamu: " + me, last);
+    return reply(cat(pre, ["Giliranmu. Sebut kotak satu sampai sembilan.", "Your turn. Say a square from one to nine."]));
   };
   const end = (w, pre) => {
     const win = w === "seri" ? undefined : w === me;
-    const text = w === "seri" ? "Seri!" : win ? "Kamu menang!" : "Robot menang!";
-    draw(text, w === "seri" ? "SERI" : win ? "KAMU" : "ROBOT", w === "seri" ? "" : "MENANG", "main lagi?");
-    show(grid() + big(text), text);
-    return finish(s, win, null, `${pre} ${text}`);
+    const t = w === "seri" ? ["Seri! Kita sama kuat.", "It's a draw! We're evenly matched."]
+      : win ? pick([["Kamu menang! Hebat sekali!", "You win! Well played!"], ["Wah, kamu menang! Aku kalah nih.", "Wow, you win! I lost that one."]])
+      : pick([["Aku menang kali ini! Coba lagi, yuk.", "I win this time! Want a rematch?"], ["Yes, aku menang! Tapi kamu hampir berhasil.", "Yes, I win! But you were close."]]);
+    oledBoard(b, w === "seri" ? "SERI" : win ? "KAMU" : "ROBOT", w === "seri" ? "" : "MENANG", "main lagi?");
+    return finish(s, win, cat(pre, t), null);
   };
   const bot = pre => {
-    const bs = me === "X" ? "O" : "X", m = tttBest(b, bs, me, easy);
+    const bs = me === "X" ? "O" : "X", m = tttBest(b, bs, me, prefs.tttLevel);
     b[m] = bs; last = "Robot: " + (m + 1);
-    const note = `${pre} Aku isi kotak ${m + 1}, ${CELL[m]}.`.trim();
+    const note = cat(pre, [`Aku isi kotak ${m + 1}, ${CELL[m]}.`, `I take square ${m + 1}, ${CELL_EN[m]}.`]);
     const w = winner(b);
     return w ? end(w, note) : turn(note);
   };
-  s.repeat = () => s.phase === "setup" ? setup("") : turn(`Terisi: ${b.map((v, i) => v ? `${i + 1} ${v}` : "").filter(Boolean).join(", ") || "belum ada"}.`);
+  s.repeat = () => s.phase === "setup" ? setup() : turn([`Yang terisi: ${b.map((v, i) => v ? `${i + 1} ${v}` : "").filter(Boolean).join(", ") || "belum ada"}.`, `Filled so far: ${b.map((v, i) => v ? `${i + 1} ${v}` : "").filter(Boolean).join(", ") || "nothing yet"}.`]);
   s.input = n => {
-    if (has(n, /\blevel mudah\b|\bmode mudah\b/)) { easy = true; heard("Perintah: level mudah"); return reply("Level mudah aktif."); }
-    if (has(n, /\b(level|mode) (sulit|susah)\b/)) { easy = false; heard("Perintah: level sulit"); return reply("Level sulit aktif."); }
+    const lv = n.match(/\b(?:level|mode) (mudah|sedang|sulit|susah)\b/);
+    if (lv) { prefs.tttLevel = lv[1] === "susah" ? "sulit" : lv[1]; heard("Perintah: level " + prefs.tttLevel); return reply([`Oke, level ${prefs.tttLevel}.`, `Okay, ${LV[prefs.tttLevel]} level.`]); }
     if (s.phase === "setup") {
       if (has(n, /\b(terserah|bebas|kamu pilih)\b/)) { first = first === null ? true : first; me = me || "X"; }
       else {
@@ -1759,79 +1721,117 @@ function playTTT(s) {
         if (o1 === o2 && x === o) return null;
       }
       heard(`Pilihan: ${first === null ? "?" : first ? "jalan pertama" : "jalan kedua"}, simbol ${me || "?"}`);
-      if (first === null || !me) return setup("Baik.");
+      if (first === null || !me) return setup(["Baik.", "Alright."]);
       s.phase = "play";
-      return first ? turn("Siap.") : bot("Aku duluan.");
+      return first ? turn(["Siap!", "Ready!"]) : bot(["Aku duluan ya.", "I'll go first."]);
     }
-    if (has(n, /\b(saran|petunjuk|bantu pilih)\b/)) { const m = tttBest(b, me, me === "X" ? "O" : "X"); heard("Perintah: saran kotak"); return reply(`Saranku kotak ${m + 1}, ${CELL[m]}.`); }
+    if (has(n, /\b(saran|petunjuk|bantu pilih)\b/)) { const m = tttBest(b, me, me === "X" ? "O" : "X", "sulit"); heard("Perintah: saran kotak"); return reply([`Saranku kotak ${m + 1}, ${CELL[m]}.`, `I'd pick square ${m + 1}, ${CELL_EN[m]}.`]); }
     const c = parseCell(n);
-    if (c === -1 && has(n, /\b(pertama|kedua|silang|bulat)\b/)) return reply("Giliran dan simbol sudah dipilih. Bilang main lagi untuk menggantinya.");
+    if (c === -1 && has(n, /\b(pertama|kedua|silang|bulat)\b/)) return reply(["Giliran dan simbol sudah dipilih. Bilang main lagi kalau mau mengganti.", "Turn order and symbol are set. Say play again to change them."]);
     if (c === -1) return null;
-    if (c === -2) return reply("Sebut satu kotak saja, angka satu sampai sembilan.", "bingung");
+    if (c === -2) return reply(["Sebut satu kotak saja ya, angka satu sampai sembilan.", "Just one square please, from one to nine."], "bingung");
     heard(`Kotak terbaca: ${c + 1} (${CELL[c]})`);
-    if (b[c]) return reply(`Kotak ${c + 1} sudah terisi. Pilih yang kosong.`, "bingung");
+    if (b[c]) return reply([`Kotak ${c + 1} sudah terisi. Pilih yang masih kosong ya.`, `Square ${c + 1} is taken. Pick an empty one.`], "bingung");
     b[c] = me; last = "Kamu: " + (c + 1);
-    const w = winner(b);
-    return w ? end(w, `Kamu isi kotak ${c + 1}.`) : bot(`Kamu isi kotak ${c + 1}.`);
+    const w = winner(b), pre = [`Kamu isi kotak ${c + 1}.`, `You took square ${c + 1}.`];
+    return w ? end(w, pre) : bot(pre);
   };
-  s.again = () => { b = Array(9).fill(null); last = ""; s.phase = "play"; openGame("ttt", true); return true; };
-  return setup("");
+  return setup();
 }
 
 /* ---------- 2. SUIT ---------- */
+const SUIT_EN = { batu: "rock", gunting: "scissors", kertas: "paper" };
 function playSuit(s) {
-  const E = { batu: "✊", gunting: "✌️", kertas: "✋" };
-  let a = 0, r = 0, target = 3;
+  let a = 0, r = 0, target = prefs.suitTarget, streak = 0, best = 0;
   const wait = pre => {
-    show(big("✊ ✌️ ✋"), `Siapa duluan ${target} poin · ${a} - ${r}`);
+    show([`Siapa duluan ${target} poin · ${a} - ${r}`, `First to ${target} points · ${a} - ${r}`]);
     oledText("SUIT  " + a + " - " + r, "Ucapkan:", "BATU / GUNTING", "atau KERTAS");
-    return reply(`${pre} Batu, gunting, atau kertas?`.trim(), "semangat");
+    return reply(cat(pre, ["Batu, gunting, atau kertas?", "Rock, paper, or scissors?"]), "semangat");
   };
-  s.repeat = () => wait(`Skor ${a} lawan ${r}.`);
+  s.repeat = () => wait([`Skor ${a} lawan ${r}.`, `Score is ${a} to ${r}.`]);
   s.input = n => {
     const m = n.match(/\bsampai (\w+)( poin)?\b/);
-    if (m) { const v = toNum(m[1]); if (v >= 1 && v <= 10) { target = v; a = r = 0; heard("Target: " + v + " poin"); return wait(`Siapa duluan ${v} poin.`); } }
+    if (m) { const v = toNum(m[1]); if (v >= 1 && v <= 10) { target = prefs.suitTarget = v; a = r = 0; streak = 0; heard("Target: " + v + " poin"); return wait([`Oke, siapa duluan ${v} poin menang.`, `Okay, first to ${v} points wins.`]); } }
     let p;
     if (has(n, /\b(terserah|acak|kamu pilih)\b/)) p = { id: pick(SUIT), score: 1 };
-    else p = bestChoice(n, { batu: ["batu"], gunting: ["gunting"], kertas: ["kertas"] }, 0.75);
+    else p = bestChoice(n, { batu: ["batu", "rock"], gunting: ["gunting", "scissors"], kertas: ["kertas", "paper"] }, 0.75);
     if (!p) return null;
-    if (p.ambigu) return reply("Pilih satu saja: batu, gunting, atau kertas.", "bingung");
-    const me = p.id, bot = pick(SUIT);
+    if (p.ambigu) return reply(["Pilih satu saja ya: batu, gunting, atau kertas.", "Pick just one: rock, paper, or scissors."], "bingung");
+    const me = p.id, bt = pick(SUIT);
     heard(`Pilihanmu: ${me} (cocok ${pct(p.score)})`);
-    const win = me === bot ? undefined : (me === "batu" && bot === "gunting") || (me === "gunting" && bot === "kertas") || (me === "kertas" && bot === "batu");
-    if (win === true) a++; if (win === false) r++;
-    const res = win === undefined ? "Seri" : win ? "Poin kamu" : "Poin robot";
-    show(big(`${E[me]} vs ${E[bot]}`) + `<div>${res} · ${a} - ${r}</div>`, `Kamu ${me}, robot ${bot}`);
-    oledText("SUIT  " + a + " - " + r, "Kamu : " + me, "Robot: " + bot, res);
-    if (a >= target || r >= target) { const won = a > r, line = won ? "Kamu juara!" : "Robot juara!"; return finish(s, won, big(`${a} - ${r}`) + `<div>${line}</div>`, `Aku ${bot}. ${line}`, line); }
+    const win = me === bt ? undefined : (me === "batu" && bt === "gunting") || (me === "gunting" && bt === "kertas") || (me === "kertas" && bt === "batu");
+    if (win === true) { a++; streak++; best = Math.max(best, streak); } else if (win === false) { r++; streak = 0; }
+    const res = win === undefined ? pick([["Seri, kita kompak!", "A tie, great minds!"], ["Seri! Coba lagi.", "Tie! Go again."]])
+      : win ? pick([["Poin buatmu!", "Point for you!"], ["Kamu menang ronde ini.", "You take this round."]])
+      : pick([["Poin buat aku!", "Point for me!"], ["Aku menang ronde ini.", "I win this round."]]);
+    show([`Kamu ${me}, robot ${bt} · ${a} - ${r}`, `You ${SUIT_EN[me]}, robot ${SUIT_EN[bt]} · ${a} - ${r}`]);
+    oledText("SUIT  " + a + " - " + r, "Kamu : " + me, "Robot: " + bt, win === undefined ? "Seri" : win ? "Poin kamu" : "Poin robot");
+    const pre = cat([`Aku pilih ${bt}.`, `I picked ${SUIT_EN[bt]}.`], res);
+    if (a >= target || r >= target) {
+      const won = a > r;
+      return finish(s, won, cat(pre, won ? [`Kamu juara dengan skor ${a} lawan ${r}!`, `You're the champion, ${a} to ${r}!`] : [`Aku juara dengan skor ${r} lawan ${a}!`, `I'm the champion, ${r} to ${a}!`]), won ? "Kamu juara!" : "Robot juara!");
+    }
     s.phase = "play";
-    return reply(`Aku ${bot}. ${res}. Skor ${a} ${r}. Pilih lagi.`);
+    const extra = streak >= 3 ? [`Wah, kamu menang ${streak} kali beruntun!`, `Wow, ${streak} wins in a row!`] : [`Skor ${a} lawan ${r}.`, `Score ${a} to ${r}.`];
+    return reply(cat(pre, extra, ["Lanjut!", "Next round!"]));
   };
-  return wait(`Siapa duluan ${target} poin menang.`);
+  return wait([`Siapa duluan ${target} poin menang.`, `First to ${target} points wins.`]);
 }
 
-/* ---------- 3. LEMPAR DADU ---------- */
+/* ---------- 3. DADU (lempar biasa, tebak besar/kecil, adu dadu lawan robot) ---------- */
 function playDadu(s, req) {
-  let jumlah = 1, hist = [];
+  let jumlah = 1, hist = [], duel = null;
+  const count = n => has(n, /\b(tiga|3) dadu\b/) ? 3 : has(n, /\b(dua|2) dadu\b/) ? 2 : has(n, /\b(satu|1) dadu\b/) ? 1 : 0;
   const throwDice = () => {
     const v = [...Array(jumlah)].map(roll), tot = v.reduce((x, y) => x + y, 0);
     hist.push(tot);
-    show(v.map(diceHTML).join("") + big(`Total ${tot}`), `Lemparan ke-${hist.length}`);
+    show([`Lemparan ke-${hist.length}`, `Roll #${hist.length}`]);
     oledDice(v, `Total ${tot}  (#${hist.length})`);
-    return reply(`Keluar ${v.join(", ")}.${jumlah > 1 ? ` Total ${tot}.` : ""}`, "senang");
+    return reply(jumlah > 1 ? [`Keluar ${v.join(", ")}. Totalnya ${tot}.`, `You rolled ${v.join(", ")}. That's ${tot} in total.`] : [`Keluar angka ${v[0]}!`, `It's a ${v[0]}!`], "senang");
   };
-  const count = n => has(n, /\b(tiga|3) dadu\b/) ? 3 : has(n, /\b(dua|2) dadu\b/) ? 2 : has(n, /\b(satu|1) dadu\b/) ? 1 : 0;
-  s.repeat = () => reply(hist.length ? `Lemparan terakhir totalnya ${hist[hist.length - 1]}.` : "Belum ada lemparan.");
+  const startDuel = (target, pre) => {
+    duel = { a: 0, r: 0, target };
+    show([`Adu dadu sampai ${target} poin · 0 - 0`, `Dice duel to ${target} points · 0 - 0`]);
+    oledText("ADU DADU  0 - 0", `Sampai ${target} poin`, "Ucap: LEMPAR");
+    return reply(cat(pre, [`Kita adu dadu, siapa duluan ${target} poin menang. Bilang lempar!`, `Dice duel! First to ${target} points wins. Say roll!`]), "semangat");
+  };
+  const duelRoll = () => {
+    const me = roll(), bt = roll();
+    let res;
+    if (me > bt) { duel.a++; res = pick([["Poin buatmu!", "Point for you!"], ["Dadumu lebih besar!", "Your die is bigger!"]]); }
+    else if (me < bt) { duel.r++; res = pick([["Poin buat aku!", "Point for me!"], ["Dadu-ku menang.", "My die wins."]]); }
+    else res = ["Sama besar, tidak ada poin.", "Same number, no points."];
+    show([`Adu dadu · ${duel.a} - ${duel.r}`, `Dice duel · ${duel.a} - ${duel.r}`]);
+    oledDice([me, bt], `KAMU ${me} ROBOT ${bt}  ${duel.a}-${duel.r}`);
+    const pre = cat([`Dadumu ${me}, dadu-ku ${bt}.`, `You rolled ${me}, I rolled ${bt}.`], res);
+    if (duel.a >= duel.target || duel.r >= duel.target) {
+      const won = duel.a > duel.r, sc = [duel.a, duel.r];
+      duel = null;
+      return finish(s, won, cat(pre, won ? [`Kamu juara adu dadu, ${sc[0]} lawan ${sc[1]}!`, `You win the duel, ${sc[0]} to ${sc[1]}!`] : [`Aku juara adu dadu, ${sc[1]} lawan ${sc[0]}!`, `I win the duel, ${sc[1]} to ${sc[0]}!`]), won ? "Kamu juara!" : "Robot juara!");
+    }
+    return reply(cat(pre, [`Skor ${duel.a} lawan ${duel.r}. Lempar lagi!`, `Score ${duel.a} to ${duel.r}. Roll again!`]));
+  };
+  s.repeat = () => duel ? reply([`Adu dadu, skor ${duel.a} lawan ${duel.r}. Bilang lempar.`, `Dice duel, score ${duel.a} to ${duel.r}. Say roll.`])
+    : reply(hist.length ? [`Lemparan terakhir totalnya ${hist[hist.length - 1]}.`, `Your last roll totaled ${hist[hist.length - 1]}.`] : ["Belum ada lemparan.", "No rolls yet."]);
   s.input = n => {
-    if (has(n, /\b(riwayat|sebelumnya)\b/)) { heard("Perintah: riwayat"); return reply(hist.length ? "Riwayat total: " + hist.slice(-5).join(", ") : "Belum ada lemparan."); }
-    if (has(n, /\b(total semua|jumlah semua)\b/)) { heard("Perintah: total semua"); return reply(`Jumlah semua lemparan ${hist.reduce((x, y) => x + y, 0)}.`); }
+    const dl = n.match(/\badu dadu(?: sampai (\w+)(?: poin)?)?\b/);
+    if (dl) { const v = dl[1] ? toNum(dl[1]) : 3; heard("Mode: adu dadu"); return startDuel(v >= 1 && v <= 10 ? v : 3, null); }
+    if (duel) {
+      const t = n.match(/\bsampai (\w+)( poin)?\b/);
+      if (t) { const v = toNum(t[1]); if (v >= 1 && v <= 10) { heard("Target: " + v + " poin"); return startDuel(v, null); } }
+      if (has(n, /\b(mode biasa|dadu biasa|selesai adu|keluar adu)\b/)) { duel = null; heard("Mode: lempar biasa"); return reply(["Oke, kembali ke lempar dadu biasa.", "Okay, back to normal rolling."]); }
+      if (has(n, /\b(lempar|kocok|putar|gulirkan|lagi|dadu|jalan)\b/)) { heard("Perintah: lempar (adu dadu)"); return duelRoll(); }
+      return null;
+    }
+    if (has(n, /\b(riwayat|sebelumnya)\b/)) { heard("Perintah: riwayat"); return reply(hist.length ? ["Total terakhir: " + hist.slice(-5).join(", ") + ".", "Recent totals: " + hist.slice(-5).join(", ") + "."] : ["Belum ada lemparan.", "No rolls yet."]); }
+    if (has(n, /\b(total semua|jumlah semua)\b/)) { const t = hist.reduce((x, y) => x + y, 0); heard("Perintah: total semua"); return reply([`Jumlah semua lemparan ${t}.`, `All rolls add up to ${t}.`]); }
     const bet = n.match(/\btebak (besar|kecil)\b/);
     if (bet) {
       const v = roll(), ok = (v >= 4) === (bet[1] === "besar");
       hist.push(v); addScore("dadu", ok); heard("Tebakan: " + bet[1]);
-      show(diceHTML(v) + big(ok ? "Benar!" : "Salah"), "Kecil 1-3 · Besar 4-6");
+      show([`Kecil 1-3 · Besar 4-6`, `Small 1-3 · Big 4-6`]);
       oledDice([v], `${v} ${v >= 4 ? "BESAR" : "KECIL"} ${ok ? "BENAR" : "SALAH"}`);
-      return reply(`Keluar ${v}. Tebakanmu ${ok ? "benar" : "salah"}.`, "senang");
+      return reply(ok ? [`Keluar ${v}. Tebakanmu benar!`, `It's a ${v}. You guessed right!`] : [`Keluar ${v}. Belum beruntung, coba lagi!`, `It's a ${v}. Not this time, try again!`], "senang");
     }
     const c = count(n);
     if (c) jumlah = c;
@@ -1840,252 +1840,106 @@ function playDadu(s, req) {
     return throwDice();
   };
   jumlah = count(req || "") || 1;
+  if (has(req || "", /\badu dadu\b/)) return startDuel(3, null);
   return throwDice();
 }
 
-/* ---------- 4. LEMPAR KOIN ---------- */
+/* ---------- 4. KOIN (tebak beruntun) ---------- */
+const SIDE = { HEADS: ["gambar", "heads"], TAILS: ["angka", "tails"] };
 function playKoin(s) {
   const stat = { HEADS: 0, TAILS: 0 };
+  let streak = 0, best = 0;
   const one = () => { const r = pick(["HEADS", "TAILS"]); stat[r]++; return r; };
-  const info = () => `Heads ${stat.HEADS} · Tails ${stat.TAILS}`;
+  const info = () => [`Gambar ${stat.HEADS} · Angka ${stat.TAILS} · rekor beruntun ${best}`, `Heads ${stat.HEADS} · Tails ${stat.TAILS} · best streak ${best}`];
   const flip = (guess, times = 1) => {
     const all = [...Array(times)].map(one), r = all[all.length - 1];
-    const res = guess ? (guess === r ? "Tebakan benar!" : "Tebakan salah.") : "";
-    if (guess) addScore("koin", guess === r);
-    show(`<div class="coin">${r}</div><div>${times > 1 ? all.join(" · ") : res}</div>`, info());
-    oledCoin(r, times > 1 ? all.map(x => x[0]).join(" ") : res || info());
-    return reply(times > 1 ? `Hasilnya ${all.join(", ").toLowerCase()}.` : `Hasilnya ${r.toLowerCase()}. ${res}`, "senang");
+    let res = null;
+    if (guess) {
+      const ok = guess === r;
+      addScore("koin", ok);
+      streak = ok ? streak + 1 : 0; best = Math.max(best, streak);
+      res = ok ? [`Tebakanmu benar! Sudah ${streak} kali beruntun.`, `Nice guess! That's ${streak} in a row.`] : ["Yah, belum tepat. Coba lagi!", "Not this time. Try again!"];
+    }
+    show(info());
+    oledCoin(r, times > 1 ? all.map(x => x[0]).join(" ") : guess ? (guess === r ? "BENAR x" + streak : "SALAH") : "x" + (stat.HEADS + stat.TAILS));
+    if (times > 1) return reply([`Hasilnya ${all.map(x => SIDE[x][0]).join(", ")}.`, `You got ${all.map(x => SIDE[x][1]).join(", ")}.`], "senang");
+    return reply(cat([`Hasilnya ${SIDE[r][0]}.`, `It landed on ${SIDE[r][1]}.`], res), "senang");
   };
-  s.repeat = () => reply(`Heads ${stat.HEADS} kali, tails ${stat.TAILS} kali.`);
+  s.repeat = () => reply([`Gambar ${stat.HEADS} kali, angka ${stat.TAILS} kali. Rekor beruntunmu ${best}.`, `Heads ${stat.HEADS} times, tails ${stat.TAILS} times. Your best streak is ${best}.`]);
   s.input = n => {
-    if (has(n, /\b(statistik|berapa kali)\b/)) { heard("Perintah: statistik"); return s.repeat(); }
+    if (has(n, /\b(statistik|berapa kali|rekor)\b/)) { heard("Perintah: statistik"); return s.repeat(); }
     const t = n.match(/\b(\w+) kali\b/);
     if (t) { const v = toNum(t[1]); if (v >= 2 && v <= 10) { heard(`Perintah: lempar ${v} kali`); return flip(null, v); } }
     const h = has(n, /\b(heads?|het|kepala|gambar)\b/), tl = has(n, /\b(tails?|teil|ekor|angka)\b/);
-    if (h !== tl) { heard("Tebakanmu: " + (h ? "HEADS" : "TAILS")); return flip(h ? "HEADS" : "TAILS"); }
+    if (h !== tl) { heard("Tebakanmu: " + (h ? "gambar" : "angka")); return flip(h ? "HEADS" : "TAILS"); }
     if (has(n, /\b(lempar|lemparkan|putar|tos|lagi|koin)\b/)) { heard("Perintah: lempar koin"); return flip(); }
     return null;
   };
-  show(`<div class="coin">?</div>`, "Sebut “heads” atau “tails” untuk menebak, atau “lempar”.");
-  oledText("LEMPAR KOIN", "Tebak: HEADS", "atau TAILS", "atau: LEMPAR");
-  return reply("Tebak heads atau tails, atau bilang lempar.", "semangat");
+  show(["Tebak gambar atau angka", "Guess heads or tails"]);
+  oledText("TEBAK KOIN", "Tebak: GAMBAR", "atau ANGKA", "atau: LEMPAR");
+  return reply(["Yuk tebak koin! Gambar atau angka? Kalau benar terus, rekormu naik.", "Let's guess the coin! Heads or tails? Keep guessing right to build a streak."], "semangat");
 }
 
-/* ---------- 5. TEBAK ANGKA ---------- */
-function playAngka(s) {
-  let max = 100, t, k, lo, hi;
-  const reset = pre => {
-    t = rnd(1, max); k = 0; lo = 1; hi = max; s.phase = "play";
-    show(big("?"), `Angka rahasia 1 sampai ${max}`);
-    oledText("TEBAK ANGKA", `Antara 1 - ${max}`, "Sebut tebakanmu");
-    return reply(`${pre} Tebak angka dari satu sampai ${max}.`.trim(), "semangat");
+/* ---------- 5. ULAR TANGGA MINI (lawan robot, papan 1-30) ---------- */
+const SNAKE = { 14: 4, 19: 8, 26: 15, 29: 12 }, LADDER = { 3: 11, 6: 17, 9: 18, 21: 28 };
+function playTangga(s) {
+  let me = 0, bot = 0, turns = 0;
+  const move = (pos, d, you) => {
+    const land = Math.min(30, pos + d);
+    let p = land, note = null;
+    if (land >= 30) return { p: 30, land, note: ["sampai garis finis", "reaching the finish line"] };
+    if (LADDER[land]) { note = [`lalu naik tangga ke ${LADDER[land]}`, `then a ladder lifts ${you ? "you" : "me"} to ${LADDER[land]}`]; p = LADDER[land]; }
+    else if (SNAKE[land]) { note = [`lalu digigit ular dan turun ke ${SNAKE[land]}`, `then a snake drops ${you ? "you" : "me"} to ${SNAKE[land]}`]; p = SNAKE[land]; }
+    return { p, land, note };
   };
-  s.repeat = () => reply(`Angkanya di antara ${lo} dan ${hi}. Sudah ${k} tebakan.`);
+  const view = (l3, l4) => { show([`Kamu ${me} · Robot ${bot} · finis di 30`, `You ${me} · Robot ${bot} · finish at 30`]); oledTrack(me, bot, l3, l4); };
+  s.repeat = () => reply([`Kamu di kotak ${me}, aku di kotak ${bot}. Bilang lempar untuk jalan.`, `You're on square ${me}, I'm on ${bot}. Say roll to move.`]);
   s.input = n => {
-    const lv = has(n, /\b(level|mode) mudah\b/) ? 20 : has(n, /\b(level|mode) sedang\b/) ? 50 : has(n, /\b(level|mode) (sulit|susah)\b/) ? 100 : 0;
-    if (lv) { max = lv; heard("Level: 1 sampai " + lv); return reset("Level diganti."); }
-    if (has(n, /\b(petunjuk|clue)\b/)) { heard("Perintah: petunjuk"); return reply(`Angkanya ${t % 2 ? "ganjil" : "genap"}, di antara ${lo} dan ${hi}.`); }
-    if (has(n, /\b(menyerah|nyerah)\b/)) return finish(s, false, big(t), `Angkanya ${t}.`, "Angkanya " + t);
-    const v = toNum(n);
-    if (v === null) return null;
-    heard("Tebakan terbaca: " + v);
-    if (v < 1 || v > max) return reply(`Sebut angka satu sampai ${max}.`, "bingung");
-    k++;
-    if (v === t) return finish(s, true, big(`🎉 ${t}`) + `<div>${k} tebakan</div>`, `Tepat! Angkanya ${t}, dalam ${k} tebakan.`, `Benar: ${t}`);
-    if (v < t) lo = Math.max(lo, v + 1); else hi = Math.min(hi, v - 1);
-    const dir = v < t ? "lebih besar" : "lebih kecil";
-    show(big(`${v} ${v < t ? "⬆️" : "⬇️"}`), `Angkanya ${dir} · antara ${lo}-${hi}`);
-    oledText("TEBAK ANGKA", `${v} -> ${dir}`, `Antara ${lo} - ${hi}`, `Tebakan: ${k}`);
-    return reply(`${dir} dari ${v}.`);
+    if (has(n, /\b(posisi|di mana|dimana)\b/)) { heard("Perintah: posisi"); return s.repeat(); }
+    if (has(n, /\b(tangga|ular) (di mana|dimana|apa saja)\b/)) return reply(["Tangga: 3 ke 11, 6 ke 17, 9 ke 18, 21 ke 28. Ular: 14 ke 4, 19 ke 8, 26 ke 15, 29 ke 12.", "Ladders: 3 to 11, 6 to 17, 9 to 18, 21 to 28. Snakes: 14 to 4, 19 to 8, 26 to 15, 29 to 12."]);
+    if (!has(n, /\b(lempar|kocok|jalan|maju|giliran|lagi|dadu|gas|lanjut)\b/)) return null;
+    heard("Perintah: lempar dadu");
+    turns++;
+    const d1 = roll(), m1 = move(me, d1, true); me = m1.p;
+    const mine = cat([`Dadumu ${d1}, kamu mendarat di ${m1.land}${m1.note ? ", " + m1.note[0] : ""}.`, ""], ["", `You rolled ${d1} and land on ${m1.land}${m1.note ? ", " + m1.note[1] : ""}.`]);
+    if (me >= 30) { view("KAMU SAMPAI!", `Dadu ${d1}`); return finish(s, true, cat(mine, ["Kamu menang! Hebat!", "You win! Awesome!"]), "Kamu menang!"); }
+    const d2 = roll(), m2 = move(bot, d2, false); bot = m2.p;
+    const theirs = cat([`Aku dapat ${d2}, mendarat di ${m2.land}${m2.note ? ", " + m2.note[0] : ""}.`, ""], ["", `I rolled ${d2} and land on ${m2.land}${m2.note ? ", " + m2.note[1] : ""}.`]);
+    if (bot >= 30) { view("ROBOT SAMPAI!", `Dadu ${d2}`); return finish(s, false, cat(mine, theirs, ["Aku sampai duluan! Coba lagi, yuk.", "I got there first! Want to try again?"]), "Robot menang!"); }
+    view(`Dadu: kamu ${d1} robot ${d2}`, m1.note && m1.land !== me ? (m1.land < me ? "Kamu naik tangga!" : "Kamu digigit ular!") : m2.note && m2.land !== bot ? (m2.land < bot ? "Robot naik tangga!" : "Robot digigit ular!") : "Ucap: lempar");
+    return reply(cat(mine, theirs, [pick(["Lempar lagi!", "Giliranmu!", "Ayo lanjut!"]), "Your turn again!"]), m1.note && LADDER[me] === undefined && SNAKE[me] === undefined ? "senang" : "semangat");
   };
-  return reset("Katakan level mudah untuk 1 sampai 20.");
+  view("Bilang: LEMPAR", "Finis di kotak 30");
+  return reply(["Ayo balapan ke kotak tiga puluh! Tangga bikin naik, ular bikin turun. Bilang lempar untuk jalan.", "Race to square thirty! Ladders move you up, snakes slide you down. Say roll to move."], "semangat");
 }
 
-/* ---------- 6. HITUNG CEPAT ---------- */
-function playHitung(s) {
-  let max = 10, ops = ["+", "-", "×"];
-  const NAME = { "+": "tambah", "-": "kurang", "×": "kali", ":": "dibagi" };
-  const make = () => {
-    const o = pick(ops); let a = rnd(2, max), b = rnd(2, o === "×" || o === ":" ? 10 : max);
-    if (o === "-" && b > a) [a, b] = [b, a];
-    if (o === ":") a = a * b;
-    return { a, b, o, r: o === "+" ? a + b : o === "-" ? a - b : o === "×" ? a * b : a / b };
-  };
-  const start = () => {
-    s.phase = "play";
-    const inner = quizGame(s, {
-      timed: true, items: [...Array(5)].map(make),
-      ask: q => `Berapa ${q.a} ${NAME[q.o]} ${q.b}?`, screen: q => `${q.a} ${q.o} ${q.b} = ?`,
-      oled: q => ["", `   ${q.a} ${q.o === "×" ? "x" : q.o} ${q.b} = ?`],
-      answer: q => q.r,
-      check: (q, n) => { const v = toNum(n); return v === null ? null : { ok: v === q.r, right: q.r, read: v }; }
-    });
-    const base = s.input;
-    s.input = n => {
-      if (s.phase === "play") {
-        const lv = has(n, /\b(level|mode) mudah\b/) ? 10 : has(n, /\b(level|mode) sedang\b/) ? 25 : has(n, /\b(level|mode) (sulit|susah)\b/) ? 60 : 0;
-        const op = has(n, /\bmode (tambah|penjumlahan)\b/) ? ["+"] : has(n, /\bmode (kurang|pengurangan)\b/) ? ["-"] : has(n, /\bmode (kali|perkalian)\b/) ? ["×"] : has(n, /\bmode (bagi|pembagian)\b/) ? [":"] : has(n, /\bmode campuran\b/) ? ["+", "-", "×", ":"] : null;
-        if (lv || op) { max = lv || max; ops = op || ops; heard("Pengaturan soal diganti"); return start(); }
-      }
-      return base(n);
-    };
-    return inner;
-  };
-  return start();
-}
-
-/* ---------- 7-9. BENAR SALAH, IBU KOTA, HEWAN ---------- */
-function playBS(s) {
-  return quizGame(s, {
-    items: BS, ask: ([q]) => `${q}. Benar atau salah?`, screen: ([q]) => q,
-    oled: ([q]) => wrapOled(q), answer: ([, t]) => t ? "benar" : "salah",
-    check: ([, t], n) => {
-      const salah = has(n, /\b(salah|bohong|keliru)\b|\b(tidak|bukan|nggak|gak) (benar|betul)\b/);
-      const benar = !salah && has(n, /\b(benar|betul|fakta)\b/);
-      if (!salah && !benar) return null;
-      return { ok: benar === !!t, right: t ? "benar" : "salah", read: benar ? "benar" : "salah" };
-    }
-  });
-}
-const textQuiz = (items, ask, oled, screen) => s => quizGame(s, {
-  items, ask, oled, screen, answer: x => x[1], hint: x => spell(x[1]),
-  check: ([, a], n) => {
-    const w = content(n).filter(x => !["jawabannya", "jawaban", "adalah", "kota", "hewan"].includes(x));
-    if (!w.length) return null;
-    const ok = hasPhrase(n, a) || w.some(x => wsim(x, a) >= 0.8 && Math.abs(x.length - a.length) <= 1);
-    return { ok, right: a, read: w.join(" ") };
-  }
-});
-const playIbukota = textQuiz(IBUKOTA, ([p]) => `Apa ibu kota provinsi ${p}?`, ([p]) => ["Ibu kota provinsi:", ...wrapOled(p)]);
-const playHewan = textQuiz(HEWAN, ([c]) => `${c} Aku hewan apa?`, ([c]) => wrapOled(c));
-
-/* ---------- 10. SAMBUNG KATA ---------- */
-function playSambung(s) {
-  let w, used;
-  const view = (me) => {
-    const h = w.slice(-1).toUpperCase();
-    show(big(esc(w)) + `<div>Awali dengan huruf <b>${h}</b></div>`, me ? `Kamu: ${me}` : "Robot mulai");
-    oledText("SAMBUNG KATA", "Robot: " + w, "Giliranmu huruf " + h, "Poin: " + Math.floor(used.size / 2));
-  };
-  const start = () => { w = pick(KATA); used = new Set([w]); s.phase = "play"; view(); return reply(`Kataku ${w}. Sebutkan kata berawalan ${w.slice(-1)}.`, "semangat"); };
-  s.repeat = () => reply(`Kata terakhirku ${w}. Awali dengan huruf ${w.slice(-1)}.`);
-  s.input = n => {
-    const need = w.slice(-1);
-    if (has(n, /\bganti kata\b/)) { heard("Perintah: ganti kata"); return start(); }
-    if (has(n, /\b(petunjuk|clue)\b/)) { const h = KATA.find(k => k[0] === need && !used.has(k)); heard("Perintah: petunjuk"); return reply(h ? `Contohnya berawalan ${h.slice(0, 2)}.` : "Aku juga tidak punya contoh."); }
-    if (has(n, /\b(menyerah|nyerah)\b/)) return finish(s, false, big("Robot menang"), "Aku menang ronde ini.", "Robot menang");
-    const words = normalize(n).split(" ").filter(x => x.length >= 3 && !["kata", "saya", "aku", "jawabannya", "adalah"].includes(x));
-    const u = words.pop();
-    if (!u) return null;
-    heard("Katamu: " + u);
-    if (u[0] !== need) return reply(`${u} tidak diawali huruf ${need}. Coba lagi.`, "bingung");
-    if (used.has(u)) return reply(`${u} sudah dipakai. Cari kata lain.`, "bingung");
-    used.add(u);
-    const r = shuffle(KATA).find(k => k[0] === u.slice(-1) && !used.has(k));
-    if (!r) return finish(s, true, big("🎉 Kamu menang"), `Aku kehabisan kata. Kamu menang!`, "Kamu menang!");
-    used.add(r); w = r; view(u);
-    return reply(`${r}. Giliranmu, huruf ${r.slice(-1)}.`);
-  };
-  return start();
-}
-
-/* ---------- 11. GANJIL GENAP ---------- */
-function playGanjil(s) {
-  let streak = 0, best = 0;
-  const wait = () => {
-    show(big("🎲 🎲"), `Beruntun ${streak} · terbaik ${best}`);
-    oledText("GANJIL GENAP", "Jumlah 2 dadu:", "GANJIL / GENAP?", `Beruntun: ${streak}`);
-  };
-  s.repeat = () => reply(`Tebak ganjil atau genap. Kemenangan beruntunmu ${streak}, terbaik ${best}.`);
-  s.input = n => {
-    if (has(n, /\b(beruntun|rekor)\b/)) { heard("Perintah: rekor"); return s.repeat(); }
-    const g = has(n, /\bganjil\b/), e = has(n, /\bgenap\b/);
-    if (g === e) return g ? reply("Pilih satu saja: ganjil atau genap.", "bingung") : null;
-    heard("Tebakanmu: " + (g ? "ganjil" : "genap"));
-    const a = roll(), b = roll(), sum = a + b, ok = (sum % 2 === 1) === g;
-    streak = ok ? streak + 1 : 0; best = Math.max(best, streak); addScore("ganjil", ok);
-    show(diceHTML(a) + diceHTML(b) + big(`${sum} ${sum % 2 ? "ganjil" : "genap"}`), `${ok ? "Kamu menang" : "Robot menang"} · beruntun ${streak}`);
-    oledDice([a, b], `${sum} ${sum % 2 ? "GANJIL" : "GENAP"} ${ok ? "MENANG" : "KALAH"}`);
-    return reply(`Jumlahnya ${sum}. ${ok ? "Kamu menang." : "Aku menang."} Tebak lagi.`, "semangat");
-  };
-  wait();
-  return reply("Tebak jumlah dua dadu, ganjil atau genap?", "semangat");
-}
-
-/* ---------- 12. INGAT ANGKA ---------- */
-function playMemori(s) {
-  let len = 3, seq = "";
-  const hide = () => {
-    if (game !== s || s.phase !== "play") return;
-    s.hidden = true;
-    show(big("• ".repeat(len)), "Sebutkan angkanya satu per satu");
-    oledText("INGAT ANGKA", "Sebutkan lagi", `${len} angka tadi`);
-  };
-  const next = pre => {
-    clearTimeout(s.timer);
-    seq = [...Array(len)].map(() => rnd(1, 9)).join(""); s.hidden = false; s.phase = "play";
-    const spaced = seq.split("").join(" ");
-    show(big(spaced), `Level ${len} angka. Hafalkan!`);
-    oledText("INGAT ANGKA", "", "     " + spaced);
-    s.timer = setTimeout(hide, 2500 + len * 700);
-    return reply(`${pre} Hafalkan angka di layar.`.trim(), "semangat");
-  };
-  s.repeat = () => reply("Sebutkan angka yang tadi tampil, satu per satu.");
-  s.input = n => {
-    const lv = n.match(/\blevel (\w+)/);
-    if (lv) { const v = toNum(lv[1]); if (v >= 3 && v <= 8) { len = v; heard("Level: " + v + " angka"); return next(`Level ${v} angka.`); } }
-    if (has(n, /\b(lihat lagi|tampilkan lagi|ganti angka)\b/)) { heard("Perintah: angka baru"); return next("Angka diganti."); }
-    const got = toDigits(n);
-    if (!got) return null;
-    heard("Angka terbaca: " + got.split("").join(" "));
-    clearTimeout(s.timer);
-    if (got === seq) { len = Math.min(8, len + 1); addScore("memori", true); return next("Benar! Naik level."); }
-    const level = len; len = 3;
-    return finish(s, false, big(seq.split("").join(" ")) + `<div>Jawabanmu ${esc(got)}</div>`, `Belum tepat. Kamu sampai level ${level} angka.`, "Asli: " + seq);
-  };
-  return next("");
-}
-
-/* ---------- DATA 12 GAME: nama, alias, cara main, perintah ---------- */
+/* ---------- DATA GAME ---------- */
 const GAME = {
-  ttt: { icon: "❌", name: "Tic Tac Toe", play: playTTT,
-    alias: ["tic tac toe", "tik tak tok", "tiktaktok", "tictactoe", "tik tok", "tic tac", "xo", "x o", "silang bulat", "silang lingkaran", "catur jawa"],
-    how: "Susun 3 simbol segaris. Kotak: 1-2-3 atas, 4-5-6 tengah, 7-8-9 bawah.",
-    cmds: [["pertama / kedua", "pilih giliran"], ["X / O (silang / bulat)", "pilih simbol"], ["terserah", "robot yang mengatur"], ["kotak satu … kotak sembilan", "isi kotak"], ["kiri atas, tengah atas, kanan atas", "kotak 1, 2, 3"], ["kiri tengah, tengah, kanan tengah", "kotak 4, 5, 6"], ["kiri bawah, tengah bawah, kanan bawah", "kotak 7, 8, 9"], ["saran", "robot menyarankan kotak"], ["level mudah / level sulit", "atur kepintaran robot"]] },
-  suit: { icon: "✊", name: "Suit", play: playSuit,
+  ttt: { icon: "❌", name: "Tic Tac Toe", nameEn: "Tic Tac Toe", play: playTTT,
+    alias: ["tic tac toe", "tik tak tok", "tiktaktok", "tictactoe", "tik tok", "tic tac", "tato", "xo", "x o", "silang bulat", "silang lingkaran", "catur jawa"],
+    how: ["Susun 3 simbol segaris. Kotak: 1-2-3 atas, 4-5-6 tengah, 7-8-9 bawah.", "Line up 3 symbols. Squares: 1-2-3 top, 4-5-6 middle, 7-8-9 bottom."],
+    ex: ["kotak lima", "square five"],
+    cmds: [["pertama / kedua", "pilih giliran"], ["X / O (silang / bulat)", "pilih simbol"], ["terserah", "robot yang mengatur"], ["kotak satu … kotak sembilan", "isi kotak"], ["kiri atas, tengah, kanan bawah", "isi kotak dengan posisi"], ["saran", "robot menyarankan kotak"], ["level mudah / sedang / sulit", "atur kepintaran robot"]] },
+  suit: { icon: "✊", name: "Suit", nameEn: "Rock Paper Scissors", play: playSuit,
     alias: ["suit", "suwit", "batu gunting kertas", "gunting batu kertas", "jankenpon", "pingsut"],
-    how: "Batu mengalahkan gunting, gunting mengalahkan kertas, kertas mengalahkan batu.",
+    how: ["Batu mengalahkan gunting, gunting mengalahkan kertas, kertas mengalahkan batu.", "Rock beats scissors, scissors beat paper, paper beats rock."],
+    ex: ["batu", "rock"],
     cmds: [["batu / gunting / kertas", "pilihanmu"], ["terserah", "pilihan acak"], ["sampai lima poin", "ubah target (1-10)"]] },
-  dadu: { icon: "🎲", name: "Lempar Dadu", play: playDadu,
-    alias: ["dadu", "lempar dadu", "kocok dadu"], how: "Lempar 1, 2, atau 3 dadu.",
-    cmds: [["lempar / lagi", "lempar ulang"], ["satu dadu / dua dadu / tiga dadu", "ubah jumlah dadu"], ["tebak besar / tebak kecil", "besar 4-6, kecil 1-3"], ["riwayat", "5 total terakhir"], ["total semua", "jumlah seluruh lemparan"]] },
-  koin: { icon: "🪙", name: "Lempar Koin", play: playKoin,
-    alias: ["koin", "lempar koin", "uang logam"], how: "Tebak sisi koin atau lempar saja.",
-    cmds: [["heads (gambar) / tails (angka)", "tebak lalu lempar"], ["lempar", "lempar tanpa menebak"], ["tiga kali / lima kali", "lempar beruntun"], ["statistik", "jumlah heads dan tails"]] },
-  angka: { icon: "🔢", name: "Tebak Angka", play: playAngka,
-    alias: ["tebak angka", "tebak nomor", "tebak bilangan", "angka rahasia"], how: "Cari angka rahasia dari petunjuk lebih besar / lebih kecil.",
-    cmds: [["lima puluh / 50", "tebakanmu"], ["petunjuk", "ganjil/genap dan kisaran"], ["level mudah / sedang / sulit", "1-20, 1-50, 1-100"], ["menyerah", "buka jawaban"]] },
-  hitung: { icon: "🧮", name: "Hitung Cepat", play: playHitung,
-    alias: ["hitung cepat", "perhitungan cepat", "kuis hitung", "kuis matematika", "game matematika", "main matematika", "bermain matematika", "main berhitung"], how: "5 soal hitungan, waktumu dicatat.",
-    cmds: [["dua puluh lima / 25", "jawaban"], ["lewati", "soal berikutnya"], ["level mudah / sedang / sulit", "besar angka"], ["mode tambah / kurang / kali / bagi / campuran", "jenis soal"]] },
-  bs: { icon: "✅", name: "Benar atau Salah", play: playBS,
-    alias: ["benar atau salah", "benar salah", "betul salah", "fakta atau bohong"], how: "Nilai 5 pernyataan.",
-    cmds: [["benar / betul", "jawab benar"], ["salah / tidak benar", "jawab salah"], ["lewati", "soal berikutnya"]] },
-  ibukota: { icon: "🏙️", name: "Tebak Ibu Kota", play: playIbukota,
-    alias: ["ibu kota", "ibukota", "kuis provinsi", "tebak provinsi"], how: "Sebutkan ibu kota provinsi.",
-    cmds: [["nama kota, mis. Bandung", "jawaban"], ["petunjuk", "huruf pertama"], ["lewati", "soal berikutnya"]] },
-  hewan: { icon: "🐘", name: "Tebak Hewan", play: playHewan,
-    alias: ["tebak hewan", "tebak binatang", "kuis hewan", "kuis binatang", "game hewan"], how: "Tebak hewan dari ciri-cirinya.",
-    cmds: [["nama hewan, mis. gajah", "jawaban"], ["petunjuk", "huruf pertama"], ["lewati", "soal berikutnya"]] },
-  sambung: { icon: "🔤", name: "Sambung Kata", play: playSambung,
-    alias: ["sambung kata", "kata berantai", "rantai kata"], how: "Sebut kata yang diawali huruf terakhir kata robot.",
-    cmds: [["satu kata, mis. meja", "giliranmu"], ["petunjuk", "contoh awalan"], ["menyerah", "akhiri ronde"]] },
-  ganjil: { icon: "⚖️", name: "Ganjil Genap", play: playGanjil,
-    alias: ["ganjil genap", "ganjil atau genap", "tebak ganjil", "tebak genap"], how: "Tebak jumlah dua dadu.",
-    cmds: [["ganjil / genap", "tebakanmu"], ["rekor", "kemenangan beruntun"]] },
-  memori: { icon: "🧠", name: "Ingat Angka", play: playMemori,
-    alias: ["ingat angka", "uji ingatan", "tes ingatan", "memori", "hafalan angka", "daya ingat"], how: "Hafalkan angka; tiap benar jadi lebih panjang.",
-    cmds: [["tiga tujuh satu", "sebut angka satu per satu"], ["ganti angka", "minta deret baru"]] }
+  dadu: { icon: "🎲", name: "Dadu", nameEn: "Dice", play: playDadu,
+    alias: ["dadu", "lempar dadu", "kocok dadu", "adu dadu"],
+    how: ["Lempar 1-3 dadu, tebak besar/kecil, atau adu dadu lawan robot.", "Roll 1-3 dice, guess big/small, or duel the robot."],
+    ex: ["lempar", "roll"],
+    cmds: [["lempar / lagi", "lempar dadu"], ["satu / dua / tiga dadu", "ubah jumlah dadu"], ["tebak besar / tebak kecil", "besar 4-6, kecil 1-3"], ["adu dadu", "tanding lawan robot (sampai 3 poin)"], ["adu dadu sampai lima poin", "atur target"], ["riwayat / total semua", "catatan lemparan"]] },
+  koin: { icon: "🪙", name: "Koin", nameEn: "Coin", play: playKoin,
+    alias: ["koin", "lempar koin", "tebak koin", "uang logam"],
+    how: ["Tebak gambar atau angka. Tebakan benar beruntun menaikkan rekormu.", "Guess heads or tails. Right guesses in a row raise your streak."],
+    ex: ["gambar", "heads"],
+    cmds: [["gambar / angka", "tebak lalu koin dilempar"], ["lempar", "lempar tanpa menebak"], ["tiga kali / lima kali", "lempar beruntun"], ["statistik", "jumlah dan rekor"]] },
+  tangga: { icon: "🪜", name: "Ular Tangga", nameEn: "Snakes and Ladders", play: playTangga,
+    alias: ["ular tangga", "tangga ular", "balapan dadu", "papan ular"],
+    how: ["Balapan ke kotak 30 lawan robot. Tangga menaikkan, ular menurunkan.", "Race the robot to square 30. Ladders lift you, snakes drop you."],
+    ex: ["lempar", "roll"],
+    cmds: [["lempar", "jalan satu giliran"], ["posisi", "cek posisi kamu dan robot"], ["tangga di mana", "daftar tangga dan ular"]] }
 };
 const KEYS = Object.keys(GAME);
 const GAMES = KEYS.map(k => [k, GAME[k].name]);
@@ -2096,7 +1950,11 @@ function detectGame(n, strict) {
   if (has(n, /\b(daftar|list|menu|pilihan|jumlah) (game|permainan)\b|\b(game|permainan)(nya)? (apa saja|apa aja|apa)\b|\bada (game|permainan) apa\b|\bada berapa (game|permainan)\b|\bbisa main apa\b/)) return { id: "daftar", score: 1 };
   if (has(n, /\b(daftar perintah|refleks|simon|urutan|hitung mundur|stopwatch)\b/)) return null;
   const wants = PLAY_WORD.test(n);
-  if (strict && !wants) return null;
+  if (strict && !wants) {
+    /* di dalam game: nama game dua kata atau lebih (mis. "lempar koin") sudah cukup untuk pindah */
+    for (const id of KEYS) for (const a of GAME[id].alias) if (a.includes(" ") && hasPhrase(n, a)) return { id, score: 1, len: a.length };
+    return null;
+  }
   const words = n.split(" ");
   let best = null;
   for (const id of KEYS) for (const a of GAME[id].alias) {
@@ -2115,10 +1973,12 @@ function detectGame(n, strict) {
 
 function openList() {
   const s = newSession("daftar");
-  openPage("daftar", "🎮", "Pilih Permainan", [], "Sebutkan nama game atau nomornya. Ucapkan “keluar” untuk menutup.");
-  show(`<div class="gp-list">${KEYS.map((k, i) => `<button class="chip" onclick="openGame('${k}')">${i + 1}. ${GAME[k].icon} ${GAME[k].name}</button>`).join("")}</div>`, `${KEYS.length} game tersedia`);
-  oledText("PILIH GAME", "Sebut nama game", "atau nomor 1-12");
-  s.repeat = () => say("senang", `Ada ${KEYS.length} permainan: ${KEYS.map(k => GAME[k].name).join(", ")}.`, "7,1");
+  openPage("daftar", "🎮", L("Pilih Permainan", "Choose a Game"), KEYS.map((k, i) => [`${i + 1}. ${L(GAME[k].name, GAME[k].nameEn)}`, L("ucapkan nama atau nomor", "say the name or number")]),
+    L("Sebutkan nama game atau nomornya. Ucapkan “keluar” untuk menutup.", "Say a game name or number. Say “exit” to close."));
+  show([`${KEYS.length} game tersedia`, `${KEYS.length} games available`]);
+  oledText("PILIH GAME", "1 Tic Tac Toe  2 Suit", "3 Dadu  4 Koin", "5 Ular Tangga");
+  s.repeat = () => say("senang", `Ada ${KEYS.length} permainan: ${KEYS.map(k => GAME[k].name).join(", ")}. Mau main yang mana?`, "7,1",
+    `We have ${KEYS.length} games: ${KEYS.map(k => GAME[k].nameEn).join(", ")}. Which one do you want?`);
   s.input = n => {
     const m = numWords(n).match(/^(?:(?:saya |aku )?(?:pilih |mau |ingin )?)?(?:game |permainan )?(?:nomor |angka )?(\d+)$/);
     const k = m && KEYS[+m[1] - 1];
@@ -2131,7 +1991,7 @@ function openGame(key, again, req, score) {
   if (key === "daftar") return openList();
   const g = GAME[key]; if (!g) return false;
   const s = newSession(key);
-  openPage(key, g.icon, g.name, g.cmds, g.how);
+  openPage(key, g.icon, L(g.name, g.nameEn), g.cmds, L(g.how[0], g.how[1]));
   if (score && score < 1) heard(`Game dikenali: ${g.name} (cocok ${pct(score)})`);
   else heard(`Game: ${g.name}`);
   return g.play(s, req || "") || true;
@@ -2159,7 +2019,6 @@ function runLocal(cmd) {
 /* Semua ucapan saat halaman game terbuka berhenti di sini. */
 function tryGame(n) {
   if (!game) return false;
-  if (game.type === "riddle") return game.handle(n);
   const s = game;
   /* kalimat panjang khusus game ini diterjemahkan ke perintah pendeknya */
   const act = exactCommand(n, c => c.payload.startsWith(`AKSI:${s.key}:`));
@@ -2171,48 +2030,36 @@ function tryGame(n) {
   if (other && other.id !== s.key) return openGame(other.id, false, n, other.score);
   if (has(n, /\b(main lagi|ulangi permainan|mulai ulang|dari awal|tanding lagi|rematch)\b/)) return s.again();
   if (s.key !== "daftar") {
-    if (has(n, /\b(daftar perintah|kata perintah|cara main|cara bermain|bantuan|bingung)\b/)) return reply(`${GAME[s.key].how} Perintah: ${GAME[s.key].cmds.map(c => c[0].split(",")[0]).join(". ")}.`);
-    if (has(n, /\bskor\b/)) { const k = skorOf(s.key); return reply(`Skor kamu ${k.kamu}, robot ${k.robot}.`); }
+    const g = GAME[s.key];
+    if (has(n, /\b(daftar perintah|kata perintah|cara main|cara bermain|bantuan|bingung)\b/)) return reply(cat(g.how, ["Contoh perintah: " + g.cmds.map(c => c[0].split(" / ")[0]).join(", ") + ".", "Say things like: " + g.ex[1] + ", again, score, or exit."]));
+    if (has(n, /\bskor\b/)) { const k = skorOf(s.key); return reply([`Skor kamu ${k.kamu}, robot ${k.robot}.`, `You have ${k.kamu}, I have ${k.robot}.`]); }
   }
   if (has(n, /\b(bacakan lagi|ulangi|apa tadi)\b/) && s.repeat) return s.repeat();
   const r = s.input(n);
   if (r !== null && r !== false) return true;
   heard(`Tidak dikenali di game ini: “${n}”`);
-  const ex = s.key === "daftar" ? "sebutkan nama atau nomor game" : GAME[s.key].cmds[0][0];
-  return reply(`Itu belum cocok. Contoh: ${ex}. Atau bilang keluar.`, "bingung");
+  const ex = s.key === "daftar" ? ["sebutkan nama atau nomor game", "say a game name or number"] : GAME[s.key].ex;
+  return reply(pick([
+    [`Hmm, aku belum tangkap. Coba bilang “${ex[0]}”, atau “keluar”.`, `Hmm, I didn't catch that. Try “${ex[1]}”, or say exit.`],
+    [`Maaf, belum cocok. Kamu bisa bilang “${ex[0]}”.`, `Sorry, that didn't match. You can say “${ex[1]}”.`]
+  ]), "bingung");
 }
 
 const INTENTS = [
-  [/\b(siapa (kamu|namamu)|kamu siapa|perkenalkan diri\w*|kenalan dong)\b/, () => say("senang", `Halo, aku RoboVox, robot asisten${nama() ? " milik " + nama() : ""}. Aku bisa cek suhu, jam, mengingatkan, bermain, bercerita, dan menemanimu ngobrol.`, "3,1")],
-  [/\bnama (saya|aku|ku) (adalah )?([a-z]+)/, (n, m) => { state.settings.userName = cap(m[3]); saveState(); return say("senang", `Senang berkenalan, ${state.settings.userName}! Aku akan mengingat namamu.`, "3,2"); }],
+  [/\b(siapa (kamu|namamu)|kamu siapa|perkenalkan diri\w*|kenalan dong)\b/, () => say("senang", `Halo, aku RoboVox, robot asisten${nama() ? " milik " + nama() : ""}. Aku bisa cek suhu, jam, mengingatkan, bermain, bercerita, dan menemanimu ngobrol.`, "3,1", `Hi, I'm RoboVox, your robot assistant${nama() ? " owned by " + nama() : ""}. I can check the temperature and time, set reminders, play games, tell stories, and chat with you.`)],
+  [/\bnama (saya|aku|ku) (adalah )?([a-z]+)/, (n, m) => { state.settings.userName = cap(m[3]); saveState(); return say("senang", `Senang berkenalan, ${state.settings.userName}! Aku akan mengingat namamu.`, "3,2", `Nice to meet you, ${state.settings.userName}! I'll remember your name.`); }],
   [/\bsiapa nama (saya|aku|ku)\b/, () => nama() ? say("senang", `Namamu ${nama()}, tentu aku ingat!`, "3,3") : say("bingung", "Kamu belum memberi tahu. Bilang saja, nama saya ...", "4,3")],
-  [/\bapa kabar\b/, () => mood.senang > 50 ? say("senang", `${salam()}${nama() ? " " + nama() : ""}! Aku baik dan semangat. Kamu sendiri bagaimana?`, "3,4") : say("bosan", "Aku agak bosan, nih. Ajak aku main dong!", "3,5")],
-  [/\b(terima kasih|makasih|thanks)\b/, () => say("senang", pick(["Sama-sama!", "Dengan senang hati!", "Siap, kapan saja!"]), "3,6")],
+  [/\bapa kabar\b/, () => mood.senang > 50 ? say("senang", `${salam()}${nama() ? " " + nama() : ""}! Aku baik dan semangat. Kamu sendiri bagaimana?`, "3,4", `I'm doing great and feeling energetic! How about you?`) : say("bosan", "Aku agak bosan, nih. Ajak aku main dong!", "3,5", "I'm a bit bored. Let's play something!")],
+  [/\b(terima kasih|makasih|thanks)\b/, () => { const k = pick([["Sama-sama!", "You're welcome!"], ["Dengan senang hati!", "My pleasure!"], ["Siap, kapan saja!", "Anytime!"]]); return say("senang", k[0], "3,6", k[1]); }],
   [/\bkamu (lucu|pintar|hebat|keren|imut|baik)\b/, () => { mood.senang = Math.min(100, mood.senang + 15); return say("malu", pick(["Hehe, jadi malu.", "Terima kasih, kamu juga hebat!", "Aduh, aku jadi tersipu."]), "5,1"); }],
   [/\b(aku|saya) (sedih|kesepian|galau)\b/, () => say("sedih", "Peluk dulu. Aku di sini menemanimu. Mau dengar lelucon atau kata semangat?", "5,2")],
   [/\b(aku|saya) (capek|lelah|ngantuk)\b/, () => say("sedih", "Istirahat dulu ya. Minum air putih, lalu tarik napas pelan-pelan.", "5,3")],
   [/\b(aku|saya) (senang|bahagia|gembira)\b/, () => say("senang", "Ikut senang! Semoga harimu terus menyenangkan.", "5,4")],
-  [/\b(aku|saya) bosan\b/, () => say("semangat", "Ayo main! Bilang: main tic tac toe, suit, tebak angka, atau minta lelucon.", "7,1")],
+  [/\b(aku|saya) bosan\b/, () => say("semangat", "Ayo main! Bilang: main tic tac toe, suit, dadu, koin, atau ular tangga. Atau minta lelucon juga boleh.", "7,1", "Let's play! Say: play tic tac toe, rock paper scissors, dice, coin, or snakes and ladders. Or ask for a joke.")],
   [/\b(lelucon|lawakan|cerita lucu|lucu dong|joke)\b/, () => say("senang", pick(JOKES), "8," + (1 + Math.floor(Math.random() * 10)))],
   [/\bpantun\b/, () => say("senang", pick(PANTUN), "8,20")],
   [/\b(fakta|tahukah kamu|info menarik)\b/, () => say("berpikir", "Tahukah kamu? " + pick(FAKTA), "8,30")],
   [/\b(motivasi|semangati|semangat dong|kata bijak)\b/, () => say("semangat", pick(MOTIV), "8,40")],
-  [/\b(tebak tebakan|teka teki)\b/, () => {
-    const [q, a] = pick(RIDDLE);
-    game = {
-      type: "riddle",
-      phase: "play",
-      a,
-      handle: n => {
-        const ok = n.includes(a);
-        game = null;
-        return ok
-          ? say("senang", `Betul sekali, jawabannya ${a}! Kamu pintar.`, "7,6")
-          : say("senang", `Hehe, kurang tepat. Jawabannya ${a}!`, "7,9");
-      }
-    };
-    return say("berpikir", q + " Ayo tebak!", "7,2");
-  }],
   [/\b(mode belajar|pomodoro|fokus belajar)\b/, (n) => { const v = +(canon(n).match(/\d+/) || [25])[0]; sendCommand({ id: "timer", label: "Timer", payload: "TIMER:" + v }); addReminder("istirahat lima menit, kerja bagus", v * 60000); return say("semangat", `Mode belajar ${v} menit dimulai. Semangat, aku temani!`, "6,2"); }],
   [/\bingatkan\b.*\b\d+ (menit|jam)\b/, (n) => {
     const c = canon(n), m = c.match(/(\d+) (menit|jam)/), ms = +m[1] * (m[2] === "jam" ? 3600000 : 60000), rep = /\bsetiap\b/.test(c);
@@ -2239,25 +2086,159 @@ setInterval(() => {
   }
 }, 60000);
 
-let speaking = false, idVoice = null, warnedVoice = false;
+/* ---------- SUARA ROBOT (TTS) & BAHASA ---------- */
+let speaking = false, idVoice = null, enVoice = null, voicesReady = false, warnedVoice = false;
+const vlang = v => String(v.lang || "").replace("_", "-").toLowerCase();
+const isEN = () => /^en/i.test(state.settings.lang || "");
+/* Bahasa jawaban robot: "id" bila ada suara Indonesia, "en" bila pilih English atau suara Indonesia tidak ada */
+function outLang() { return isEN() ? "en" : (voicesReady && !idVoice ? "en" : "id"); }
+const L = (a, b) => (outLang() === "en" && b ? b : a);
+
 function pickVoice() {
   const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  idVoice = vs.find(v => /^id/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^id/i.test(v.lang)) || vs.find(v => /indonesia/i.test(v.name)) || null;
+  voicesReady = vs.length > 0;
+  const want = state.settings.voiceURI && vs.find(v => v.voiceURI === state.settings.voiceURI);
+  const ids = vs.filter(v => /^id(-|$)/.test(vlang(v)) || /indonesia/i.test(v.name));
+  const ens = vs.filter(v => /^en(-|$)/.test(vlang(v)));
+  idVoice = (want && ids.includes(want) ? want : null) || ids.find(v => /google/i.test(v.name)) || ids.find(v => !v.localService) || ids[0] || null;
+  enVoice = (want && ens.includes(want) ? want : null) || ens.find(v => /en-us/.test(vlang(v)) && /google/i.test(v.name)) || ens.find(v => /en-us/.test(vlang(v))) || ens[0] || null;
+  renderVoiceInfo();
 }
-if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text) {
+function renderVoiceInfo() {
+  const sel = $("voiceSelect"), info = $("voiceInfo");
+  if (!sel || !info) return;
+  const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^(id|en)(-|$)/.test(vlang(v)) || /indonesia/i.test(v.name));
+  sel.innerHTML = `<option value="">Otomatis (suara terbaik)</option>` + vs.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+  sel.value = vs.some(v => v.voiceURI === state.settings.voiceURI) ? state.settings.voiceURI : "";
+  if (!window.speechSynthesis) info.innerHTML = '<div class="voice-warn">Browser ini tidak mendukung suara robot. Gunakan Chrome.</div>';
+  else if (!voicesReady) info.textContent = "Memuat daftar suara…";
+  else if (idVoice) info.textContent = "✅ Suara Indonesia aktif: " + idVoice.name;
+  else info.innerHTML = '<div class="voice-warn">⚠️ Suara Bahasa Indonesia tidak ditemukan di perangkat ini, jadi robot menjawab dalam Bahasa Inggris (agar tidak terdengar beraksen Inggris). Untuk mengaktifkan suara Indonesia: <b>Android</b> → Setelan › Sistem › Bahasa › Output teks-ke-suara › Mesin Google › Instal data suara › Indonesia. <b>iPhone</b> → Setelan › Aksesibilitas › Konten Ucapan › Suara › Indonesia. Setelah itu buka ulang aplikasi.</div>';
+}
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(pickVoice, 800); setTimeout(pickVoice, 2500); }
+
+/* Perbaiki pelafalan kata asing agar terdengar wajar oleh suara Indonesia */
+const PRON_ID = [
+  [/tic[- ]?tac[- ]?toe/gi, "tik tak to"], [/\bOLED\b/g, "o led"], [/\bESP ?32\b/gi, "e es pe tiga puluh dua"],
+  [/\bRoboVox\b/gi, "robo voks"], [/\bWi-?Fi\b/gi, "wai fai"], [/\bOK\b/g, "oke"], [/\bAI\b/g, "a i"],
+  [/\bDS1302\b/g, "de es seribu tiga ratus dua"], [/\bDHT11\b/g, "de ha te sebelas"], [/\bLDR\b/g, "el de er"], [/\bPIR\b/g, "pe i er"],
+  [/\bX\b/g, "eks"], [/\bO\b/g, "o"], [/°C/g, " derajat"], [/%/g, " persen"], [/&/g, " dan "], [/\//g, " per "], [/·/g, ","]
+];
+const PRON_EN = [[/\bRoboVox\b/gi, "Robo Vox"], [/\bESP ?32\b/gi, "E S P 32"], [/\bOLED\b/g, "oh led"], [/°C/g, " degrees"], [/·/g, ","]];
+function prep(text, lang) {
+  let t = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, "");
+  for (const [re, w] of (lang === "en" ? PRON_EN : PRON_ID)) t = t.replace(re, w);
+  return t.replace(/\s+/g, " ").trim();
+}
+function speak(text, lang) {
   if (state.settings.tts === false || !window.speechSynthesis || !text) return;
-  text = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, "").replace(/\bOK\b/g, "oke").replace(/°C/g, " derajat").replace(/%/g, " persen").trim();
-  if (!text) return;
-  if (!idVoice) pickVoice();
-  if (!idVoice && !warnedVoice) { warnedVoice = true; toast("Suara Bahasa Indonesia belum ada di HP. Buka Pengaturan > Bahasa > Output teks-ke-suara, lalu pasang data suara Bahasa Indonesia.", "info"); }
+  lang = lang || "id";
+  if (!voicesReady) pickVoice();
+  const t = prep(text, lang);
+  if (!t) return;
+  const v = lang === "en" ? (enVoice || idVoice) : (idVoice || enVoice);
+  if (lang === "id" && voicesReady && !idVoice && !warnedVoice) {
+    warnedVoice = true;
+    toast("Suara Indonesia belum terpasang di perangkat. Robot memakai suara Inggris. Lihat Setelan › Suara robot.", "info");
+  }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "id-ID"; if (idVoice) u.voice = idVoice;
-  u.rate = 1; u.pitch = 1.15;
-  speaking = true; $("gpTalk").textContent = "🔊 Robot sedang bicara, tunggu sebentar";
-  u.onend = u.onerror = () => setTimeout(() => { if (!speechSynthesis.speaking) { speaking = false; $("gpTalk").textContent = "👂 Silakan bicara"; } }, 400);
-  speechSynthesis.speak(u);
+  const parts = (t.match(/[^.!?]+[.!?]*/g) || [t]).map(x => x.trim()).filter(Boolean);
+  speaking = true; const gt = $("gpTalk"); if (gt) gt.textContent = "🔊 Robot sedang bicara, tunggu sebentar";
+  const done = () => setTimeout(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) { speaking = false; if (gt) gt.textContent = "👂 Silakan bicara"; } }, 400);
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p);
+    u.lang = v ? v.lang : (lang === "en" ? "en-US" : "id-ID");
+    if (v) u.voice = v;
+    u.rate = lang === "id" ? 0.95 : 1; u.pitch = 1;
+    if (i === parts.length - 1) u.onend = u.onerror = done;
+    speechSynthesis.speak(u);
+  });
+}
+function testVoice() {
+  state.settings.voiceURI = $("voiceSelect").value || "";
+  pickVoice();
+  const l = outLang();
+  const txt = l === "en" ? "Hi! I'm Robo Vox. Can you hear me clearly?" : "Halo! Aku RoboVox. Suaraku terdengar jelas, kan? Ayo kita bermain tic tac toe.";
+  speak(txt, l);
+  toast(l === "en" ? "Testing voice: English" : "Tes suara: Bahasa Indonesia", "info");
+}
+/* Ganti bahasa mic + suara robot dari layar utama */
+function setLang(l) {
+  state.settings.lang = l;
+  saveState();
+  const wasOn = micOn;
+  if (rec) { try { rec.onend = null; rec.stop(); } catch (_) {} rec = null; }
+  clearTimeout(restartTimer); clearTimeout(pauseTimer);
+  micOn = false; accumulated = ""; interimText = "";
+  if ($("langSelect")) $("langSelect").value = l;
+  updateStatus();
+  log("🌐 Bahasa: " + (l === "en-US" ? "English" : "Indonesia"));
+  toast(l === "en-US" ? "Bahasa: English" : "Bahasa: Indonesia", "success");
+  if (wasOn) setTimeout(startMic, 350);
+  if (game) renderScore(game.key);
+}
+
+/* Mic English → kata kunci internal (perintah, game, jam, cuaca) */
+const EN_MAP = [
+  [/\b(list of games|game list|games list|which games|what games( can i play| are there| do you have)?)\b/g, " daftar game "],
+  [/\b(play it again|play again|one more time|another round|rematch)\b/g, " main lagi "],
+  [/\b(change|switch|another|different|other) games?\b/g, " ganti game "],
+  [/\b(exit|quit)\b|\b(leave|close) the game\b|\bi (m|am) done\b|\bstop playing\b/g, " keluar "],
+  [/\b(rock[ ,]*paper[ ,]*(and )?scissors|janken)\b/g, " suit "],
+  [/\bscissors\b/g, " gunting "], [/\brock\b/g, " batu "], [/\bpaper\b/g, " kertas "],
+  [/\b(snakes? (and|n) ladders?|snake game)\b/g, " ular tangga "],
+  [/\b(tic ?tac ?toe|noughts and crosses)\b/g, " tic tac toe "],
+  [/\b(dice duel|dice battle|dice fight|duel)\b/g, " adu dadu "],
+  [/\b(two|2) dice\b/g, " dua dadu "], [/\b(three|3) dice\b/g, " tiga dadu "], [/\b(one|a|1) die\b|\bone dice\b/g, " satu dadu "],
+  [/\b(dice|die)\b/g, " dadu "],
+  [/\b(flip|toss) (a |the )?coin\b/g, " lempar koin "], [/\bcoin\b/g, " koin "],
+  [/\b(flip|toss|roll|throw|shake|cast)\b/g, " lempar "],
+  [/\bheads?\b/g, " heads "], [/\btails?\b/g, " tails "],
+  [/\bwhat (s|is) the time\b|\bwhat time is it\b|\bcurrent time\b|\btell me the time\b/g, " jam berapa "],
+  [/\bwhat (s|is) the date( today)?\b|\btoday s date\b|\bwhat date is it\b/g, " tanggal berapa "],
+  [/\bwhat day is tomorrow\b|\btomorrow s day\b/g, " besok hari apa "],
+  [/\bwhat day is (it|today)\b|\bwhich day\b/g, " hari apa "],
+  [/\bwhat month\b/g, " bulan apa "], [/\bwhat year\b/g, " tahun berapa "],
+  [/\b(weather|forecast|will it rain|is it raining)\b/g, " cuaca "],
+  [/\b(who are you|what s your name|what is your name)\b/g, " siapa kamu "],
+  [/\b(how are you|how s it going)\b/g, " apa kabar "],
+  [/\b(thank you|thanks|thank u)\b/g, " terima kasih "],
+  [/\b(tell me a joke|joke|make me laugh)\b/g, " lelucon "],
+  [/\b(fun fact|interesting fact|tell me a fact)\b/g, " fakta "],
+  [/\b(motivate me|motivation|encourage me)\b/g, " motivasi "],
+  [/\bi (m|am) bored\b/g, " aku bosan "], [/\bi (m|am|feel) sad\b/g, " aku sedih "],
+  [/\bi (m|am) tired\b/g, " aku capek "], [/\bi (m|am) happy\b/g, " aku senang "],
+  [/\b(square root of|root of)\b/g, " akar "], [/\bplus\b/g, " tambah "], [/\bminus\b/g, " kurang "],
+  [/\b(times|multiplied by)\b/g, " kali "], [/\bdivided by\b/g, " bagi "],
+  [/\b(let s play|i want to play|can we play|can i play|lets play|play)\b/g, " main "],
+  [/\bgames\b/g, " game "],
+  [/\b(the|an|please|my)\b/g, " "],
+  [/\bzero\b/g, " nol "], [/\bone\b/g, " satu "], [/\btwo\b/g, " dua "], [/\bthree\b/g, " tiga "], [/\bfour\b/g, " empat "],
+  [/\bfive\b/g, " lima "], [/\bsix\b/g, " enam "], [/\bseven\b/g, " tujuh "], [/\beight\b/g, " delapan "], [/\bnine\b/g, " sembilan "],
+  [/\bten\b/g, " sepuluh "], [/\beleven\b/g, " sebelas "],
+  [/\b(first to|up to|until|race to) (\S+)( points?)?/g, " sampai $2 poin "],
+  [/\btop left\b/g, " kiri atas "], [/\btop (middle|center|centre)\b/g, " tengah atas "], [/\btop right\b/g, " kanan atas "],
+  [/\b(middle|center|centre) left\b/g, " kiri tengah "], [/\b(middle|center|centre) right\b/g, " kanan tengah "],
+  [/\bbottom left\b/g, " kiri bawah "], [/\bbottom (middle|center|centre)\b/g, " tengah bawah "], [/\bbottom right\b/g, " kanan bawah "],
+  [/\b(middle|center|centre)\b/g, " tengah "],
+  [/\b(square|box|cell|number)\b/g, " kotak "],
+  [/\b(you go first|you first|you start)\b/g, " kedua "], [/\b(i go first|me first|i start|let me start|go first)\b/g, " pertama "],
+  [/\b(go second|second)\b/g, " kedua "], [/\bfirst\b/g, " pertama "],
+  [/\bcross\b/g, " silang "], [/\b(circle|nought|naught)\b/g, " bulat "],
+  [/\b(whatever|you choose|up to you|random)\b/g, " terserah "],
+  [/\b(easy|beginner)( mode| level)?\b/g, " level mudah "], [/\b(medium|normal)( mode| level)?\b/g, " level sedang "],
+  [/\b(hard|difficult|expert)( mode| level)?\b/g, " level sulit "],
+  [/\b(hint|suggest|suggestion|help me choose)\b/g, " saran "],
+  [/\bscore\b/g, " skor "], [/\b(history|previous)\b/g, " riwayat "], [/\b(statistics|stats)\b/g, " statistik "],
+  [/\b(streak|record)\b/g, " rekor "], [/\b(rules|how to play|how do i play|instructions|help)\b/g, " cara main "],
+  [/\b(yes|yeah|yep|sure|okay|ok|alright)\b/g, " ya "], [/\b(no|nope|nah|not now)\b/g, " tidak "],
+  [/\b(again|more)\b/g, " lagi "], [/\b(big|high|large)\b/g, " besar "], [/\b(small|low|little)\b/g, " kecil "],
+  [/\bguess\b/g, " tebak "], [/\b(where am i|position)\b/g, " posisi "], [/\b(go|move|advance|forward|my turn)\b/g, " jalan "]
+];
+function enToId(text) {
+  let t = " " + normalize(text) + " ";
+  for (const [re, w] of EN_MAP) t = t.replace(re, w);
+  return t.replace(/\s+/g, " ").trim();
 }
 let faceTimer = null;
 function setFace(moodName, ms) {
@@ -2368,7 +2349,7 @@ function tryMath(raw) {
     const steps = [], r = evalSteps(tree, steps);
     const tip = mathTip(tree, r);
     const lines = (steps.length > 1 ? ["Langkah (kali/bagi dulu, lalu tambah/kurang):", ...steps] : steps.filter(x => x.includes("karena"))).concat(tip ? [tip] : []);
-    answer("🧮", "Hasilnya " + fmtN(r), lines.join("\n"), "Hasilnya " + fmtN(r), "MATH:" + (+r.toFixed(4)));
+    answer("🧮", "Hasilnya " + fmtN(r), lines.join("\n"), "Hasilnya " + fmtN(r), "MATH:" + (+r.toFixed(4)), "The result is " + (+r.toFixed(4)) + ".");
   } catch (err) { answer("🧮", "Tidak bisa dihitung", err.message, err.message); }
   return true;
 }
@@ -2421,14 +2402,15 @@ function weekOfYear(d) {
 }
 const fullDate = d => `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
 const hms = d => [d.getHours(), d.getMinutes(), d.getSeconds()].map(pad).join(":");
+const EN_HARI = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], EN_BULAN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function tryTime(n) {
   if (/\b(alarm|timer|jadwal|stopwatch|sinkron|samakan|atur|setel|pasang)\b/.test(n)) return false;
   const d = new Date(), H = d.getHours(), p = periode(d);
   if (/\bbesok\b/.test(n) && /hari apa/.test(n)) { const x = new Date(+d + 864e5); return answer("📅", "Besok " + HARI[x.getDay()], "", "Besok hari " + HARI[x.getDay()], "INFO_HARI:" + x.getDay()); }
   if (/\bkemarin\b/.test(n) && /hari apa/.test(n)) { const x = new Date(+d - 864e5); return answer("📅", "Kemarin " + HARI[x.getDay()], "", "Kemarin hari " + HARI[x.getDay()], "INFO_HARI:" + x.getDay()); }
   if (/\btanggal\b/.test(n) && /\b(saja|aja|doang|ke berapa|keberapa|angkanya)\b/.test(n)) return answer("📅", "Tanggal " + d.getDate(), "", "Tanggal " + d.getDate(), "INFO_TGL:" + d.getDate());
-  if (/tanggal (berapa|hari ini|sekarang|lengkap)|hari ini tanggal|hari dan tanggal|hari tanggal/.test(n)) return answer("📅", fullDate(d), "", "Sekarang " + fullDate(d), `INFO_TANGGAL:${d.getDay()},${d.getDate()},${d.getMonth() + 1},${d.getFullYear()}`);
-  if (/hari apa|hari ini hari/.test(n)) return answer("📅", HARI[d.getDay()], "", "Hari " + HARI[d.getDay()], "INFO_HARI:" + d.getDay());
+  if (/tanggal (berapa|hari ini|sekarang|lengkap)|hari ini tanggal|hari dan tanggal|hari tanggal/.test(n)) return answer("📅", fullDate(d), "", "Sekarang " + fullDate(d), `INFO_TANGGAL:${d.getDay()},${d.getDate()},${d.getMonth() + 1},${d.getFullYear()}`, `Today is ${EN_HARI[d.getDay()]}, ${EN_BULAN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}.`);
+  if (/hari apa|hari ini hari/.test(n)) return answer("📅", HARI[d.getDay()], "", "Hari " + HARI[d.getDay()], "INFO_HARI:" + d.getDay(), `Today is ${EN_HARI[d.getDay()]}.`);
   if (/bulan (ke ?berapa|keberapa|angka)/.test(n)) return answer("📅", "Bulan ke-" + (d.getMonth() + 1), "", "Bulan ke " + (d.getMonth() + 1), "INFO_BULAN:" + (d.getMonth() + 1));
   if (/bulan (apa|berapa|sekarang|ini)/.test(n)) return answer("📅", BULAN[d.getMonth()], "", "Bulan " + BULAN[d.getMonth()], "INFO_BULAN:" + (d.getMonth() + 1));
   if (/tahun (berapa|apa|sekarang|ini)/.test(n) && !/minggu|pekan/.test(n)) return answer("📅", String(d.getFullYear()), "", "Tahun " + d.getFullYear(), "INFO_TAHUN:" + d.getFullYear());
@@ -2440,7 +2422,7 @@ function tryTime(n) {
   if (/\bdetik\b/.test(n) && /berapa|sekarang/.test(n) && !/\bjam\b/.test(n)) return answer("⏱️", "Detik ke-" + d.getSeconds(), "", "Detik ke " + d.getSeconds(), "INFO_DETIK:" + d.getSeconds());
   if (/\bmenit\b/.test(n) && /berapa|sekarang/.test(n) && !/\bjam\b|lagi/.test(n)) return answer("⏱️", "Menit ke-" + d.getMinutes(), "", "Menit ke " + d.getMinutes(), "INFO_MENIT:" + d.getMinutes());
   if (/lengkap|jam menit|menit detik|waktu sekarang|waktu saat ini|jam detail/.test(n) && /jam|waktu|pukul/.test(n)) return answer("🕐", hms(d), p[0].toUpperCase() + p.slice(1), `Pukul ${H} lewat ${d.getMinutes()} menit ${d.getSeconds()} detik`, "INFO_WAKTU:" + hms(d));
-  if (/(jam|pukul) berapa|sekarang jam|sekarang pukul|lihat jam|cek jam/.test(n)) { const h12 = H % 12 || 12; return answer("🕐", `Jam ${h12} ${p}`, `Pukul ${pad(H)}.00`, `Sekarang jam ${h12} ${p}`, `INFO_JAM:${H},${p.toUpperCase()}`); }
+  if (/(jam|pukul) berapa|sekarang jam|sekarang pukul|lihat jam|cek jam/.test(n)) { const h12 = H % 12 || 12; return answer("🕐", `Jam ${h12} ${p}`, `Pukul ${pad(H)}.00`, `Sekarang jam ${h12} ${p}`, `INFO_JAM:${H},${p.toUpperCase()}`, `It's ${h12}:${pad(d.getMinutes())} ${H < 12 ? "in the morning" : H < 18 ? "in the afternoon" : "in the evening"}.`); }
   if (/\b(pagi|siang|sore|malam|subuh|senja)\b/.test(n) && /\b(sekarang|masih|apa|ini|atau)\b/.test(n) && !/selamat|mode/.test(n)) return answer("🌗", "Sekarang " + p, "", "Sekarang " + p, "INFO_PERIODE:" + p.toUpperCase());
   return false;
 }
@@ -2497,7 +2479,8 @@ const PHRASES = [
   ["👋 Kenalan & ngobrol", ["siapa kamu", "nama saya Budi", "apa kabar", "kamu pintar", "aku sedih", "aku bosan", "siapa yang membuatmu"]],
   ["🌤️ Cuaca & info", ["cuaca hari ini", "besok hujan tidak", "suhu ruangan", "kondisi ruangan", "berapa hari lagi tahun baru", "hari apa besok"]],
   ["🕐 Waktu & pengingat", ["jam berapa", "tanggal berapa", "ingatkan aku minum setiap 30 menit", "mode belajar 25 menit", "pasang alarm jam 5", "timer 10 menit", "cek pengingat"]],
-  ["🎮 Hiburan & permainan", ["saya ingin bermain game tic tac toe", "saya ingin bermain suit", "lempar dadu", "lempar koin", "kuis hitung cepat", "tebak angka", "saya mau main lagi", "saya mau berganti permainan", "saya mau keluar dari permainan"]],
+  ["🎮 Permainan (5 game)", ["main tic tac toe", "main suit", "lempar dadu", "adu dadu", "lempar koin", "main ular tangga", "main lagi", "ganti game", "keluar"]],
+  ["🇬🇧 English (pilih tombol English)", ["play tic tac toe", "rock paper scissors", "roll the dice", "flip a coin", "what time is it", "what's the weather", "play again", "exit"]],
   ["😊 Ekspresi & aksi", ["tertawa", "wajah cinta", "pakai kacamata", "lambaikan tangan", "tos dulu", "peluk aku", "bersin", "kembang api", "animasi bintang"]],
   ["🧮 Belajar", ["berapa 12 kali 8", "akar 144", "belajar perkalian", "tips belajar", "tips sehat", "umur saya lahir tahun 2010"]],
   ["🤖 Robot", ["menari", "robot tidur", "volume robot naik", "nyalakan sapa otomatis", "ekspresi kaget", "putar musik"]]
@@ -2530,10 +2513,11 @@ INTENTS.unshift(
 );
 
 function isConnected() { return state.connection.mode === "wifi" ? !!state.connection.wifiBase : !!btChar; }
-function answer(icon, title, sub, sayText, payload) {
+function answer(icon, title, sub, sayText, payload, en) {
+  const useEn = outLang() === "en" && !!en;
   showFeedback("success", icon + " " + title, sub || " ", payload || null);
   log("🤖 " + title + (sub ? " | " + sub.replace(/\n/g, " | ") : ""));
-  setFace("happy", 1600); speak(sayText || title);
+  setFace("happy", 1600); speak(useEn ? en : (sayText || title), useEn ? "en" : "id");
   if (payload && isConnected()) sendCommand({ id: "info", label: "Info", payload });
   return true;
 }
@@ -2549,12 +2533,14 @@ function syncRTC() { const c = state.commands.find(x => x.payload.startsWith("RT
 
 function processUtterance(text) {
   if (speaking) return;
+  const orig = text;
+  if (isEN()) text = enToId(text);
   const n = normalize(text);
   if (!n) return;
   const now = Date.now();
   if (n === lastProcessed.text && now - lastProcessed.at < 1000) return;
   lastProcessed = { text: n, at: now };
-  log("📝 " + text);
+  log("📝 " + orig + (orig !== text ? "  →  " + text : ""));
 
   if (game && tryGame(n)) return;
   const direct = exactCommand(n, isLocal);
@@ -2574,7 +2560,8 @@ function processUtterance(text) {
     return say("bingung", `Maksudmu “${ranked[0].cmd.label}”? Kecocokannya ${pct(ranked[0].score)}. Coba ucapkan lebih jelas, misalnya “${ranked[0].cmd.keywords[0].replace(/&/g, " ")}”.`, "4,3");
   }
   if (!matches.length) {
-    say("bingung", pick(["Maaf, aku belum paham. Coba ulangi ya?", "Hmm, aku belum tahu maksudnya. Coba kata lain?", "Aku masih belajar, bisa diulang dengan kalimat lain?"]), "4,3");
+    const k = pick([["Hmm, aku belum paham. Bisa diulang pelan-pelan?", "Hmm, I didn't get that. Could you say it again slowly?"], ["Maaf ya, aku belum tahu maksudnya. Coba pakai kata lain?", "Sorry, I'm not sure what you mean. Try different words?"], ["Aku masih belajar nih. Coba katakan dengan cara lain, ya.", "I'm still learning. Could you put it another way?"]]);
+    say("bingung", k[0], "4,3", k[1]);
     return;
   }
   runCommands(matches, now);
@@ -2920,11 +2907,16 @@ function resetCmds() {
 /* ---------- PENGATURAN ---------- */
 function saveSettings() {
   state.settings.lang = $("langSelect").value;
+  state.settings.voiceURI = $("voiceSelect").value || "";
   state.settings.tts = $("ttsOn").checked;
   state.settings.pauseMs = Math.max(500, Math.min(4000, parseInt($("pauseMs").value, 10) || 1500));
   saveState();
-  if (rec) { try { rec.stop(); } catch (_) {} rec = null; }
+  const wasOn = micOn;
+  if (rec) { try { rec.onend = null; rec.stop(); } catch (_) {} rec = null; }
+  micOn = false; clearTimeout(restartTimer); clearTimeout(pauseTimer);
+  pickVoice();
   updateStatus();
+  if (wasOn) setTimeout(startMic, 350);
   log("⚙️ Pengaturan disimpan");
   toast("Pengaturan disimpan", "success");
 }
@@ -2937,6 +2929,7 @@ function init() {
   $("pauseMs").value = state.settings.pauseMs || 1500;
   $("ttsOn").checked = state.settings.tts !== false;
   renderQuick();
+  renderVoiceInfo();
 
   onConnModeChange();
   renderCommands();
@@ -2955,7 +2948,7 @@ function init() {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
-  log("🚀 VoxCMD v7.0 siap");
+  log("🚀 VoxCMD v8.0 siap");
   if (!state.connection.wifiBase && state.connection.mode === "wifi") {
     log("ℹ️ URL ESP32 belum diatur");
   }
