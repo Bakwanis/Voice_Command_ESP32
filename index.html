@@ -673,7 +673,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <div class="card">
         <h3>ℹ️ Tentang</h3>
         <div class="text-sm text-dim" style="line-height:1.7">
-          <b style="color:var(--text)">RoboVox v9.1 — ESP32 + OLED + DHT11 + LDR + DS1302 + PIR + DFPlayer + 5 sensor sentuh</b><br>
+          <b style="color:var(--text)">RoboVox v9.1 — ESP32 + OLED + DHT11 + LDR + DS1302 + DFPlayer + 5 sensor sentuh</b><br>
           Kontrol suara untuk ESP32 via WiFi/BLE.<br>
           Dibangun dengan Web Speech API + Web Bluetooth.
         </div>
@@ -799,8 +799,6 @@ const CMD_TABLE = [
  ["Layar","Tampilkan Jam","OLED_JAM","tampilkan jam|jam di layar|mode jam","Menampilkan jam"],
  ["Layar","Tampilkan Sensor","OLED_SENSOR","tampilkan sensor|tampilkan suhu|sensor di layar|dashboard","Menampilkan sensor"],
  ["Layar","Wajah Robot","OLED_WAJAH","tampilkan wajah|wajah robot|mode wajah","Menampilkan wajah"],
- ["Layar","Robot Senyum","OLED_SENANG","robot senyum|coba senyum|tersenyumlah|ekspresi senang","Robot tersenyum"],
- ["Layar","Robot Sedih","OLED_SEDIH","robot sedih|ekspresi sedih|pasang wajah sedih","Robot sedih"],
  ["Layar","Layar Redup","OLED_DIM","redupkan layar|layar&turunkan|layar redup","Layar diredupkan"],
  ["Layar","Layar Terang","OLED_BRIGHT","terangkan layar|layar&naikkan|layar terang","Layar diterangkan"],
  // ---- SENTUH ----
@@ -815,15 +813,10 @@ const CMD_TABLE = [
  ["Suara","Suara Relaksasi","RELAKS","suara hujan|suara alam|musik relaksasi|mau relaksasi","Memutar suara relaksasi"],
  ["Suara","Dongeng","DONGENG","dongeng|ceritakan cerita|cerita sebelum tidur|bacakan cerita","Aku bacakan dongeng"],
  ["Suara","Stop Suara","AUDIO_STOP","stop musik|matikan musik|hentikan lagu|stop suara|diam dulu","Suara dihentikan"],
- // ---- SENSOR GERAK (PIR) ----
- ["Sensor","Sapa Otomatis Nyala","PIR_ON","nyalakan sapa otomatis|sensor gerak&nyalakan|sapa aku kalau datang","Sapa otomatis aktif"],
- ["Sensor","Sapa Otomatis Mati","PIR_OFF","matikan sapa otomatis|sensor gerak&matikan|jangan menyapa","Sapa otomatis dimatikan"],
- ["Sensor","Cek Gerakan","PIR_INFO","ada orang|cek gerakan|ada gerakan|cek sensor gerak","Cek sensor gerak"],
  // ---- ROBOT ----
  ["Robot","Robot Tidur","ROBOT_TIDUR","robot tidur|tidur dulu robot|istirahat robot","Selamat tidur, robot istirahat"],
  ["Robot","Robot Bangun","ROBOT_BANGUN","robot bangun|bangun robot|ayo bangun robot","Robot sudah bangun"],
  ["Robot","Ekspresi Kaget","OLED_KAGET","ekspresi kaget|robot kaget|pasang wajah kaget","Robot kaget"],
- ["Robot","Ekspresi Marah","OLED_MARAH","ekspresi marah|robot marah|pasang wajah marah","Robot pura-pura marah"],
  ["Robot","Ekspresi Mengantuk","OLED_NGANTUK","ekspresi mengantuk|robot ngantuk|pasang wajah ngantuk","Robot mengantuk"],
  ["Robot","Kedipkan Mata","OLED_KEDIP","kedipkan mata|robot berkedip|coba berkedip","Robot berkedip"],
  ["Suara","Bunyikan Bel","BEEP","bunyikan bel|bunyi bip|tes suara|tes speaker","Bel dibunyikan"],
@@ -847,7 +840,6 @@ const CMD_TABLE = [
  // ---- EKSPRESI WAJAH ----
  ["Ekspresi","Wajah Jatuh Cinta","OLED_CINTA","jatuh cinta|wajah cinta|mata hati|ekspresi cinta|sayang aku","Aku sayang kamu juga!"],
  ["Ekspresi","Wajah Tertawa","OLED_TAWA","tertawa|ketawa|wajah tertawa|ekspresi tertawa","Hahaha!"],
- ["Ekspresi","Wajah Menangis","OLED_NANGIS","menangis|nangis|wajah menangis|pura pura nangis","Huhuhu, sedih"],
  ["Ekspresi","Wajah Bingung","OLED_BINGUNG","wajah bingung|ekspresi bingung|pura pura bingung","Hmm, bingung"],
  ["Ekspresi","Wajah Malu","OLED_MALU","wajah malu|ekspresi malu|malu malu","Aduh, jadi malu"],
  ["Ekspresi","Wajah Keren","OLED_KEREN","wajah keren|pakai kacamata|gaya keren|ekspresi keren","Keren, kan?"],
@@ -978,21 +970,18 @@ Cek rentang|rentang|rentang berapa, bacakan rentang, sekarang antara berapa, bat
 const TALK = {
 Sapaan: `
 Selamat berjumpa|senang bertemu kamu, senang berjumpa|Aku juga senang bertemu kamu!~Senang sekali bisa bertemu.
-Kabar robot|gimana kabarmu, bagaimana kabarmu, kamu sehat|Aku sehat dan siap diajak ngobrol.~Baik! Kamu sendiri bagaimana?
+Kabar robot|gimana kabarmu, bagaimana kabarmu|Aku sehat dan siap diajak ngobrol.~Baik! Kamu sendiri bagaimana?
 Kabar baik|kabarku baik, aku baik baik saja|Syukurlah, aku ikut senang.
 Lama tak jumpa|lama tidak ketemu, lama tak jumpa, kangen kamu|Aku juga kangen. Cerita dong, ada apa saja?
 Panggil robot|kamu di mana, kamu dengar aku, robot kamu ada|Aku di sini dan mendengarkan.
 Pamit tidur|aku tidur dulu, mau bobo|Selamat tidur, mimpi yang indah.
 Pamit pergi|aku pergi dulu, aku berangkat sekolah, aku berangkat kerja|Hati-hati di jalan ya!
 Pulang|aku pulang, aku sudah pulang|Selamat datang kembali! Bagaimana harimu?
-Selamat makan|selamat makan, aku makan dulu|Selamat makan, jangan buru-buru ya.
 Sampai besok|sampai besok, ketemu besok|Sampai besok, aku tunggu.`,
 Obrolan: `
 Sedang apa|lagi apa, kamu sedang apa, lagi ngapain|Aku sedang menunggu perintahmu.~Sedang mendengarkan kamu.
-Sudah makan|kamu sudah makan, sudah makan belum|Aku makan listrik, jadi sudah kenyang.
 Umur robot|umur kamu berapa, kamu umur berapa|Aku masih muda, baru dirakit.
 Tempat tinggal|kamu tinggal di mana, rumah kamu di mana|Aku tinggal di papan ESP32.
-Makanan favorit|makanan kesukaanmu, kamu suka makan apa|Favoritku listrik lima volt.
 Teman robot|kamu punya teman, siapa temanmu|Temanku ya kamu.
 Bisa tidur|kamu bisa tidur, robot bisa mimpi|Aku bisa mode tidur, tapi belum bisa bermimpi.
 Manusia atau robot|kamu manusia, kamu orang asli|Aku robot, bukan manusia.
@@ -1009,14 +998,11 @@ Tanya musik|kamu suka musik, kamu suka lagu apa|Aku suka lagu yang ceria.
 Tanya hewan|kamu suka hewan apa|Aku suka kucing, karena lucu.
 Cuma menyapa|tidak apa apa cuma manggil, iseng saja|Hehe, aku senang dipanggil.`,
 Perasaan: `
-Sedang stres|aku stres, pusing banyak tugas|Kerjakan satu hal kecil dulu, lalu istirahat sebentar.
 Gugup|aku gugup, aku deg degan|Tarik napas empat hitungan, lalu buang pelan. Kamu bisa.
 Kecewa|aku kecewa, tidak sesuai harapan|Wajar kecewa. Besok masih bisa dicoba lagi.
 Gagal|aku gagal, nilaiku jelek|Satu hasil tidak menentukan segalanya. Cari bagian yang bisa diperbaiki.
 Berhasil|aku berhasil, aku juara, nilaiku bagus|Hebat! Aku bangga sama kamu.
 Malas|aku malas, lagi mager|Mulai lima menit saja dulu. Biasanya lanjut sendiri.
-Susah tidur ringan|aku belum bisa tidur, mataku masih segar|Jauhkan layar, redupkan lampu, dan tarik napas pelan.
-Rindu keluarga|aku rindu rumah, aku kangen keluarga|Coba telepon mereka sebentar. Pasti mereka senang.
 Bingung memilih|aku bingung memilih, susah memutuskan|Tulis kelebihan dan kekurangan tiap pilihan.
 Bersyukur|aku bersyukur, hari ini beruntung|Indah sekali. Simpan momen itu.`,
 Pengetahuan: `
@@ -1054,7 +1040,6 @@ Apa itu sensor|apa itu sensor|Sensor adalah komponen yang membaca keadaan sekita
 Apa itu AI|apa itu kecerdasan buatan|Kecerdasan buatan adalah program yang meniru sebagian kemampuan berpikir.`,
 "Tips Harian": `
 Tips pagi|tips pagi hari|Minum air, rapikan tempat tidur, lalu gerakkan badan sebentar.
-Tips malam|tips sebelum tidur|Redupkan lampu dan simpan HP setengah jam sebelum tidur.
 Tips ujian|tips menghadapi ujian|Cicil belajar, kerjakan yang mudah dulu, dan tidur cukup.
 Tips menghafal|tips menghafal cepat|Ulangi dengan jeda, lalu coba sebutkan tanpa melihat.
 Tips mata|tips menjaga mata|Tiap dua puluh menit, lihat benda jauh selama dua puluh detik.
@@ -1066,11 +1051,9 @@ Tips bicara depan umum|tips percaya diri bicara|Latihan dulu, bicara pelan, dan 
 Tips rapi|tips merapikan kamar|Kembalikan barang ke tempatnya segera setelah dipakai.
 Tips ESP32|tips merakit esp32|Cek tegangan, sambungkan ground bersama, dan uji sensor satu per satu.`,
 Pengingat: `
-Ingatkan minum|jangan lupa minum, aku harus minum|Ayo minum sekarang. Bilang: ingatkan aku minum setiap 30 menit.
 Ingatkan ibadah|waktunya ibadah, aku mau ibadah|Silakan, semoga khusyuk.
 Ingatkan PR|aku punya pr, ada tugas sekolah|Kerjakan yang paling dekat tenggatnya dulu.
 Ingatkan mandi|aku belum mandi|Ayo mandi, biar segar!
-Ingatkan olahraga|ayo olahraga|Pemanasan dulu, lalu jalan di tempat satu menit.
 Peregangan|ayo peregangan, badanku pegal|Putar bahu pelan lima kali dan regangkan tangan ke atas.
 Istirahat sebentar|mau istirahat sebentar|Silakan. Pejamkan mata dan tarik napas pelan.
 Cek barang|sebelum berangkat cek apa|Cek kunci, dompet, HP, dan botol minum.`,
@@ -1084,7 +1067,6 @@ Suara sapi|tiru suara sapi|Mooo!
 Eja alfabet|sebutkan alfabet|A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z.
 Nama hari|sebutkan nama hari|Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, Minggu.
 Nama bulan|sebutkan nama bulan|Januari, Februari, Maret, April, Mei, Juni, Juli, Agustus, September, Oktober, November, Desember.
-Tebak isi hati|tebak apa yang kupikirkan|Hmm, jangan-jangan kamu sedang memikirkan makanan.
 Rayuan lucu|gombalin aku|Kamu seperti WiFi, kalau jauh aku jadi bingung.
 Ide gambar|kasih ide gambar|Gambar robot yang sedang berkebun di bulan.`
 };
@@ -1093,7 +1075,6 @@ Object.assign(TALK, {
 "Hobi & Hiburan": `
 Hobi robot|apa hobimu, hobi kamu apa|Hobiku mengumpulkan data dan menonton kamu bermain.
 Film|kamu suka film, film apa yang bagus|Aku suka film petualangan. Kamu suka film apa?
-Olahraga|kamu suka olahraga, olahraga favoritmu|Aku suka olahraga yang tidak perlu kaki, seperti catur.
 Buku|kamu suka baca buku, rekomendasi buku|Coba baca buku petualangan atau sains populer. Pelan-pelan juga seru.
 Tebak-tebakan|tebak tebakan, kasih tebakan|Hewan apa yang paling rajin? Semut, soalnya tidak pernah istirahat~Apa yang makin dicuci makin kotor? Air.
 Pantun lucu|pantun lagi, buatkan pantun|Ada ikan di dalam kolam, dimakan kucing waktu malam. Kalau kamu sedang diam, aku temani sampai tenang.
@@ -1107,7 +1088,6 @@ Baterai|kamu butuh baterai, kamu makan listrik|Aku cukup dicolok listrik lima vo
 Pintar|kamu pintar ya, kamu hebat|Terima kasih! Aku terus belajar dari perintahmu.
 Bodoh|kamu bodoh, kamu tidak pintar|Maaf ya, aku masih belajar. Ajari aku dengan kalimat yang lain.
 Takut|kamu takut apa, kamu takut gelap|Aku takut kehabisan listrik, hehe.
-Punya perasaan|kamu punya perasaan, kamu bisa sedih|Aku punya ekspresi wajah, dan senang kalau kamu ajak ngobrol.
 Wifi|apa itu wifi, wifi itu apa|WiFi adalah cara perangkat terhubung ke internet tanpa kabel.
 Apa itu bluetooth|bluetooth itu apa|Bluetooth adalah sambungan nirkabel jarak dekat, seperti HP ke aku.
 Apa itu internet|internet itu apa|Internet adalah jaringan besar yang menghubungkan banyak komputer.`,
@@ -1120,13 +1100,8 @@ Nilai bagus|nilaiku naik, aku dapat nilai bagus|Hebat sekali! Rayakan sedikit, l
 Cita cita|apa cita citamu, kamu mau jadi apa|Aku ingin jadi robot paling ramah di rumah.
 Pelajaran favorit|pelajaran favoritmu, kamu suka pelajaran apa|Aku suka matematika, soalnya jawabannya pasti.`,
 "Makanan & Kesehatan": `
-Mau makan apa|makan apa ya, bingung makan apa|Coba nasi dengan sayur dan lauk. Sederhana tapi cukup.
-Haus|aku haus, minum apa|Minum air putih dulu, ya.
 Ngantuk|aku ngantuk, mataku berat|Kalau memungkinkan, tidur sebentar. Atau cuci muka dulu.
-Sakit kepala|kepalaku pusing, aku sakit kepala|Istirahat dan minum air. Kalau berlanjut, periksakan ke dokter ya.
-Sakit|aku sakit, badanku tidak enak|Semoga cepat sembuh. Istirahat, dan kabari orang terdekat.
-Sarapan|sudah sarapan, sarapan apa|Sarapan itu penting. Roti atau bubur pun cukup.
-Camilan|camilan sehat, ngemil apa|Buah potong atau kacang itu camilan yang bagus.`,
+Sarapan|sudah sarapan, sarapan apa|Sarapan itu penting. Roti atau bubur pun cukup.`,
 "Cuaca & Suasana": `
 Panas|hari ini panas, gerah banget|Minum yang banyak dan cari tempat teduh.
 Dingin|hari ini dingin, dingin sekali|Pakai jaket dan minum yang hangat.
@@ -1141,7 +1116,6 @@ Selamat tinggal|sampai jumpa lagi, dadah robot|Sampai jumpa! Aku di sini kalau k
 Selamat hari raya|selamat hari raya, selamat lebaran|Selamat hari raya! Semoga penuh berkah dan kebersamaan.
 Selamat tahun baru|selamat tahun baru, tahun baru|Selamat tahun baru! Semoga tahun ini lebih baik.
 Semoga sukses|doakan aku ya, doakan aku sukses|Semoga lancar dan berhasil. Kamu sudah berusaha.
-Curhat|boleh curhat, aku mau curhat|Boleh. Ceritakan pelan-pelan, aku dengarkan.
 Kesepian|aku kesepian, aku sendirian|Aku di sini menemanimu. Mau ngobrol atau main game?`
 });
 
@@ -2319,9 +2293,6 @@ const INTENTS = [
   [/\bapa kabar\b/, () => mood.senang > 50 ? say("senang", `${salam()}${nama() ? " " + nama() : ""}! Aku baik dan semangat. Kamu sendiri bagaimana?`, "3,4", `I'm doing great and feeling energetic! How about you?`) : say("bosan", "Aku agak bosan, nih. Ajak aku main dong!", "3,5", "I'm a bit bored. Let's play something!")],
   [/\b(terima kasih|makasih|thanks)\b/, () => { const k = pick([["Sama-sama!", "You're welcome!"], ["Dengan senang hati!", "My pleasure!"], ["Siap, kapan saja!", "Anytime!"]]); return say("senang", k[0], "3,6", k[1]); }],
   [/\bkamu (lucu|pintar|hebat|keren|imut|baik)\b/, () => { mood.senang = Math.min(100, mood.senang + 15); return say("malu", pick(["Hehe, jadi malu.", "Terima kasih, kamu juga hebat!", "Aduh, aku jadi tersipu."]), "5,1"); }],
-  [/\b(aku|saya) (sedih|kesepian|galau)\b/, () => say("sedih", "Peluk dulu. Aku di sini menemanimu. Mau dengar lelucon atau kata semangat?", "5,2")],
-  [/\b(aku|saya) (capek|lelah|ngantuk)\b/, () => say("sedih", "Istirahat dulu ya. Minum air putih, lalu tarik napas pelan-pelan.", "5,3")],
-  [/\b(aku|saya) (senang|bahagia|gembira)\b/, () => say("senang", "Ikut senang! Semoga harimu terus menyenangkan.", "5,4")],
   [/\b(aku|saya) bosan\b/, () => say("semangat", "Ayo main! Bilang: lempar dadu, lempar koin, susun balok, mesin gacha, hitung cepat, atau angka bom. Atau minta lelucon juga boleh.", "7,1", "Let's play! Say: roll the dice, flip a coin, stacker, slot machine, quick math, or number bomb. Or ask for a joke.")],
   [/\b(lelucon|lawakan|cerita lucu|lucu dong|joke)\b/, () => say("senang", pick(JOKES), "8," + (1 + Math.floor(Math.random() * 10)))],
   [/\bpantun\b/, () => say("senang", pick(PANTUN), "8,20")],
@@ -2388,7 +2359,7 @@ if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pic
 const PRON_ID = [
   [/tic[- ]?tac[- ]?toe/gi, "tik tak to"], [/\bOLED\b/g, "o led"], [/\bESP ?32\b/gi, "e es pe tiga puluh dua"],
   [/\bRoboVox\b/gi, "robo voks"], [/\bWi-?Fi\b/gi, "wai fai"], [/\bOK\b/g, "oke"], [/\bAI\b/g, "a i"],
-  [/\bDS1302\b/g, "de es seribu tiga ratus dua"], [/\bDHT11\b/g, "de ha te sebelas"], [/\bLDR\b/g, "el de er"], [/\bPIR\b/g, "pe i er"],
+  [/\bDS1302\b/g, "de es seribu tiga ratus dua"], [/\bDHT11\b/g, "de ha te sebelas"], [/\bLDR\b/g, "el de er"],
   [/\bX\b/g, "eks"], [/\bO\b/g, "o"], [/°C/g, " derajat"], [/%/g, " persen"], [/&/g, " dan "], [/\//g, " per "], [/·/g, ","]
 ];
 const PRON_EN = [[/\bRoboVox\b/gi, "Robo Vox"], [/\bESP ?32\b/gi, "E S P 32"], [/\bOLED\b/g, "oh led"], [/°C/g, " degrees"], [/·/g, ","]];
@@ -2747,7 +2718,6 @@ INTENTS.push(
   [/\b(tebak warna|warna favorit)\b/, () => say("senang", `Warna favoritku ${pick(["biru", "hijau", "kuning", "oranye"])}. Kalau kamu?`, "3,12")],
   [/\b(kamu suka apa|hobimu|hobi kamu)\b/, () => say("senang", "Hobiku mendengarkan perintah, bermain suit, dan menghitung bintang di layarku!", "3,13")],
   [/\b(aku|saya) sayang kamu\b/, () => say("cinta", "Aku juga sayang kamu! Terima kasih sudah merawatku.", "5,8")],
-  [/\b(aku|saya) (marah|kesal)\b/, () => say("sedih", "Tarik napas dalam-dalam, hitung sampai lima, lalu buang pelan-pelan. Aku di sini.", "5,9")],
   [/\b(aku|saya) takut\b/, () => say("sedih", "Tenang, aku menemanimu. Nyalakan lampu dan dengarkan suara yang menenangkan, ya.", "5,10")]
 );
 
@@ -2858,6 +2828,57 @@ function tickClock() {
 }
 function syncRTC() { const c = state.commands.find(x => x.payload.startsWith("RTC_SET")); if (c) runCommands([{ ...c, payload: resolvePayload(c.payload, "", "") }]); }
 
+let lastSaid = "";
+const KOMPONEN = [
+  [/\b(potensiometer)\b/, "Potensiometer adalah resistor yang nilainya bisa diputar. Biasanya dipakai untuk mengatur volume atau kecerahan."],
+  [/\b(servo)\b/, "Motor servo adalah motor yang bisa berputar ke sudut tertentu. Sudutnya diatur lewat sinyal dari mikrokontroler."],
+  [/\b(relay)\b/, "Relay adalah saklar yang digerakkan listrik. Arus kecil bisa mengendalikan arus yang lebih besar."],
+  [/\b(induktor|lilitan)\b/, "Induktor adalah lilitan kawat yang menyimpan energi dalam medan magnet."],
+  [/\b(ic)\b/, "IC adalah rangkaian elektronik kecil yang dikemas dalam satu chip."],
+  [/\b(pcb)\b/, "PCB adalah papan berjalur tembaga untuk menghubungkan komponen secara rapi."],
+  [/\b(multimeter)\b/, "Multimeter adalah alat ukur tegangan, arus, dan hambatan."],
+  [/\b(ground|gnd)\b/, "Ground adalah titik acuan nol volt. Semua modul yang saling terhubung perlu ground yang sama."],
+  [/\b(vcc)\b/, "VCC adalah jalur sumber tegangan positif untuk komponen."],
+  [/\b(i2c)\b/, "I2C adalah cara komunikasi dengan dua kabel, yaitu SDA untuk data dan SCL untuk detak."],
+  [/\b(sensor sentuh)\b/, "Sensor sentuh mendeteksi sentuhan jari. Robot ini memakainya sebagai tombol."],
+  [/\b(speaker)\b/, "Speaker mengubah sinyal listrik menjadi suara."],
+  [/\b(baterai)\b/, "Baterai menyimpan energi listrik dalam bentuk kimia."],
+  [/\b(adaptor|regulator)\b/, "Regulator menjaga tegangan tetap stabil agar komponen tidak rusak."],
+  [/\b(dht ?11)\b/, "DHT11 adalah sensor untuk mengukur suhu dan kelembapan udara."],
+  [/\b(rtc|ds1302)\b/, "RTC adalah jam elektronik yang tetap menyimpan waktu dengan baterai cadangan."],
+  [/\b(oled)\b/, "OLED adalah layar kecil yang menampilkan teks dan gambar dengan cahaya sendiri."],
+  [/\b(esp32)\b/, "ESP32 adalah otak kecil robot yang punya WiFi dan Bluetooth."],
+  [/\b(resistor)\b/, "Resistor adalah komponen untuk membatasi arus listrik."],
+  [/\b(led)\b/, "LED adalah lampu kecil yang menyala saat dialiri listrik searah."],
+  [/\b(kabel jumper)\b/, "Kabel jumper dipakai untuk menyambung komponen tanpa solder."],
+  [/\b(breadboard)\b/, "Breadboard adalah papan untuk merangkai komponen tanpa solder."],
+  [/\b(sensor suhu)\b/, "Sensor suhu mengukur panas atau dingin lalu mengubahnya menjadi sinyal listrik."],
+  [/\b(sensor kelembapan)\b/, "Sensor kelembapan mengukur banyaknya uap air di udara."],
+  [/\b(tombol)\b/, "Tombol menyambung atau memutus arus saat ditekan."],
+  [/\b(buzzer)\b/, "Buzzer adalah komponen kecil yang mengeluarkan bunyi."],
+  [/\b(kapasitor)\b/, "Kapasitor menyimpan muatan listrik sementara."],
+  [/\b(transistor)\b/, "Transistor bekerja sebagai saklar atau penguat sinyal elektronik."],
+  [/\b(dioda)\b/, "Dioda hanya melewatkan arus ke satu arah."],
+  [/\b(ldr)\b/, "LDR adalah resistor yang nilainya berubah mengikuti cahaya."],
+  [/\b(dfplayer)\b/, "DFPlayer adalah modul kecil pemutar suara dari kartu memori."],
+];
+const INTERAKSI = [
+  [/^((halo|hallo|hai|hei|hi))( (robot|mochi|dong|ya))*$/, "Halo! Aku siap membantu."],
+  [/^(selamat pagi)( (robot|mochi|dong|ya))*$/, "Selamat pagi! Semoga harimu lancar."],
+  [/^(selamat siang)( (robot|mochi|dong|ya))*$/, "Selamat siang! Ada yang bisa dibantu?"],
+  [/^(selamat sore)( (robot|mochi|dong|ya))*$/, "Selamat sore! Mau cek apa?"],
+  [/^(selamat malam)( (robot|mochi|dong|ya))*$/, "Selamat malam! Selamat beristirahat."],
+  [/^((siapa (kamu|namamu)|kamu siapa|nama kamu siapa))( (robot|mochi|dong|ya))*$/, "Aku Mochi, robot tutor elektronika."],
+  [/^((apa kabar|bagaimana kabarmu|kamu apa kabar))( (robot|mochi|dong|ya))*$/, "Kabarku baik, terima kasih."],
+  [/^((terima kasih|makasih|terimakasih)( banyak)?)( (robot|mochi|dong|ya))*$/, "Sama-sama!"],
+  [/^(((kamu )?bisa bantu( aku| saya)?|tolong( bantu)?( aku| saya)?|bantu (aku|saya)))( (robot|mochi|dong|ya))*$/, "Bisa. Kamu mau cek sensor, lihat jam, belajar komponen, atau main game?"],
+  [/^((kamu bisa apa( saja| aja)?|apa (saja )?kemampuanmu))( (robot|mochi|dong|ya))*$/, "Aku bisa cek suhu dan jam, menampilkan animasi, bermain game, dan menjelaskan komponen."],
+  [/^((kamu )?(sedang|lagi) apa( kamu)?)( (robot|mochi|dong|ya))*$/, "Aku sedang menunggu perintahmu."],
+  [/^(siapa (yang )?(membuatmu|pembuatmu|buat kamu))( (robot|mochi|dong|ya))*$/, "Aku dirakit sebagai proyek robot ESP32."],
+  [/^((sampai jumpa|sampai nanti|dadah|selamat tinggal))( (robot|mochi|dong|ya))*$/, "Sampai jumpa!"],
+  [/^((maaf|maafkan aku))( (robot|mochi|dong|ya))*$/, "Tidak apa-apa."],
+  [/^(tolong jelaskan|jelaskan dong|apa itu)( (robot|mochi|dong|ya))*$/, "Komponen apa yang mau dijelaskan? Misalnya resistor, LED, atau DHT11."],
+];
 function processUtterance(text) {
   if (speaking) return;
   const orig = text;
@@ -2870,6 +2891,17 @@ function processUtterance(text) {
   log("📝 " + orig + (orig !== text ? "  →  " + text : ""));
 
   if (game && tryGame(n)) return;
+  lastSaid = n;
+  const kunci = n.match(/\b(halo|hai|selamat (pagi|siang|sore|malam)|apa kabar|terima kasih|suhu|kelembapan|jam|tanggal|timer|stopwatch|alarm|dht ?11|rtc|oled|esp32|resistor|led|breadboard|buzzer|kapasitor|transistor|dioda|ldr|relay|servo|multimeter|animasi|game)\b/);
+  if (kunci) setTimeout(() => sendCommand({ label: "Kata kunci", payload: "LABEL:" + kunci[0].replace(/\b\w/g, c => c.toUpperCase()) }), 500);
+  const obrolan = INTERAKSI.find(x => x[0].test(n));
+  if (obrolan) return say("senang", obrolan[1]);
+  if (/\b(sedih|senang sekali|bahagia|marah|kesal|galau|kesepian|sakit|penyakit|obat|diet|makanan|stres|haus|camilan|olahraga|resep|otomasi|otomatisasi|nyalakan lampu)\b/.test(n))
+    return say("berpikir", "Maaf, topik itu tidak tersedia. Coba tanya suhu, jam, komponen, atau game.");
+  if (/\b(apa itu|jelaskan|fungsi|cara kerja)\b/.test(n)) {
+    const k = KOMPONEN.find(x => x[0].test(n));
+    if (k) return say("berpikir", k[1]);
+  }
   const direct = exactCommand(n, c => /^TALK:/.test(c.payload));
   if (direct) { runLocal(direct); return; }
   const wanted = detectGame(n);
@@ -2931,6 +2963,8 @@ function quickSend(id) {
 
 /* ---------- PENGIRIMAN ---------- */
 async function sendCommand(cmd) {
+  if (/\b(tampilkan|tunjukkan|terus|laporan)\b/.test(lastSaid) && /^(SUHU|HUMIDITY|CAHAYA|OLED_JAM|SENSOR_ALL|INFO_(TGL|WAKTU)(:.*)?)$/.test(cmd.payload || ""))
+    cmd = { ...cmd, payload: "TAMPIL:" + cmd.payload };
   const mode = state.connection.mode;
 
   if (mode === "wifi") {
