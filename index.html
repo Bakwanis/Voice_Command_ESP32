@@ -2862,6 +2862,41 @@ const KOMPONEN = [
   [/\b(ldr)\b/, "LDR adalah resistor yang nilainya berubah mengikuti cahaya."],
   [/\b(dfplayer)\b/, "DFPlayer adalah modul kecil pemutar suara dari kartu memori."],
 ];
+function jawabHukumUkur(n) {
+  // Rumus dasar listrik dan panduan pengukuran multimeter (khusus rangkaian tegangan rendah).
+  if (/\b(hukum ohm|rumus ohm|ohm law)\b/.test(n))
+    return "Hukum Ohm: V = I × R, I = V ÷ R, dan R = V ÷ I. V adalah volt, I ampere, dan R ohm; contoh 5 V pada 100 ohm menghasilkan arus 0,05 A atau 50 mA.";
+  if (/\b(rumus|hitung|menghitung)\b/.test(n) && /\b(tegangan|volt|voltage)\b/.test(n))
+    return "Rumus tegangan menurut Hukum Ohm adalah V = I × R. Kalikan arus dalam ampere dengan hambatan dalam ohm untuk memperoleh tegangan dalam volt.";
+  if (/\b(rumus|hitung|menghitung)\b/.test(n) && /\b(arus|ampere)\b/.test(n))
+    return "Rumus arus menurut Hukum Ohm adalah I = V ÷ R. Bagi tegangan dalam volt dengan hambatan dalam ohm untuk memperoleh arus dalam ampere.";
+  if (/\b(rumus|hitung|menghitung)\b/.test(n) && /\b(hambatan|resistance|resistansi)\b/.test(n))
+    return "Rumus hambatan menurut Hukum Ohm adalah R = V ÷ I. Bagi tegangan dalam volt dengan arus dalam ampere untuk memperoleh hambatan dalam ohm.";
+  if (/\b(rumus|hitung|menghitung|daya listrik|rumus daya|watt)\b/.test(n) && /\b(daya listrik|daya|watt)\b/.test(n))
+    return "Rumus daya listrik DC yang umum dipakai adalah P = V × I. P adalah daya dalam watt, V tegangan dalam volt, dan I arus dalam ampere. Contoh: 5 V × 0,2 A = 1 W.";
+  if (/\b(ukur|mengukur|pengukuran|cara ukur)\b/.test(n) && /\b(tegangan|volt|voltage)\b/.test(n))
+    return "Ukur tegangan DC rendah pada V⎓: hitam ke COM, merah ke VΩ, lalu tempelkan paralel. Jangan ukur stopkontak atau listrik PLN; minta bantuan teknisi untuk tegangan berbahaya.";
+  if (/\b(ukur|mengukur|pengukuran|cara ukur)\b/.test(n) && /\b(hambatan|resistance|resistansi|ohm|resistor)\b/.test(n))
+    return "Ukur hambatan pada mode Ω: matikan sumber listrik, pastikan kapasitor sudah aman, lalu ukur kedua kaki resistor. Lepaskan satu kaki dari rangkaian bila komponen masih terhubung agar hasil tidak dipengaruhi jalur lain.";
+  if (/\b(ukur|mengukur|pengukuran|cara ukur)\b/.test(n) && /\b(daya|watt)\b/.test(n))
+    return "Daya dihitung dengan P = V × I. Ukur tegangan dan arus sesuai prosedur alat, lalu kalikan; untuk rangkaian DC sederhana, 5 V × 0,2 A = 1 W.";
+  if (/\b(ukur|mengukur|pengukuran|cara ukur)\b/.test(n) && /\b(arus|ampere|amper)\b/.test(n))
+    return "Arus diukur pada mode A⎓ dengan multimeter dipasang seri, bukan paralel. Pindahkan probe merah ke soket arus yang benar dan mulai dari rentang tertinggi; jangan pernah mengukur arus dengan menempelkan meter langsung ke kutub baterai.";
+  if (/\b(rumus|hukum|persamaan)\b/.test(n) && /\b(listrik|elektrik|elektronika)\b/.test(n))
+    return "Rumus yang paling sering dipakai: Hukum Ohm V = I × R, I = V ÷ R, R = V ÷ I; serta daya listrik P = V × I. Satuannya: V (volt), I (ampere), R (ohm), dan P (watt).";
+  if (/\b(apa itu|jelaskan|arti|pengertian)\b/.test(n) && /\b(volt|tegangan|arus listrik|ampere|hambatan|resistance|resistansi|daya listrik)\b/.test(n)) {
+    if (/\b(volt|tegangan)\b/.test(n)) return "Tegangan adalah beda potensial listrik yang mendorong arus mengalir, satuannya volt (V). Tegangan diukur dengan voltmeter atau multimeter secara paralel.";
+    if (/\b(arus listrik|ampere)\b/.test(n)) return "Arus listrik adalah aliran muatan listrik, satuannya ampere (A). Arus diukur dengan amperemeter yang dipasang seri.";
+    if (/\b(hambatan|resistance|resistansi)\b/.test(n)) return "Hambatan adalah perlawanan terhadap aliran arus listrik, satuannya ohm (Ω). Pada kondisi tertentu, nilainya dapat dihitung dengan R = V ÷ I.";
+    return "Daya listrik adalah laju penggunaan atau pemindahan energi listrik, satuannya watt (W). Pada rangkaian DC, daya dapat dihitung dengan P = V × I.";
+  }
+  if (/\b(seri dan paralel|rangkaian seri|rangkaian paralel)\b/.test(n))
+    return "Rangkaian seri memiliki satu jalur arus dan arusnya sama pada tiap komponen. Rangkaian paralel memiliki beberapa cabang dan tegangan pada tiap cabang sama.";
+  if (/\b(konversi|ubah|berapa)\b/.test(n) && /\b(miliampere|ma)\b/.test(n))
+    return "1 ampere = 1.000 milliampere; 1 mA = 0,001 A. Untuk mengubah mA ke A, bagi 1.000; untuk A ke mA, kalikan 1.000.";
+  return "";
+}
+
 const INTERAKSI = [
   [/^((halo|hallo|hai|hei|hi))( (robot|mochi|dong|ya))*$/, "Halo! Aku siap membantu."],
   [/^(selamat pagi)( (robot|mochi|dong|ya))*$/, "Selamat pagi! Semoga harimu lancar."],
@@ -2892,12 +2927,14 @@ function processUtterance(text) {
 
   if (game && tryGame(n)) return;
   lastSaid = n;
-  const kunci = n.match(/\b(halo|hai|selamat (pagi|siang|sore|malam)|apa kabar|terima kasih|suhu|kelembapan|jam|tanggal|timer|stopwatch|alarm|dht ?11|rtc|oled|esp32|resistor|led|breadboard|buzzer|kapasitor|transistor|dioda|ldr|relay|servo|multimeter|animasi|game)\b/);
+  const kunci = n.match(/\b(halo|hai|selamat (pagi|siang|sore|malam)|apa kabar|terima kasih|suhu|kelembapan|jam|tanggal|timer|stopwatch|alarm|dht ?11|rtc|oled|esp32|resistor|led|breadboard|buzzer|kapasitor|transistor|dioda|ldr|relay|servo|multimeter|volt|tegangan|hambatan|resistance|resistansi|ampere|arus|daya|watt|hukum ohm|rumus|animasi|game)\b/);
   if (kunci) setTimeout(() => sendCommand({ label: "Kata kunci", payload: "LABEL:" + kunci[0].replace(/\b\w/g, c => c.toUpperCase()) }), 500);
   const obrolan = INTERAKSI.find(x => x[0].test(n));
   if (obrolan) return say("senang", obrolan[1]);
   if (/\b(sedih|senang sekali|bahagia|marah|kesal|galau|kesepian|sakit|penyakit|obat|diet|makanan|stres|haus|camilan|olahraga|resep|otomasi|otomatisasi|nyalakan lampu)\b/.test(n))
     return say("berpikir", "Maaf, topik itu tidak tersedia. Coba tanya suhu, jam, komponen, atau game.");
+  const jawabanListrik = jawabHukumUkur(n);
+  if (jawabanListrik) return say("berpikir", jawabanListrik);
   if (/\b(apa itu|jelaskan|fungsi|cara kerja)\b/.test(n)) {
     const k = KOMPONEN.find(x => x[0].test(n));
     if (k) return say("berpikir", k[1]);
