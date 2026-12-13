@@ -3457,6 +3457,7 @@ function tryTutor(n,asli){
     tampilTutor("Perkiraan daya tahan",`Kapasitas ${a[0]} mAh dibagi arus ${a[1]} mA sekitar ${(a[0]/a[1]).toFixed(1)} jam. Hasil nyata biasanya lebih singkat, kira-kira 70 sampai 85 persennya, karena rugi regulator.`);return true;}
   const k=KASUS.find(x=>new RegExp(x[0]).test(n));
   if(k){tampilTutor("Analisa: "+k[1],k[2],"berpikir");return true;}
+  if(tryKomponen(n))return true;
   const u=jawabHukumUkur(n);
   if(u){tampilTutor("Penjelasan listrik",u,"berpikir");return true;}
   if(!/\b(apa itu|apakah itu|apa bedanya|perbedaan|bagaimana|gimana|cara (membuat|merakit|pakai|menggunakan)|jelaskan|terangkan|ajari|ajarkan|belajar|materi|tentang|fungsi|kegunaan|cara kerja|bagaimana cara kerja|kenalkan)\b/.test(n))return false;
@@ -3528,6 +3529,239 @@ function obrolanTutor(n){
   else if(/\b(terima kasih|makasih)\b/.test(n)&&tJudul)tampilTutor("Sama-sama","Senang bisa membantu belajar "+tJudul+". Mau lanjut ke materi selanjutnya atau mencoba soal?");
   else return false;
   return true;
+}
+</script>
+<script>
+/* KATEGORI: contoh proyek | cara pasang | tegangan | bahaya | cara cek | pendukung */
+const KAT={
+P:"rangkaian sensor dan catu daya|dipasang sesuai fungsinya, seri atau paralel|ikuti batas tegangan dan daya yang tertulis|jangan melebihi batas daya atau tegangan|cabut daya lalu ukur dengan multimeter|breadboard dan multimeter",
+S:"saklar, penguat, dan pengolah sinyal|cek susunan kaki di datasheet sesuai tipe|sesuai datasheet tiap tipe|kaki terbalik dapat merusak komponen|cek kaki, sambungan, dan tegangan suplai|resistor, breadboard, dan datasheet",
+M:"tombol menu, pemilih mode, dan pendeteksi posisi|satu sisi ke pin digital, sisi lain ke GND, aktifkan INPUT_PULLUP|3,3 volt pada ESP32|jangan menghubungkan VCC langsung ke GND|baca nilai pin di Serial Monitor|kabel jumper",
+A:"robot bergerak, alarm, dan otomatisasi|kendalikan lewat driver atau transistor, bukan langsung dari pin|sesuai label, sering 5 volt atau lebih|arus besar bisa merusak pin; beban kumparan perlu dioda pelindung|uji terpisah dengan sumber sesuai label|driver dan catu daya terpisah dengan GND disatukan",
+N:"stasiun cuaca, robot, dan rumah pintar|VCC ke sumber sesuai modul, GND ke GND, keluaran ke pin data atau analog|cek label modul, umumnya 3,3 sampai 5 volt|keluaran 5 volt harus diturunkan sebelum masuk ESP32|tampilkan pembacaan di Serial Monitor|kabel jumper dan library sensor",
+D:"menampilkan data, animasi, atau suara|sambungkan daya, GND, lalu jalur data sesuai jenis modul|cek label, 3,3 atau 5 volt|jangan membalik VCC dan GND|jalankan contoh program dari library|library yang sesuai",
+K:"pencatatan data, identifikasi, dan kendali jarak jauh|sambungkan daya, GND, lalu jalur UART, SPI, atau I2C|banyak yang 3,3 volt, cek dulu|tegangan berlebih merusak modul|jalankan contoh library dan lihat Serial Monitor|library serta antena bila diperlukan",
+Y:"memberi daya dan menyesuaikan tegangan|perhatikan tulisan masukan, keluaran, plus dan minus|ukur keluaran sebelum menyambung robot|polaritas terbalik atau korsleting bisa menimbulkan panas|ukur dengan multimeter tanpa beban dulu|multimeter",
+B:"semua proyek robot dan IoT|sambungkan USB data ke komputer lalu pilih board dan port di Arduino IDE|lihat batas tegangan tiap papan|jangan beri pin melebihi tegangan logikanya|unggah program Blink|Arduino IDE dan kabel USB data",
+X:"merakit dan memperbaiki rangkaian|pilih jenis yang cocok dengan konektornya|mengikuti rangkaian yang dipakai|sambungan longgar atau bersentuhan bisa menimbulkan gangguan|periksa sambungan dengan mode kontinuitas|komponen yang akan dirakit"};
+/* Nama;kata kunci;fungsi;pasang khusus;bahaya khusus */
+const DATA=`#P
+Resistor;resistor;membatasi arus dan membagi tegangan;tidak punya kutub, pasang seri dengan beban
+Resistor array;resistor array|network resistor;berisi beberapa resistor untuk pull-up atau pull-down
+Potensiometer;potensiometer;mengubah hambatan dengan diputar;kaki tepi ke 3V3 dan GND, kaki tengah ke ADC
+Potensiometer geser;potensiometer geser|slide pot;mengatur nilai dengan digeser
+Trimpot;trimpot|trimmer;mengkalibrasi tegangan atau kepekaan
+Kapasitor keramik;kapasitor keramik;meredam gangguan frekuensi tinggi dekat pin daya IC;pasang di antara VCC dan GND
+Kapasitor elektrolit;kapasitor elektrolit|elco;menstabilkan catu daya;garis pada badan menandai kaki negatif;terbalik atau tegangan berlebih bisa membuatnya meletus
+Kapasitor tantalum;tantalum;menstabilkan tegangan dalam ukuran kecil;;perhatikan kutubnya
+Kapasitor film;mylar|kapasitor film;dipakai pada audio dan pewaktu
+Superkapasitor;superkapasitor;menyimpan cadangan daya sementara
+Induktor;induktor|toroid;menyimpan energi magnetik dan menyaring arus
+Ferrite bead;ferrite;meredam interferensi elektromagnetik
+Sekring;sekring|fuse|ptc;memutus atau membatasi arus berlebih;dipasang seri di jalur positif
+Varistor;varistor|mov;menahan lonjakan tegangan;;rangkaian listrik PLN hanya untuk orang ahli
+#S
+Dioda penyearah;1n4007|dioda penyearah|dioda;mengalirkan arus satu arah;garis menandai katoda
+Dioda sinyal;1n4148|dioda sinyal;switching cepat dan proteksi sinyal
+Dioda Schottky;schottky|1n5819;proteksi dengan tegangan jatuh kecil
+Dioda Zener;zener;membatasi atau memberi acuan tegangan;dipasang terbalik bersama resistor seri
+Dioda TVS;tvs;melindungi port dari lonjakan statis
+Transistor NPN;npn|bc547|2n2222|transistor;menjadi saklar sisi negatif atau penguat;basis diberi resistor 1 kilo ohm
+Transistor PNP;pnp|bc557|2n2907;menjadi saklar sisi positif
+Transistor Darlington;darlington|tip120;mengendalikan beban menengah dengan arus basis kecil
+MOSFET N channel;mosfet|irlz44n|2n7000;saklar beban besar atau PWM;pasang resistor gate ke GND sekitar 10 kilo ohm
+MOSFET P channel;irf9540|mosfet p;saklar jalur positif
+Triac;triac|bt136;mengendalikan beban AC;;bekerja dengan listrik PLN, jangan dicoba pemula
+DIAC;diac|db3;memicu gerbang triac;;rangkaian AC hanya untuk orang ahli
+Regulator tegangan;regulator|7805|ams1117;menurunkan dan menstabilkan tegangan DC
+IC Timer 555;555;membuat pulsa dan pewaktu
+Op Amp;op amp|lm358;memperkuat sinyal kecil
+Komparator;komparator|lm393;membandingkan dua tegangan menjadi keluaran digital
+Shift register 74HC595;595|74hc595;menambah pin keluaran
+Shift register 74HC165;165|74hc165;menambah pin masukan
+Multiplexer;multiplexer|cd4051|4067;memperbanyak jalur pembacaan
+IC gerbang logika;gerbang logika|74hc00|74hc08;memproses logika digital
+ULN2003;uln2003;menggerakkan relay atau motor stepper kecil
+L293D;l293d;mengatur arah dan kecepatan motor DC
+Crystal;crystal|kristal|resonator;memberi acuan detak
+Optocoupler;optocoupler|pc817|4n35;mengisolasi sinyal dua rangkaian
+#P
+LED;led;memancarkan cahaya sebagai indikator;kaki panjang ke resistor lalu pin, kaki pendek ke GND;tanpa resistor LED atau pin bisa rusak
+LED RGB;rgb;menghasilkan campuran warna;tiap warna diberi resistor sendiri
+LED inframerah;led inframerah|ir emitter;mengirim sinyal remote;pakai resistor seri
+Photodioda;photodioda|fotodioda;mendeteksi cahaya dengan cepat
+Phototransistor;phototransistor|fototransistor;mendeteksi dan memperkuat sinyal cahaya
+IR receiver;ir receiver|tsop1838;menerima sinyal remote
+LDR;ldr;berubah hambatan sesuai terang cahaya;rangkai sebagai pembagi tegangan ke ADC
+Seven segment;seven segment|7 segment;menampilkan angka;tiap segmen diberi resistor
+Termistor;termistor|ntc;berubah hambatan sesuai suhu;rangkai sebagai pembagi tegangan
+#M
+Push button;push button|tombol;menyambung arus saat ditekan
+Saklar geser;toggle|slide switch|saklar;memilih mode atau memutus daya
+DIP switch;dip switch;mengatur konfigurasi
+Limit switch;limit switch|microswitch;mendeteksi batas gerak
+Reed switch;reed;aktif saat didekati magnet
+Tilt switch;tilt|kemiringan;mendeteksi kemiringan
+Rotary encoder;encoder;membaca arah dan jumlah putaran
+Joystick;joystick;memberi masukan arah dua sumbu
+Sensor sentuh TTP223;ttp223|sensor sentuh;mendeteksi sentuhan jari
+#A
+Buzzer aktif;buzzer aktif|buzzer;berbunyi saat diberi tegangan
+Buzzer pasif;buzzer pasif;membunyikan nada sesuai frekuensi
+Piezo;piezo;mendeteksi getaran atau menghasilkan bunyi
+Speaker;speaker;mengeluarkan suara;pakai modul penguat
+Motor DC;motor dc|dinamo;berputar terus
+Motor getar;motor getar;menghasilkan getaran
+Solenoid;solenoid;mendorong atau menarik secara lurus
+Relay;relay;saklar yang digerakkan listrik;modul diberi VCC, GND, dan sinyal IN;belajarlah dengan beban tegangan rendah, bukan PLN
+Peltier;peltier;memindahkan panas;;butuh arus besar dan pendingin di sisi panas
+Motor servo;servo|sg90;bergerak ke sudut tertentu;sinyal ke pin PWM, daya dari sumber terpisah
+Motor stepper;stepper;berputar langkah demi langkah
+#N
+DHT11;dht 11|dht11|dht;mengukur suhu dan kelembapan
+DHT22;dht 22|dht22;mengukur suhu dan kelembapan lebih teliti
+BME280;bme280;mengukur suhu, tekanan, dan kelembapan
+BMP280;bmp280;mengukur suhu dan tekanan
+DS18B20;ds18b20;mengukur suhu, tersedia versi probe tahan air;data diberi pull-up 4,7 kilo ohm
+Sensor hujan;hujan|raindrop;mendeteksi air hujan
+Soil moisture;soil|kelembapan tanah;mengukur kelembapan tanah
+Sensor gas MQ;gas|mq 2|mq2|mq135|mq7;mendeteksi gas atau asap;;badannya hangat dan bukan alat keselamatan bersertifikat
+BH1750;bh1750;mengukur cahaya dalam lux lewat I2C
+Sensor warna;sensor warna|tcs3200|tcs34725;mendeteksi warna
+Sensor UV;sensor uv|guva;mengukur sinar ultraviolet
+Ultrasonik HC SR04;ultrasonik|hc sr04|hcsr04|sensor jarak;mengukur jarak dengan gelombang suara;VCC 5V, TRIG ke pin, ECHO lewat pembagi tegangan
+VL53L0X;vl53l0x|lidar|time of flight;mengukur jarak dengan laser
+IR obstacle;obstacle|halangan;mendeteksi halangan dekat
+Line follower;line follower|tcrt5000|sensor garis;mendeteksi garis
+PIR;pir|sensor gerak;mendeteksi gerakan dari panas tubuh
+Radar Doppler;radar|rcwl;mendeteksi gerakan dengan gelombang mikro
+MPU6050;mpu6050|gyroscope|accelerometer|giroskop;membaca percepatan dan rotasi
+Kompas;kompas|magnetometer|hmc5883l;menentukan arah mata angin
+Sensor suara;sensor suara|ky 037|max4466|mikrofon;mendeteksi suara
+Voice recognition;voice recognition;mengenali perintah suara terlatih
+Fingerprint;fingerprint|sidik jari|as608;mencocokkan sidik jari
+MAX30102;max30102|detak jantung|oximeter;membaca detak jantung dan perkiraan oksigen;;bukan alat medis
+Load cell HX711;load cell|hx711|timbangan;mengukur berat
+Flex sensor;flex;mengukur tekukan
+#D
+LCD I2C;lcd;menampilkan teks;VCC, GND, SDA, SCL
+OLED;oled|ssd1306;menampilkan teks dan grafik;VCC, GND, SDA, SCL
+TFT;tft|ili9341|st7735;menampilkan grafik berwarna
+E paper;e paper|e ink;menampilkan gambar hemat daya
+LED matrix;matrix|max7219;menampilkan animasi titik
+NeoPixel;neopixel|ws2812|ws2812b;mengatur warna tiap LED lewat satu pin data
+DFPlayer;dfplayer|mp3;memutar MP3 dari microSD
+#K
+RTC;rtc|ds3231|ds1307|ds1302;menyimpan waktu saat daya utama mati
+MicroSD;micro sd|microsd|sd card;menyimpan data
+RFID;rfid|rc522|pn532|nfc;membaca kartu atau tag
+GPS;gps|neo 6m;memberi lokasi dan waktu
+nRF24L01 dan LoRa;nrf24|nrf24l01|lora|sx1278;berkomunikasi nirkabel antarperangkat
+Bluetooth HC05;hc 05|hc05|hm 10;menambah koneksi Bluetooth
+#Y
+Driver motor;l298n|tb6612|a4988|driver motor;mengendalikan motor
+PCA9685;pca9685|servo driver;mengendalikan 16 servo lewat I2C
+Step down LM2596;lm2596|step down;menurunkan tegangan
+Charger TP4056;tp4056|charger;mengisi satu sel baterai Li-ion
+Level shifter;level shifter;menyesuaikan sinyal 3,3 dan 5 volt
+PCF8574;pcf8574|expander;menambah pin GPIO
+Power supply MB102;mb102;memberi 3,3 dan 5 volt ke breadboard
+Holder baterai;holder|18650|kotak baterai;memegang baterai
+#B
+Arduino Uno;arduino uno|uno;papan belajar 5 volt berbasis ATmega328P
+Arduino Mega;mega 2560|arduino mega;papan dengan 54 pin digital dan 16 analog
+ESP32;esp32|esp 32;mikrokontroler 3,3 volt dengan WiFi dan Bluetooth
+ESP8266;esp8266|nodemcu|wemos;mikrokontroler 3,3 volt dengan WiFi
+Raspberry Pi Pico;pico|rp2040;mikrokontroler dua inti 3,3 volt
+#X
+Kabel jumper male male;male to male|male male|jantan jantan;menyambungkan lubang ke lubang
+Kabel jumper male female;male to female|male female|jantan betina;menyambungkan pin ke lubang
+Kabel jumper female female;female to female|female female|betina betina;menyambungkan pin ke pin
+Jumper U;jumper u;merapikan jalur breadboard
+Capit buaya;buaya|alligator;menjepit sambungan sementara
+Pin header;pin header;menjadi konektor pin pada modul
+Breadboard;breadboard;merakit tanpa solder, tersedia 170, 400, dan 830 titik
+Perfboard;perfboard|protoboard|pcb;tempat menyolder rangkaian permanen
+Terminal blok;terminal blok|screw terminal;menjepit kabel dengan sekrup
+Kabel USB data;kabel usb;mengunggah program dan memberi daya
+Heat shrink;heat shrink|selongsong;mengisolasi sambungan
+Multimeter;multimeter;mengukur tegangan, arus, dan hambatan
+Solder;solder|timah|attractor;menyambung komponen dengan timah;;ujungnya sangat panas`;
+const PART=[];let kk="P",kompAkhir=null;
+DATA.split("\n").forEach(r=>{if(r[0]==="#"){kk=r[1];return;}const f=r.split(";");PART.push({n:f[0],a:f[1].split("|"),f:f[2],p:f[3],w:f[4],k:KAT[kk].split("|")});});
+/* pertanyaan khusus [pola, judul, jawaban] */
+const FAQ=[
+[/resistor.*led|led.*resistor/,"Resistor untuk LED","Untuk satu LED dengan arus sekitar 10 mA:\n1. Sumber 5 volt, LED merah atau kuning: pakai 330 ohm.\n2. Sumber 3,3 volt, LED merah atau kuning: pakai 150 sampai 220 ohm.\n3. Sumber 5 volt, LED biru atau putih: pakai 220 ohm.\n4. Sumber 3,3 volt, LED biru atau putih: coba 47 sampai 100 ohm, cahayanya bisa redup.\nPasang resistor seri dengan LED. Jika ragu, pilih nilai yang lebih besar, misalnya 1 kilo ohm."],
+[/(beda|nilai|macam|ukuran).*resistor|resistor.*(220|330|1k|1 kilo|10k|10 kilo|4 7)/,"Perbedaan nilai resistor","Makin besar ohm, makin kecil arusnya pada tegangan yang sama.\n220 dan 330 ohm umum untuk LED.\n1 kilo ohm sering untuk basis transistor atau LED redup.\n4,7 kilo ohm sering untuk pull-up I2C atau DS18B20.\n10 kilo ohm sering untuk pull-up atau pull-down tombol."],
+[/(install|pasang|tambah).*(board )?esp ?32.*ide|board manager/,"Menambah ESP32 di Arduino IDE","Buka Preferences, tambahkan alamat paket ESP32 resmi dari Espressif pada Additional Boards Manager URLs. Lalu buka Boards Manager, cari esp32, dan klik Install. Setelah itu pilih board dan port."],
+[/arduino ide|aplikasi arduino/,"Arduino IDE","Arduino IDE adalah aplikasi untuk menulis dan mengunggah program. Tombol Verify memeriksa kode, Upload mengirimnya ke papan, Library Manager memasang library, dan Serial Monitor menampilkan pesan dari papan."]];
+/* jenis | cara kerja | kaki | arus | masalah | kesalahan | memilih | perawatan | kode */
+const KAT2={
+P:"komponen pasif|mengatur aliran atau menyimpan energi listrik tanpa menambah daya|umumnya dua kaki atau lebih, cek tanda kutub|harus di bawah batas pada datasheet|periksa nilai, kutub, dan sambungan|memilih nilai asal tanpa dihitung|sesuaikan nilai, batas tegangan, dan daya|simpan kering dan beri label nilai|tidak butuh library",
+S:"komponen semikonduktor|mengatur arus lewat bahan semikonduktor|urutan kaki berbeda tiap tipe, lihat datasheet|jangan melampaui arus maksimum datasheet|periksa arah kaki dan tegangan suplai|menebak urutan kaki|cocokkan tipe, tegangan, dan arus|hindari listrik statis|kode mengikuti pin yang mengendalikannya",
+O:"komponen cahaya|mengubah arus listrik menjadi cahaya|ada anoda positif dan katoda, atau kaki bersama|umumnya 5 sampai 20 mA per segmen atau warna|periksa arah kaki, resistor, dan nomor pin|menyambung tanpa resistor|pilih warna, ukuran, dan jenis anoda atau katoda bersama|jangan menekuk kaki dekat badan|pakai pinMode OUTPUT lalu digitalWrite",
+M:"komponen masukan|mengubah gerakan atau sentuhan menjadi sinyal|pin atau kaki untuk sinyal dan GND, sebagian butuh VCC|sangat kecil pada pin digital|cek pull-up, GND, dan nomor pin|lupa pull-up sehingga pembacaan melayang|sesuaikan bentuk dan jumlah posisi|jauhkan dari debu dan air|baca dengan digitalRead atau analogRead",
+A:"aktuator|mengubah listrik menjadi gerak, bunyi, atau panas|kaki daya dan kadang kaki sinyal, lihat labelnya|bisa jauh lebih besar daripada kemampuan pin|cek catu daya, driver, dan GND bersama|menyambung beban langsung ke pin|cocokkan tegangan, arus, dan tenaganya|jangan biarkan macet atau kepanasan|dikendalikan lewat digitalWrite, PWM, atau library",
+N:"sensor|mengubah keadaan sekitar menjadi sinyal atau data|umumnya VCC, GND, dan data, SDA SCL, atau analog|umumnya kecil, cek datasheet modul|cek kabel, pin, library, dan jeda pembacaan|memberi keluaran 5 volt langsung ke ESP32|lihat jangkauan, ketelitian, dan antarmuka|jaga bagian pengindra tetap bersih|pakai library sensor atau analogRead",
+D:"modul tampilan atau suara|menerima data lalu mengubahnya menjadi gambar, teks, atau suara|daya, GND, dan jalur data sesuai modul|bertambah sesuai jumlah piksel dan kecerahan|cek alamat, pin, library, dan daya|memakai library untuk chip yang berbeda|cocokkan ukuran, chip, dan antarmuka|jangan tekan layar atau membengkokkan modul|pakai library sesuai chipnya",
+K:"modul komunikasi atau penyimpanan|menyimpan atau bertukar data dengan mikrokontroler|daya, GND, serta UART, SPI, atau I2C|bisa naik saat mengirim data|cek daya, jalur data, dan baud atau alamat|menukar TX dan RX atau memakai tegangan salah|cocokkan antarmuka, tegangan, dan jangkauan|lindungi dari air dan listrik statis|pakai library resmi modul",
+Y:"modul daya atau antarmuka|menyesuaikan daya atau sinyal antarbagian rangkaian|masukan, keluaran, plus, minus, atau kanal sinyal|jangan melebihi rating modul|ukur masukan dan keluaran|menyambung robot sebelum keluaran diukur|pilih rating di atas kebutuhan|pastikan ventilasi dan tidak menyentuh logam|sebagian besar tidak butuh kode",
+B:"papan mikrokontroler|menjalankan programmu untuk membaca masukan dan mengatur keluaran|pin digital, analog, daya, dan GND|pin hanya untuk arus kecil|cek kabel data, board, port, dan daya|memberi pin tegangan melebihi batas|pilih sesuai jumlah pin, memori, dan koneksi|simpan di wadah antistatis|diprogram dengan Arduino IDE",
+X:"perlengkapan rakit|membantu menyambung, menguji, atau merapikan rangkaian|tidak semua punya pin, lihat jenis konektornya|ikuti rating kabel atau alatnya|periksa kontak longgar dan kerusakan fisik|memaksa konektor yang tidak cocok|sesuaikan ukuran dan jenis konektor|simpan rapi, kering, dan bersih|tidak memerlukan kode"};
+/* jawaban khusus: kerja, kaki, arus, masalah */
+const KHUSUS={
+"Resistor":{volt:"Resistor tidak punya tegangan kerja tetap, tetapi punya batas tegangan dan daya sesuai datasheet.",kerja:"Bahan di dalamnya menghambat aliran elektron. Sesuai hukum Ohm, arus sama dengan tegangan dibagi hambatan.",kaki:"Dua kaki tanpa kutub, boleh dibalik.",arus:"Daya pada resistor dihitung tegangan dikali arus. Resistor umum berdaya seperempat watt."},
+"LED":{volt:"LED merah atau kuning sekitar 2 volt, biru atau putih sekitar 3 volt. Tetap pakai resistor.",kerja:"Arus yang mengalir searah melalui sambungan semikonduktor membuatnya memancarkan cahaya.",kaki:"Kaki panjang anoda (positif), kaki pendek katoda (negatif).",arus:"Untuk belajar gunakan sekitar 5 sampai 10 mA."},
+"ESP32":{volt:"Logika pin 3,3 volt. Daya papan biasanya dari USB 5 volt.",kaki:"Ada GPIO, ADC, 3V3, GND, dan VIN atau 5V. GPIO34 sampai 39 hanya masukan, dan GPIO6 sampai 11 dipakai flash.",masalah:"Gunakan kabel data, pilih board dan port, lalu tahan BOOT saat muncul Connecting."},
+"DHT11":{volt:"Sekitar 3,3 sampai 5 volt. Dengan ESP32, pakai 3,3 volt.",kerja:"Sensor di dalamnya mengukur suhu dan kelembapan, lalu mengirim data digital lewat satu jalur.",kaki:"VCC, DATA, dan GND. Versi empat kaki punya satu kaki tidak dipakai."},
+"Ultrasonik HC SR04":{volt:"VCC 5 volt. Turunkan sinyal ECHO ke 3,3 volt untuk ESP32.",kerja:"Memancarkan gelombang 40 kHz dan mengukur waktu pantulnya.",kaki:"VCC, TRIG, ECHO, dan GND."},
+"PIR":{kerja:"Mendeteksi perubahan radiasi inframerah saat benda hangat bergerak.",kaki:"VCC, OUT, dan GND. Lihat tulisan pada papan karena urutannya bisa berbeda."},
+"Motor servo":{volt:"SG90 umumnya 5 volt dari sumber yang cukup kuat.",kerja:"Lebar pulsa PWM menentukan sudut, dan sensor di dalamnya menjaga posisi.",kaki:"Pada SG90 umumnya cokelat GND, merah positif, dan jingga sinyal."},
+"Relay":{kerja:"Kumparan menjadi magnet dan menarik kontak saklar.",kaki:"Modul punya VCC, GND, IN, serta COM, NO, dan NC."},
+"Breadboard":{kerja:"Penjepit logam di bawah lubang menyambungkan lima lubang sebaris.",kaki:"Jalur daya ada di tepi, dan celah tengah memisahkan dua sisi."}};
+const TANYA=[
+[/bisa (di)?tanya|daftar pertanyaan/,"daftar"],[/kesalahan|sering salah/,"salah"],[/cara kerja|bekerja/,"kerja"],[/tidak|gagal|masalah|kenapa|mati/,"masalah"],
+[/library|kode\w*|program\w*/,"kode"],[/bahaya\w*|aman|konslet|korsleting/,"bahaya"],[/\b(cek|mengecek|tes|uji|menguji)\b|periksa|rusak/,"cek"],
+[/kaki\w*|pin\w*/,"kaki"],[/pasang\w*|masang\w*|sambung\w*|nyambung\w*|rangkai\w*/,"pasang"],[/tegangan\w*|volt\w*/,"volt"],[/arus\w*|daya\w*/,"arus"],
+[/butuh\w*|tambahan|pendukung/,"butuh"],[/pilih\w*|milih\w*|beli|cocok/,"pilih"],[/rawat|perawatan|simpan|nyimpan/,"rawat"],
+[/contoh|proyek|dipakai|biasa/,"contoh"],[/fungsi\w*|guna\w*/,"fungsi"],[/apa itu|pengertian|arti|jelaskan|apa sih/,"arti"]];
+const PINDAH={"LED":"O","LED RGB":"O","LED inframerah":"O","Seven segment":"O","Photodioda":"N","Phototransistor":"N","IR receiver":"N","LDR":"N","Termistor":"N"};
+PART.forEach(c=>{const k=PINDAH[c.n];if(k){c.k=KAT[k==="O"?"S":k].split("|");c.g=k;}else c.g=Object.keys(KAT).find(x=>KAT[x]===c.k.join("|"));});
+function tryKomponen(n){
+  if(/\b(sekarang|saat ini|nyalakan|matikan|putar|main)\b/.test(n))return false;
+  const t=TANYA.find(x=>x[0].test(n)), lengkap=/\b(lengkap|rinci)\b/.test(n), beda=/\b(beda\w*|perbedaan)\b/.test(n);
+  if(!t&&!lengkap&&!beda&&!/\b(apa|bagaimana|gimana|berapa)\b/.test(n))return false;
+  const q=FAQ.find(x=>x[0].test(n));
+  if(q){tampilTutor(q[1],q[2]);return true;}
+  const found=PART.map(c=>({c,len:Math.max(0,...c.a.filter(a=>new RegExp("\\b("+a+")(nya)?\\b").test(n)).map(a=>a.length),...(n.includes(c.n.toLowerCase().replace(/[^a-z0-9]+/g," "))?[100+c.n.length]:[]))})).filter(x=>x.len).sort((a,b)=>b.len-a.len).map(x=>x.c);
+  if(beda&&found.length>1){const[x,y]=found;tampilTutor(x.n+" dan "+y.n,x.n+" berfungsi "+x.f+".\n"+y.n+" berfungsi "+y.f+".");return true;}
+  const c=found[0]||(/\w{3,}nya\b|\b(itu|tersebut)$/.test(n)&&!/\bhanya\b/.test(n)?kompAkhir:null);
+  if(!c)return false;
+  kompAkhir=c;tJudul=c.n;
+  const[contoh,pasang,volt,awas,cek,butuh]=c.k;
+  const[jenis,kerja,kaki,arus,masalah,salah,pilih,rawat,kode]=KAT2[c.g].split("|");
+  const m=MATERI.find(x=>new RegExp("\\b("+x[0]+")(nya)?\\b").test(n));tKode=m&&m[3]||"";
+  const s=KHUSUS[c.n]||{};
+  const J={
+    arti:`${c.n} adalah ${jenis} yang berfungsi ${c.f}.`,
+    fungsi:`Fungsi ${c.n} adalah ${c.f}.`,
+    contoh:`Contoh pemakaiannya: ${contoh}.`,
+    kerja:s.kerja||`Secara umum, ${kerja}.`,
+    kaki:s.kaki||`Kaki atau pin: ${c.p||kaki}.`,
+    pasang:`Cara pasang: ${c.p||pasang}. Lakukan saat daya mati.`,
+    volt:s.volt||`Tegangan: ${volt}.`,
+    arus:s.arus||`Soal arus: ${arus}.`,
+    bahaya:`Perhatikan: ${c.w||awas}.`,
+    cek:`Cara memeriksa: ${cek}.`,
+    masalah:s.masalah||`Kalau bermasalah, ${masalah}.`,
+    kode:tKode?"Katakan contoh kode untuk menampilkan programnya.":`Untuk program: ${kode}.`,
+    butuh:`Yang biasanya dibutuhkan: ${butuh}.`,
+    salah:`Kesalahan yang sering terjadi: ${salah}.`,
+    pilih:`Saat memilih: ${pilih}.`,
+    rawat:`Perawatan: ${rawat}.`,
+    daftar:`Kamu bisa bertanya tentang ${c.n}: apa itu, fungsinya, contoh pemakaian, cara kerja, kaki, cara pasang, tegangan, arus, bahaya, cara cek, masalah, kode, kebutuhan tambahan, kesalahan pemula, cara memilih, perawatan, dan perbedaannya dengan komponen lain.`};
+  const isi=lengkap?[J.arti,J.kerja,J.kaki,J.pasang,J.volt,J.bahaya,J.cek].join("\n"):J[t?t[1]:"arti"];
+  tampilTutor(c.n,isi);return true;
 }
 </script>
 </body>
