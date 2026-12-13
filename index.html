@@ -514,6 +514,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
           <span>🎧 Yang terdengar</span>
         </div>
         <div id="liveText" class="live-text placeholder">Menunggu suara…</div>
+        <div style="display:flex;gap:8px;margin-top:10px"><input id="askText" type="text" placeholder="Ketik pertanyaan…" aria-label="Ketik pertanyaan" style="flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid #8886;background:var(--surface-2);color:inherit" onkeydown="if(event.key==='Enter')tanyaKetik()"><button type="button" class="chip" onclick="tanyaKetik()">Tanya</button></div>
       </div>
 
       <div class="card" id="tutor">
@@ -4134,6 +4135,289 @@ PEMULA.push(
 [/(kenapa|mengapa).*(kabel).*(pendek|panjang).*(sebaiknya|lebih baik)|kabel (terlalu )?panjang.*(masalah|gangguan)/,"Panjang kabel dan gangguan","Kabel yang panjang bertindak seperti antena yang menangkap gangguan, dan hambatannya juga lebih besar, sehingga sinyal bisa terbaca salah dan tegangan turun. Pakai kabel sependek yang masih nyaman. Untuk kabel daya motor, pakai kabel yang lebih tebal agar tidak panas. Untuk sinyal cepat seperti I2C dan SPI, usahakan kabel tidak lebih dari beberapa puluh sentimeter."]
 );
 
+</script>
+<script>
+/* ===== MOCHI PINTAR: mesin jawab yang diperiksa paling dulu =====
+   Baris: nama ~ pola ~ fungsi ~ bahan ~ harga eceran ~ cara kerja ~ risiko salah pasang ~ cara cek */
+const MP=`
+Resistor~resistor|resistor tetap~membatasi arus dan membagi tegangan~lapisan karbon atau film logam (atau lilitan kawat) pada batang keramik, dengan tutup dan kaki logam serta cat pelindung~Rp50–500 per biji~bahan resistifnya menghambat aliran elektron; V = I × R~tidak punya kutub; bila dayanya terlampaui, resistor panas dan bisa gosong~lepas satu kaki lalu ukur dengan multimeter mode ohm
+LED~led~mengubah listrik menjadi cahaya~chip semikonduktor (misalnya GaAsP, AlInGaP, atau InGaN) dalam kubah epoksi dengan dua kaki logam~Rp200–1.000 per biji~arus searah membuat elektron bertemu lubang dan melepas cahaya~terbalik tidak menyala; tegangan balik di atas sekitar 5 V atau arus berlebih bisa merusaknya~mode dioda multimeter, probe merah ke anoda
+Kapasitor~kapasitor|elco~menyimpan muatan sementara dan meredam naik turun tegangan~dua konduktor yang dipisahkan isolator: keramik, film plastik, atau aluminium dengan elektrolit~Rp100–3.000~mengisi muatan saat tegangan naik dan melepasnya saat turun~elco yang terbalik atau melebihi tegangan bisa menggembung atau meletus~kosongkan muatan dulu, lalu ukur dengan kapasitansi meter
+Dioda~dioda|diode|1n4007|1n4148~mengalirkan arus satu arah~silikon sambungan P-N dalam badan plastik atau kaca~Rp100–1.000~arus lewat dari anoda ke katoda, tertahan ke arah sebaliknya~terbalik membuat rangkaian tidak bekerja atau, sebagai pelindung, membuat korsleting~mode dioda: terbaca hanya pada satu arah
+Transistor~transistor|bc547|2n2222~menjadi saklar atau penguat~silikon berlapis NPN atau PNP dalam badan plastik atau logam~Rp300–2.000~arus kecil di basis mengendalikan arus kolektor-emitor~tanpa resistor basis, pin dan transistor bisa rusak~mode dioda antara basis dan dua kaki lain
+Potensiometer~potensiometer|potensio|trimpot~resistor yang nilainya bisa diputar~jalur karbon atau keramik-logam, penyapu logam, dan poros~Rp2.000–8.000~posisi penyapu mengubah pembagian hambatan~salah kaki bisa membuat sumber terhubung singkat saat diputar ke ujung~ukur ohm kaki tengah sambil diputar
+LDR~ldr|sensor cahaya~mengukur terang gelap~lapisan kadmium sulfida (CdS) di atas keramik~Rp1.000–5.000~hambatan turun saat cahaya terang~tanpa pembagi tegangan, pin ADC tidak membaca dengan benar~ukur ohm sambil ditutup dan disinari
+Termistor~termistor|thermistor|ntc~mengukur suhu~keramik semikonduktor dari oksida logam~Rp1.000–5.000~hambatan NTC turun saat suhu naik~perlu pembagi tegangan agar bisa dibaca~ukur ohm sambil dihangatkan dengan jari
+Relay~relay~saklar beban yang dikendalikan sinyal kecil~kumparan tembaga, inti besi, kontak logam, dan casing plastik~Rp5.000–20.000 per modul~kumparan menjadi magnet lalu menarik kontak~kumparan yang langsung ke pin bisa merusak mikrokontroler; pakai modul atau transistor dan dioda~dengarkan bunyi klik dan cek kontak dengan mode kontinuitas
+Buzzer~buzzer~menghasilkan bunyi~elemen piezo atau kumparan dengan membran, dalam casing plastik~Rp2.000–8.000~membran bergetar oleh sinyal listrik~buzzer aktif yang terbalik tidak berbunyi dan bisa rusak~buzzer aktif diberi tegangan sesuai labelnya
+Tombol~tombol|push ?button~menyambung rangkaian saat ditekan~casing plastik, kontak logam, dan pegas~Rp300–2.000~tekanan mempertemukan kontak logam~tanpa pull-up atau pull-down, bacaan pin acak~mode kontinuitas saat ditekan
+Breadboard~breadboard~merakit rangkaian tanpa solder~plastik ABS berisi jepitan logam~Rp8.000–25.000~lubang satu baris tersambung oleh jepitan di dalamnya~dua kaki di baris yang sama akan terhubung singkat~uji kontinuitas antar lubang
+Kabel jumper~kabel jumper|jumper~menyambung komponen~tembaga atau paduan berlapis isolasi PVC~Rp5.000–15.000 per ikat~menghantarkan arus antar titik~salah sambung VCC ke GND menyebabkan korsleting~mode kontinuitas
+ESP32~esp ?32~mikrokontroler dengan WiFi dan Bluetooth~chip silikon di atas papan PCB (fiberglass berlapis tembaga)~Rp45.000–90.000~menjalankan program untuk membaca masukan dan mengatur keluaran~pin hanya aman 3,3 V; tegangan 5 V atau korsleting bisa merusaknya~unggah program Blink
+Arduino Uno~arduino( uno)?~papan mikrokontroler untuk belajar~PCB fiberglass, tembaga, chip ATmega328P, dan konektor~Rp60.000–150.000 untuk versi kompatibel, resmi lebih mahal~menjalankan program berulang di loop~korsleting atau arus pin berlebih merusak chip~unggah program Blink
+Sensor DHT11~dht ?11|sensor suhu~mengukur suhu dan kelembapan~termistor, elemen penyerap kelembapan, chip kecil, dan casing plastik~Rp10.000–20.000~chip mengirim hasil ukur sebagai data digital~VCC dan GND terbalik bisa merusaknya~baca lewat program contoh
+Sensor ultrasonik HC-SR04~ultrasonik|hc ?sr ?04|sensor jarak~mengukur jarak~dua transduser piezo di atas PCB~Rp10.000–20.000~menghitung waktu pantulan bunyi~ECHO 5 V ke ESP32 tanpa pembagi tegangan berisiko merusak pin~program contoh, bandingkan dengan penggaris
+Sensor PIR~pir|sensor gerak~mendeteksi gerakan tubuh~elemen piroelektrik, lensa Fresnel plastik, dan PCB~Rp10.000–20.000~merasakan perubahan inframerah~daya terbalik bisa merusaknya~amati pin OUT saat tangan digerakkan
+Motor servo~servo|sg ?90~bergerak ke sudut tertentu~motor DC, roda gigi, potensiometer, dan rangkaian kendali~Rp15.000–30.000 untuk SG90~lebar pulsa menentukan sudut~mengambil daya dari pin mikrokontroler bisa membuatnya restart atau rusak~program sweep
+Motor DC~motor dc|dinamo~mengubah listrik menjadi putaran~kumparan tembaga, magnet, poros baja, sikat, dan casing logam~Rp5.000–25.000~gaya magnet memutar kumparan~disambung langsung ke pin, arusnya bisa merusak mikrokontroler; pakai driver~beri tegangan sesuai label
+Driver motor L298N~l298n|driver motor~mengendalikan arah dan kecepatan motor~chip L298, pendingin aluminium, dan PCB~Rp15.000–35.000~jembatan H membalik arah arus~daya terbalik bisa merusak chip~uji dengan satu motor
+Layar OLED~oled~menampilkan teks dan gambar~kaca berlapis senyawa organik pemancar cahaya dan chip SSD1306~Rp30.000–60.000~tiap piksel menyala sendiri~VCC dan GND terbalik bisa merusaknya~jalankan I2C scanner
+LCD 16x2~lcd~menampilkan huruf dan angka~kristal cair di antara kaca, lampu latar, dan PCB~Rp20.000–45.000~kristal cair mengatur cahaya yang lewat~daya terbalik bisa merusaknya~program contoh dan atur kontras`.trim().split("\n").map(r=>{const[n,p,f,b,h,k,x,c]=r.split("~");return{n,re:new RegExp("\\b(?:"+p+")(?:nya)?\\b"),f,b,h,k,x,c};});
+/* komponen tambahan: nama~pola~fungsi~bahan~harga satuan~cara kerja~risiko~cara cek */
+MP.push(...`
+LED RGB~led rgb|rgb~menghasilkan warna campuran~tiga chip LED dalam kubah epoksi~Rp1.000–3.000~terang tiap warna diatur PWM~tanpa resistor tiap warna bisa rusak~uji tiap warna
+NeoPixel WS2812~neopixel|ws2812|led strip~lampu warna yang diatur per titik~chip LED dan pengendali di atas PCB fleksibel~Rp2.000–5.000 per LED~data diteruskan berantai~daya terbalik merusak LED~program contoh NeoPixel
+Dioda Zener~dioda zener|zener~membatasi tegangan~silikon P-N dalam badan kaca atau plastik~Rp200–1.000~menghantar balik pada tegangan tertentu~tanpa resistor seri bisa terbakar~ukur tegangan dengan resistor seri
+MOSFET~mosfet|irlz44n|2n7000~saklar beban besar~silikon dengan gerbang berisolasi~Rp2.000–15.000~tegangan gate mengatur arus drain-source~gate mengambang bisa menyala sendiri~mode dioda dan uji saklar
+IC~ic|sirkuit terpadu~menjalankan fungsi elektronik dalam satu chip~silikon dalam kemasan plastik~Rp2.000–20.000~banyak transistor bekerja bersama~terbalik bisa panas dan rusak~bandingkan dengan datasheet
+Sensor DHT22~dht ?22|am2302~mengukur suhu dan kelembapan lebih teliti dari DHT11~elemen kapasitif, termistor, chip, dan casing plastik~Rp25.000–50.000~mengirim data digital satu kabel~daya terbalik bisa merusak~program contoh
+DS18B20~ds ?18b20~mengukur suhu~chip silikon, pada versi tahan air diberi selongsong baja~Rp10.000–25.000~data digital satu kabel~tanpa resistor pull-up 4,7 k pembacaan gagal~program contoh
+BME280~bme ?280|bmp ?280~mengukur tekanan, suhu, dan (pada BME) kelembapan~chip sensor MEMS di atas PCB~Rp20.000–60.000~membaca perubahan pada elemen sensor~tegangan salah bisa merusak~I2C scanner
+MPU6050~mpu ?6050|giroskop|gyro|akselerometer~mengukur gerak dan kemiringan~chip MEMS silikon di atas PCB~Rp15.000–30.000~struktur mikro bergeser saat bergerak~benturan keras atau daya terbalik merusak~I2C scanner
+Sensor gas MQ~mq ?[0-9]*|sensor gas|sensor asap~mendeteksi gas~elemen timah oksida (SnO2) dengan pemanas dan kasa logam~Rp10.000–30.000~hambatan berubah saat terkena gas~bukan alat keselamatan bersertifikat; daya kurang membuat bacaan salah~amati AO setelah pemanasan
+Sensor kelembapan tanah~soil|sensor tanah|kelembapan tanah~mengukur basah keringnya tanah~PCB berlapis tembaga~Rp5.000–25.000~kadar air mengubah hambatan atau kapasitansi~tipe dua jarum mudah berkarat~bandingkan tanah kering dan basah
+Sensor hujan~sensor hujan~mendeteksi air hujan~PCB berjalur logam dan modul komparator~Rp5.000–15.000~air mengubah hambatan jalur~jalur mudah berkarat~teteskan air
+Water level sensor~water level|sensor air~mengukur ketinggian air~PCB berjalur tembaga berlapis~Rp3.000–10.000~makin terendam, hambatan makin kecil~elektronik bagian atas tidak boleh terendam~celupkan bertahap
+Sensor api~flame|sensor api~mendeteksi nyala api~fotodioda inframerah di atas PCB~Rp5.000–15.000~menangkap inframerah api~bukan alarm kebakaran bersertifikat~uji dari jarak aman
+Sensor sentuh TTP223~ttp223|sensor sentuh~tombol sentuh~chip TTP223 dan bidang tembaga~Rp2.000–6.000~merasakan perubahan kapasitansi~daya terbalik merusak~sentuh dan baca pin
+Sensor suara~sensor suara|mikrofon|ky ?03[78]~mendeteksi bunyi~mikrofon elektret, komparator, dan PCB~Rp5.000–15.000~getaran suara menjadi tegangan~sensitivitas salah atur~tepuk tangan dan baca pin
+IR receiver~ir receiver|vs1838|remote ir~menerima sinyal remote~fotodioda dan chip dalam epoksi gelap~Rp2.000–8.000~menyaring kedipan sekitar 38 kHz~urutan kaki salah bisa merusak~baca kode remote
+RFID RC522~rfid|rc522~membaca kartu atau tag~PCB, chip MFRC522, dan antena jalur tembaga~Rp15.000–35.000~medan radio 13,56 MHz memberi daya tag~5 V bisa merusaknya, pakai 3,3 V~baca UID kartu
+Joystick~joystick~kendali dua sumbu~dua potensiometer, tombol, plastik, dan PCB~Rp8.000–20.000~tuas memutar potensiometer~salah kaki membuat bacaan kacau~baca nilai analog
+Rotary encoder~encoder~membaca putaran~kontak logam dan poros dalam casing~Rp5.000–15.000~dua pulsa bergeser menunjukkan arah~tanpa debounce hitungan meloncat~pantau pulsa
+Seven segment~seven segment|7 segment|tm1637~menampilkan angka~LED berbentuk segmen dalam resin~Rp2.000–20.000~segmen tertentu dinyalakan~tanpa resistor atau driver segmen bisa rusak~uji tiap segmen
+Motor stepper~stepper|28byj~berputar bertahap dengan posisi teratur~kumparan tembaga, magnet, gear, dan casing logam~Rp15.000–30.000 dengan driver~kumparan diaktifkan bergiliran~langsung ke pin bisa merusak; pakai driver~program contoh
+RTC~rtc|ds ?3231|ds ?1302~menyimpan waktu saat daya mati~chip jam, kristal, baterai kancing, dan PCB~Rp8.000–35.000~kristal menghitung detik~baterai salah tipe berisiko~atur jam lalu matikan daya
+DFPlayer Mini~dfplayer|modul mp3~memutar MP3~chip audio di atas PCB~Rp15.000–35.000~membaca file microSD~daya kurang menimbulkan bunyi gangguan~putar satu lagu
+Modul microSD~micro ?sd|sd card~menyimpan data~PCB, soket logam, dan regulator~Rp5.000–15.000~bertukar data lewat SPI~tegangan salah merusak kartu~tulis baca file
+GPS NEO-6M~gps~menentukan posisi~chip penerima, antena keramik, dan PCB~Rp60.000–120.000~menghitung sinyal satelit~di dalam ruangan sulit mengunci~baca data serial di luar ruangan
+Load cell HX711~load cell|hx711|timbangan~mengukur berat~batang aluminium dengan strain gauge dan modul penguat~Rp25.000–60.000~lengkungan mengubah hambatan~beban berlebih membengkokkan permanen~uji dengan beban diketahui
+Baterai~baterai|18650~menyimpan energi listrik~elektroda dan elektrolit dalam casing logam (Li-ion memakai senyawa litium)~Rp5.000–60.000~reaksi kimia menghasilkan arus~korsleting bisa menyebabkan panas dan kebakaran~ukur tegangan
+Charger TP4056~tp ?4056|charger~mengisi satu sel Li-ion~chip TP4056 di atas PCB~Rp3.000–10.000~mengatur arus dan tegangan pengisian~kutub baterai terbalik merusak modul~amati lampu indikator
+Step down LM2596~lm2596|step ?down~menurunkan tegangan~chip regulator, induktor, kapasitor, dan PCB~Rp8.000–20.000~saklar cepat dan induktor menurunkan tegangan~masukan terbalik merusak~atur keluaran dengan multimeter
+Multimeter~multimeter|avometer~mengukur tegangan, arus, dan hambatan~casing plastik, layar, rangkaian, dan probe logam~Rp35.000–150.000 untuk kelas pemula~mengubah besaran listrik menjadi angka~mode arus yang dipasang paralel bisa merusak~uji kontinuitas probe
+`.trim().split("\n").map(r=>{const[n,p,f,b,h,k,x,c]=r.split("~");return{n,re:new RegExp("\\b(?:"+p+")(?:nya)?\\b"),f,b,h,k,x,c};}));
+/* nama~isi paket yang biasa dijual~polaritas */
+const MPX={};
+`Resistor~10 pcs sekitar Rp1.000–3.000; 100 pcs sekitar Rp5.000–12.000~Tidak punya polaritas, boleh dipasang bolak-balik.
+LED~10 pcs sekitar Rp2.000–6.000~Punya polaritas: kaki panjang anoda (+), kaki pendek katoda (−).
+Kapasitor~10 pcs sekitar Rp2.000–10.000~Elco punya polaritas (garis menandai kaki −); keramik dan film tidak.
+Dioda~10 pcs sekitar Rp2.000–5.000~Punya polaritas: garis menandai katoda.
+Transistor~10 pcs sekitar Rp3.000–10.000~Kakinya basis, kolektor, emitor dan tidak boleh tertukar.
+Potensiometer~5 pcs sekitar Rp10.000–30.000~Tidak berkutub, tetapi kaki tengah harus jadi keluaran.
+LDR~10 pcs sekitar Rp5.000–15.000~Tidak punya polaritas.
+Termistor~10 pcs sekitar Rp5.000–20.000~Tidak punya polaritas.
+Tombol~10 pcs sekitar Rp2.000–8.000~Tidak berkutub, tetapi perhatikan pasangan kaki yang tersambung.
+Dioda Zener~10 pcs sekitar Rp2.000–6.000~Punya polaritas; biasanya sengaja dipasang terbalik (katoda ke +).
+Relay~1 modul; tersedia 1, 2, 4, atau 8 kanal~Kumparan modul punya VCC dan GND yang tidak boleh terbalik; kontak saklarnya tidak berkutub.
+Buzzer~5 pcs sekitar Rp8.000–20.000~Buzzer aktif punya polaritas (+ dan −).
+Kabel jumper~1 ikat berisi 20 atau 40 kabel~Tidak punya polaritas.`.split("\n").forEach(r=>{const[n,p,o]=r.split("~");MPX[n]={p,o};});
+const TANPA_KUTUB=/^(Breadboard|Kabel jumper|Multimeter)$/;
+/* kasus "bagaimana jika" */
+const MPK=[
+["LED",/tanpa.*(resistor|hambatan)|langsung/,"LED yang dipasang tanpa resistor akan dialiri arus berlebih, karena tidak ada yang membatasinya. LED menjadi sangat terang sebentar, panas, lalu rusak atau umurnya pendek. Pin mikrokontroler atau sumber daya juga bisa rusak. Solusinya pasang resistor seri, misalnya 220 sampai 330 ohm untuk sumber 5 V. Sebagian modul LED sudah berisi resistor."],
+["Motor DC",/tanpa driver|langsung.*(pin|esp|arduino)/,"Motor yang disambung langsung ke pin menarik arus terlalu besar, sehingga pin atau papan bisa rusak. Pakai driver motor dan sumber daya terpisah dengan GND disatukan."],
+["Relay",/tanpa (transistor|dioda|driver)/,"Kumparan relay tanpa transistor membebani pin, dan tanpa dioda menimbulkan lonjakan tegangan yang bisa merusak rangkaian. Modul relay umumnya sudah berisi pengaman ini."],
+["Transistor",/tanpa (resistor|hambatan)/,"Tanpa resistor basis, arus basis terlalu besar sehingga transistor atau pin bisa rusak. Pakai sekitar 1 kilo ohm."],
+["Tombol",/tanpa (resistor|hambatan|pull)/,"Tanpa pull-up atau pull-down, pin mengambang dan bacaannya acak. Di Arduino atau ESP32 bisa memakai INPUT_PULLUP."]];
+/* komponen lain: nama di PART~harga~bahan (fungsi, risiko, dan cara cek diambil dari data PART) */
+`Superkapasitor~Rp5.000–30.000~elektroda karbon aktif dan elektrolit
+Induktor~Rp500–5.000~lilitan kawat tembaga, sering dengan inti ferit
+Ferrite bead~Rp200–2.000~keramik ferit
+Sekring~Rp500–3.000~kawat lebur dalam tabung kaca atau keramik
+Varistor~Rp500–3.000~keramik seng oksida
+Triac~Rp2.000–10.000~silikon berlapis dalam kemasan plastik dan logam
+DIAC~Rp500–2.000~silikon berlapis
+Regulator tegangan~Rp1.500–8.000~chip silikon dalam kemasan plastik dan logam
+Op Amp~Rp2.000–10.000~chip silikon dalam kemasan plastik
+Komparator~Rp2.000–8.000~chip silikon dalam kemasan plastik
+Shift register 74HC595~Rp2.000–6.000~chip silikon CMOS
+Shift register 74HC165~Rp3.000–8.000~chip silikon CMOS
+Multiplexer~Rp4.000–20.000~chip silikon, sering di atas PCB
+ULN2003~Rp3.000–12.000~chip silikon berisi transistor
+L293D~Rp8.000–20.000~chip silikon dalam kemasan plastik
+Crystal~Rp1.000–5.000~kristal kuarsa dalam casing logam
+Optocoupler~Rp1.000–5.000~LED dan fototransistor dalam epoksi
+Photodioda~Rp1.000–6.000~silikon sambungan P-N
+Phototransistor~Rp1.000–5.000~silikon dalam epoksi
+Saklar geser~Rp500–3.000~kontak logam dan plastik
+DIP switch~Rp2.000–8.000~kontak logam dan plastik
+Limit switch~Rp2.000–10.000~plastik, pegas, dan kontak logam
+Reed switch~Rp2.000–8.000~bilah logam dalam tabung kaca
+Tilt switch~Rp1.000–5.000~kontak logam dan bola kecil
+Piezo~Rp1.000–5.000~keramik piezoelektrik di atas pelat logam
+Speaker~Rp5.000–30.000~magnet, kumparan tembaga, dan membran
+Motor getar~Rp3.000–12.000~motor kecil dengan beban eksentrik
+Solenoid~Rp20.000–60.000~kumparan tembaga dan inti besi
+Peltier~Rp20.000–50.000~semikonduktor bismut telurida dan keramik
+BH1750~Rp12.000–30.000~chip sensor silikon di atas PCB
+Sensor warna~Rp25.000–60.000~fotodioda, filter warna, dan PCB
+Sensor UV~Rp15.000–80.000~fotodioda UV di atas PCB
+VL53L0X~Rp25.000–60.000~pemancar laser inframerah, detektor, dan PCB
+IR obstacle~Rp5.000–12.000~LED inframerah, fotodioda, komparator, dan PCB
+Line follower~Rp5.000–40.000~pasangan LED inframerah dan sensor di PCB
+Radar Doppler~Rp8.000–25.000~antena jalur tembaga dan chip di PCB
+Kompas~Rp20.000–50.000~chip magnetometer di atas PCB
+Voice recognition~Rp150.000–400.000~mikrofon, chip pengolah, dan PCB
+Fingerprint~Rp120.000–300.000~sensor optik atau kapasitif, chip, dan casing
+MAX30102~Rp20.000–45.000~LED merah dan inframerah, fotodetektor, dan PCB
+Flex sensor~Rp60.000–150.000~lapisan konduktif pada film lentur
+TFT~Rp45.000–150.000~panel kristal cair bertransistor film tipis
+E paper~Rp90.000–300.000~mikrokapsul tinta elektronik
+nRF24L01 dan LoRa~Rp12.000–30.000 (nRF24L01), Rp50.000–150.000 (LoRa)~chip radio, kristal, antena, dan PCB
+Bluetooth HC05~Rp35.000–75.000~chip Bluetooth, antena jalur tembaga, dan PCB
+PCA9685~Rp25.000–50.000~chip pengendali PWM di atas PCB
+Level shifter~Rp3.000–10.000~MOSFET atau chip penggeser level di PCB
+PCF8574~Rp10.000–25.000~chip ekspander I/O di atas PCB
+Power supply MB102~Rp8.000–18.000~regulator, soket, dan PCB
+ESP8266~Rp25.000–50.000~chip WiFi, antena, dan PCB
+Raspberry Pi Pico~Rp60.000–110.000~chip RP2040 di atas PCB
+Capit buaya~Rp5.000–20.000 per set~penjepit logam berselubung plastik
+Pin header~Rp1.000–5.000 per baris~pin tembaga berlapis dan plastik
+Perfboard~Rp3.000–20.000~fiberglass atau fenolik berbantalan tembaga
+Terminal blok~Rp1.000–8.000~plastik dan penjepit logam bersekrup
+Kabel USB data~Rp10.000–30.000~kawat tembaga berisolasi
+Heat shrink~Rp1.000–5.000 per meter~plastik poliolefin
+Solder~Rp25.000–150.000~pemanas, ujung logam, dan gagang tahan panas`.split("\n").forEach(r=>{
+  const[n,h,b]=r.split("~"),c=PART.find(x=>x.n===n);if(!c)return;
+  const tambah=n==="Bluetooth HC05"?["hc ?0?[56]","modul bluetooth"]:[];
+  MP.push({n,re:new RegExp("\\b(?:"+[...c.a,...tambah,normalize(n)].join("|")+")(?:nya)?\\b"),f:c.f,b,h,k:"tugasnya "+c.f,x:c.w||c.k[3],c:c.k[4]});});
+MP.forEach(e=>{if(e.n==="LDR")e.re=/\b(?:ldr|sensor cahaya|photo ?resist(?:or|ance)|foto ?resistor)(?:nya)?\b/;});
+MPX["Bluetooth HC05"]={p:"dijual per 1 modul",o:"VCC dan GND tidak boleh terbalik. TXD dan RXD disilang dengan pin mikrokontroler, dan RXD modul perlu tegangan sekitar 3,3 V."};
+/* kisaran harga per kelompok katalog, urut sesuai kemunculan di KATALOG */
+const MPG="45.000–700.000|200.000–2.500.000|10.000–80.000|100–15.000|200–20.000|500–30.000|500–25.000|100–5.000|300–15.000|500–15.000|200–10.000|2.000–30.000|2.000–20.000|2.000–60.000|3.000–60.000|3.000–50.000|3.000–80.000|10.000–150.000|2.000–200.000|5.000–350.000|10.000–500.000|10.000–600.000|5.000–500.000|10.000–400.000|1.000–300.000|500–60.000|5.000–400.000|5.000–150.000|10.000–200.000|1.000–100.000|15.000–300.000|20.000–600.000|50.000–800.000|20.000–400.000|3.000–100.000|2.000–150.000|3.000–100.000|5.000–200.000|3.000–150.000|500–50.000|3.000–80.000|2.000–80.000|100–50.000|500–100.000|500–80.000|10.000–1.000.000|2.000–500.000|2.000–150.000|5.000–500.000".split("|");
+function hargaKatalog(n){
+  if(!/\bharga|berapa (rupiah|ribu)|biaya/.test(n))return false;
+  const pad=" "+n+" ";let item=null,l=0;
+  KATALOG.forEach(k=>{const s=normalize(k[0].replace(/\(.*?\)/g,""));if(s.length>2&&s.length>l&&pad.includes(" "+s+" ")){item=k;l=s.length;}});
+  if(!item)return false;
+  const h=MPG[[...new Set(KATALOG.map(k=>k[1]))].indexOf(item[1])];
+  tampilTutor(item[0],h?`Aku belum punya harga khusus ${item[0]}. Barang di kelompok ${item[1]} umumnya sekitar Rp${h}. Ini kisaran kasar, cek toko untuk harga tipe ini.`:`Aku belum punya harga untuk ${item[0]}. Cek toko komponen.`,"berpikir");return true;}
+function daftarHarga(n){
+  if(!/(daftar|semua|seluruh) (harga|biaya)|(harga|biaya) (semua|seluruh)/.test(n))return false;
+  tJudul="Daftar harga";tKode="";
+  tampilTutor("Daftar harga",`Daftar perkiraan harga ${MP.length} komponen sudah tampil di layar.`,"senang");
+  $("tC").textContent=MP.map(e=>e.n+": "+e.h).join("\n");$("tC").classList.remove("hidden");return true;}
+let mpAkhir=null;
+function nilaiOhm(n){const m=n.replace(/(\d) (\d) ?(k|kilo)/,"$1.$2$3").match(/(\d+(?:\.\d+)?) ?(k\b|kilo|ohm)/g);if(!m)return[];return m.map(s=>parseFloat(s)*(/k/.test(s)?1000:1));}
+const fR=r=>r>=1000?(r/1000).toLocaleString("id-ID")+" kΩ":r+" Ω";
+function mpNilai(n,nama){
+  const v=nilaiOhm(n),R=v.find(x=>x!==10000)||v[0];
+  if(nama.includes("LDR")){
+    let t="Boleh, nilai resistor untuk LDR tidak harus 10 kΩ. Keduanya membentuk pembagi tegangan, jadi nilai lain hanya menggeser rentang bacaan. Paling peka bila nilainya mendekati hambatan LDR pada kondisi cahaya yang ingin dideteksi. Lebih kecil cocok untuk tempat terang, lebih besar untuk tempat redup. Sesuaikan juga batas (threshold) di program.";
+    if(R){const u=l=>(3.3*R/(R+l)).toFixed(2);t+=`\nContoh dengan ${fR(R)} (resistor ke GND, anggapan LDR 1 kΩ saat terang dan 100 kΩ saat gelap, sumber 3,3 V): terang sekitar ${u(1000)} V, gelap sekitar ${u(100000)} V.`;}
+    return t;}
+  if(nama.includes("LED")){
+    let t="Nilai resistor LED boleh diganti. Makin besar nilainya, LED makin redup; makin kecil, makin terang tetapi arusnya naik.";
+    if(R){const i=(3/R*1000);t+=`\nDengan ${fR(R)} pada 5 V dan LED merah (sekitar 2 V), arusnya ${i.toFixed(1)} mA. ${i>20?"Ini terlalu besar, jangan dipakai.":i<1?"LED akan sangat redup.":"Ini masih aman untuk LED biasa."}`;}
+    return t;}
+  if(nama.includes("DS18B20"))return"Pull-up DS18B20 umumnya 4,7 kΩ. Nilai sekitar 2,2 sampai 10 kΩ sering masih bekerja; kabel panjang biasanya perlu nilai lebih kecil.";
+  if(nama.includes("Tombol"))return"Pull-up atau pull-down tombol tidak harus 10 kΩ. Sekitar 4,7 sampai 47 kΩ umumnya bekerja. Terlalu kecil boros arus, terlalu besar mudah terkena gangguan.";
+  if(nama.includes("Transistor"))return"Resistor basis 1 kΩ bisa diganti. Terlalu besar membuat transistor tidak menyala penuh, terlalu kecil membebani pin. Sesuaikan dengan arus beban.";
+  return null;}
+function mochiPintar(n){
+  if(/\b(sekarang|nyalakan|matikan|main|hitung|soal)\b/.test(n))return false;
+  const cari=s=>{const h=[];MP.forEach(e=>{const m=e.re.exec(s);if(m)h.push({e,i:m.index,l:m[0].length});});
+    h.sort((a,b)=>a.i-b.i||b.l-a.l);const u=[];let ujung=-1;h.forEach(x=>{if(x.i>=ujung){u.push(x.e);ujung=x.i+x.l;}});return u;};
+  const semua=cari(n),utama=cari(n.replace(/\btanpa( \w+){0,2}/g," "));
+  let c=utama[0];
+  if(!c&&/(nya\b|\b(itu|tersebut)\b)/.test(n))c=mpAkhir;
+  if(!c)return false;
+  const kirim=(j,t)=>{mpAkhir=c;tJudul=j;tKode="";tampilTutor(j,t,"berpikir");return true;};
+  /* 1. ganti nilai resistor */
+  if(/bukan|selain|diganti|ganti nilai|kalau.*(ohm|kilo|\d ?k\b)|nilai.*(beda|lain)|(dikasih|diberi|dipasangi?).*\d ?(k\b|kilo|ohm)|pakai.*\d+ ?(k\b|kilo|ohm)/.test(n)&&/resistor|ohm|kilo|\d ?k\b/.test(n)){
+    for(const e of semua){const t=mpNilai(n,e.n);if(t){c=e;return kirim(e.n+": ganti nilai resistor",t);}}}
+  const kasus=MPK.find(k=>k[0]===c.n&&k[1].test(n));
+  if(kasus)return kirim(c.n+": akibat salah pasang",kasus[2]);
+  /* 2. perbandingan */
+  if(/\b(beda\w*|perbedaan|dibanding\w*|vs)\b/.test(n)&&semua.length>1){
+    const[x,y]=semua;return kirim(x.n+" vs "+y.n,[x,y].map(e=>`${e.n}: fungsinya ${e.f}; ${e.k}; terbuat dari ${e.b}.`).join("\n")+`\nIntinya, ${x.n} untuk ${x.f}, sedangkan ${y.n} untuk ${y.f}.`);}
+  const x=MPX[c.n]||{},a=[];
+  if(/\bharga|berapa (rupiah|ribu|duit)|biaya|\b(pcs|paket\w*|satuan|eceran|grosir)\b/.test(n)){
+    const q=+(n.match(/(\d+) ?(pcs|buah|biji)/)||[])[1];
+    a.push(`Harga ${c.n}:\nSatuan sekitar ${c.h}.\nPaketan: ${x.p||"umumnya dijual per 1 buah atau 1 modul; paket 5 atau 10 biasanya sedikit lebih murah per buah"}.`+(q&&/^Rp[\d.]+–[\d.]+/.test(c.h)?(()=>{const[l,t]=c.h.match(/[\d.]+/g).map(v=>+v.replace(/\./g,""));return` Untuk ${q} buah, kira-kira Rp${(q*l).toLocaleString("id-ID")} sampai Rp${(q*t).toLocaleString("id-ID")} bila dihitung satuan.`})():"")+" Ini perkiraan, cek toko untuk harga terbaru.");}
+  if(/\b(material\w*|terbuat|dibuat dari|bahan\w*)\b/.test(n)&&!/dibutuhkan|diperlukan|disiapkan/.test(n))a.push(`${c.n} umumnya dibuat dari ${c.b}.`);
+  if(/polaritas|kutub|positif|negatif|bolak balik|arah pasang/.test(n))a.push(x.o||(TANPA_KUTUB.test(c.n)?`${c.n} tidak punya polaritas.`:`Soal arah pasang ${c.n}: ikuti tanda VCC, GND, plus, minus, atau nama pinnya. ${c.x}.`));
+  if(/\b(fungsi\w*|kegunaan\w*|gunanya|untuk apa)\b/.test(n))a.push(`Fungsi ${c.n}: ${c.f}.`);
+  if(/cara kerja|bekerja|kerjanya/.test(n))a.push(`Cara kerja ${c.n}: ${c.k}.`);
+  if(/terbalik|salah (pasang|sambung)|tanpa|bahaya|akibat|apa jadinya|(jika|kalau).*(pasang|sambung|colok)/.test(n))a.push(`Yang perlu diwaspadai pada ${c.n}: ${c.x}.`);
+  if(/\b(cek|mengecek|tes|menguji|uji|rusak)\b/.test(n))a.push(`Cara cek ${c.n}: ${c.c}.`);
+  if(/pengganti|diganti (dengan )?apa|alternatif/.test(n))a.push(`Pengganti ${c.n} harus sama fungsinya (${c.f}) dan cocok nilai, tegangan, arus, serta susunan kakinya.`);
+  if(a.length)return kirim(c.n,a.join("\n"));
+  if(/wir+ing|pasang|sambung|hubung|rangkai|colok|kaki|\bpin\b|tegangan|volt|arus|kode|program|library|proyek|baca|gelang/.test(n))return false;
+  if(/apa|jelaskan|bagaimana|gimana|kenapa|mengapa|apakah|bisakah|boleh/.test(n))
+    return kirim(c.n,(/apa itu|itu apa|apa sih|pengertian|jelaskan/.test(n)?"":"Aku belum punya jawaban khusus untuk pertanyaan itu. Ini yang aku tahu.\n")+`${c.n} berfungsi ${c.f}. ${/^tugasnya/.test(c.k)?"":"Cara kerjanya: "+c.k+". "}Bahannya ${c.b}.`);
+  return false;
+}
+/* papan tambahan: nama~pola~fungsi~bahan~harga~cara kerja~risiko~cara cek */
+MP.push(...`Arduino Nano~(arduino )?nano~papan kecil untuk proyek ringkas~PCB, chip ATmega328P, dan konektor~Rp35.000–90.000~menjalankan program berulang~korsleting atau arus pin berlebih merusak chip~unggah Blink
+Arduino Mega~(arduino )?mega( 2560)?~papan dengan banyak pin~PCB, chip ATmega2560, dan konektor~Rp150.000–300.000~menjalankan program berulang~korsleting atau arus pin berlebih merusak chip~unggah Blink
+Raspberry Pi~raspberry( pi)?( [345])?~komputer mini yang menjalankan Linux~PCB, prosesor ARM, RAM, dan konektor~Rp700.000–2.500.000 untuk seri 3, 4, atau 5 (belum termasuk adaptor dan microSD)~menjalankan sistem operasi dari microSD~GPIO hanya 3,3 V; 5 V bisa merusaknya~nyalakan dan lihat proses booting
+Raspberry Pi Zero~(raspberry pi )?zero( 2)?( w)?~komputer Linux mungil~PCB, prosesor ARM, dan RAM~Rp300.000–600.000~menjalankan Linux dari microSD~GPIO hanya 3,3 V~lihat proses booting`.split("\n").map(r=>{const[n,p,f,b,h,k,x,c]=r.split("~");return{n,re:new RegExp("\\b(?:"+p+")(?:nya)?\\b"),f,b,h,k,x,c};}));
+/* profil banding: nama~grup~kesulitan 1-5~kelebihan~kekurangan~kata tujuan. Urutan pertama dalam grup = pilihan umum untuk pemula */
+const PRF={};
+`Arduino Uno~papan~1~paling mudah dipelajari, contoh sangat banyak, pin 5 V~tidak ada WiFi, memori kecil~pemula|belajar|awal
+ESP32~papan~2~WiFi dan Bluetooth bawaan, cepat, murah~pin hanya 3,3 V, pengaturan awal sedikit lebih rumit~wifi|bluetooth|iot|internet|hp
+ESP8266~papan~2~WiFi dengan harga sangat murah~pin sedikit, analog hanya satu, tanpa Bluetooth~paling murah
+Arduino Nano~papan~2~kecil dan pas di breadboard~tanpa WiFi~kecil|mungil|ringkas
+Arduino Mega~papan~2~pin dan memori banyak~besar, lebih mahal, tanpa WiFi~banyak pin|banyak sensor
+Raspberry Pi Pico~papan~2~cepat dan murah, mendukung MicroPython~versi biasa tanpa WiFi~python
+Raspberry Pi~papan~4~komputer penuh, bisa kamera, server, dan AI ringan~mahal, boros daya, perlu Linux, tidak punya pin analog~kamera|linux|server|\bai\b|komputer
+Raspberry Pi Zero~papan~4~komputer Linux berukuran kecil~lebih lambat, perlu Linux~komputer kecil
+Sensor DHT11~suhu~1~murah, mudah, sekaligus mengukur kelembapan~kurang teliti (sekitar 2 °C)~murah|pemula
+Sensor DHT22~suhu~1~lebih teliti dan rentang lebih lebar, ada kelembapan~lebih mahal dan pembacaannya lambat~akurat|teliti|kelembapan|paling (bagus|baik)|terbaik
+DS18B20~suhu~2~teliti, ada versi tahan air~hanya suhu, perlu resistor 4,7 k~\bair\b|cairan|kolam
+BME280~suhu~3~teliti, ada tekanan udara dan kelembapan~lebih mahal, perlu I2C~tekanan|cuaca|ketinggian
+Termistor~suhu~3~sangat murah~perlu pembagi tegangan dan rumus~termurah
+Sensor ultrasonik HC-SR04~jarak~2~murah, contoh banyak, jangkauan beberapa meter~kurang baik pada benda lunak atau miring, ECHO 5 V~murah|pemula
+VL53L0X~jarak~3~kecil dan teliti dengan laser~jangkauan sekitar 1–2 m, terganggu sinar matahari~akurat|teliti|kecil
+IR obstacle~jarak~1~paling mudah untuk mendeteksi ada halangan~tidak mengukur jarak pasti~halangan
+Layar OLED~layar~2~tajam, hemat kabel, bisa gambar~ukuran kecil~gambar|wajah|kecil
+LCD 16x2~layar~1~mudah dibaca dan murah dengan modul I2C~hanya teks~teks|murah
+TFT~layar~3~berwarna dan lebih besar~banyak pin, memori dan program lebih berat~warna
+Motor servo~motor~2~bisa diatur ke sudut tertentu~putaran terbatas, biasanya 180 derajat~sudut|lengan|capit
+Motor DC~motor~2~murah dan berputar terus~perlu driver, posisi tidak diketahui~roda|mobil|kipas
+Motor stepper~motor~3~posisi presisi~lambat, boros arus, perlu driver~presisi|posisi
+LDR~cahaya~1~sangat murah dan mudah~tidak terukur dalam lux~murah|pemula
+BH1750~cahaya~2~hasil langsung dalam lux~lebih mahal, perlu I2C~akurat|lux|teliti`.split("\n").forEach(r=>{const[n,g,s,p,m,t]=r.split("~");PRF[n]={g,s:+s,p,m,t:new RegExp(t)};});
+const SULIT=["","sangat mudah","mudah","sedang","cukup sulit","sulit"];
+function banding(n){
+  const minta=/\b(banding\w*|perbandingan|beda\w*|perbedaan|vs|pilih\w*|mana|atau|rekomendasi)\b|lebih (baik|bagus)|paling (bagus|baik)/.test(n);
+  if(!minta&&!/\b(sensor suhu|sensor jarak|sensor cahaya|layar|motor|papan|board)\b.*\b(murah|bagus|cocok|terbaik)\b/.test(n))return false;
+  const h=[];MP.forEach(e=>{const m=e.re.exec(n);if(m)h.push({e,i:m.index,l:m[0].length});});
+  h.sort((a,b)=>a.i-b.i||b.l-a.l);let u=[],ujung=-1;h.forEach(x=>{if(x.i>=ujung){u.push(x.e);ujung=x.i+x.l;}});u=[...new Set(u)];
+  const grup=[["papan",/\b(papan|board|mikrokontroler)\b/],["suhu",/sensor suhu/],["jarak",/sensor jarak/],["cahaya",/sensor cahaya/],["layar",/\b(layar|display)\b/],["motor",/\bmotor\b/]].find(g=>g[1].test(n));
+  if(u.length<2&&grup)u=MP.filter(e=>PRF[e.n]&&PRF[e.n].g===grup[0]);
+  if(u.length<2)return false;
+  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}\n  Kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" ("+P(e).s+"/5)":"belum aku nilai"}`+(P(e)?`\n  Kelebihan: ${P(e).p}\n  Kekurangan: ${P(e).m}`:"");
+  const sejenis=u.every(e=>P(e)&&P(e).g===P(u[0]).g);let t;
+  if(!sejenis)t=`${u.map(e=>e.n).join(" dan ")} tidak bisa aku adu langsung, karena tugasnya berbeda atau aku belum punya penilaiannya. Pilih sesuai tugas yang kamu butuhkan.\n${u.map(info).join("\n")}`;
+  else{
+    const awal=Object.keys(PRF),urut=[...u].sort((a,b)=>awal.indexOf(a.n)-awal.indexOf(b.n));
+    const cocok=urut.find(e=>P(e).t.test(n)),win=cocok||urut[0];
+    t=`Pilihanku: ${win.n}. Alasannya: ${P(win).p}. ${cocok?"Ini paling cocok dengan kebutuhan yang kamu sebut.":"Aku menilainya untuk pemakaian umum oleh pemula."}\n`;
+    t+=urut.filter(e=>e!==win).map(e=>`Kenapa bukan ${e.n}: ${P(e).m}. Tetapi ${e.n} layak dipilih kalau kamu butuh ini: ${P(e).p}.`).join("\n");
+    t+="\n\nRincian:\n"+urut.map(info).join("\n");}
+  t+="\nHarga hanya perkiraan.";
+  mpAkhir=u[0];tJudul="Perbandingan";tKode="";tampilTutor("Perbandingan",t,"berpikir");
+  $("tC").textContent=t;$("tC").classList.remove("hidden");return true;}
+/* singkatan dan bahasa santai disamakan dulu sebelum dicocokkan */
+const SANTAI={brp:"berapa",brapa:"berapa",hrg:"harga",hrga:"harga",harganya:"harga nya",duit:"rupiah",gmn:"bagaimana",gimana:"bagaimana",gmana:"bagaimana",klo:"kalau",kalo:"kalau",klw:"kalau",gk:"tidak",ga:"tidak",gak:"tidak",nggak:"tidak",enggak:"tidak",ngga:"tidak",tdk:"tidak",pake:"pakai",pke:"pakai",knp:"kenapa",dgn:"dengan",tanpaa:"tanpa",bgs:"bagus",utk:"untuk",buat2:"untuk",dimana:"di mana",dikasi:"dikasih"};
+const rapikan=n=>n.split(" ").map(w=>SANTAI[w]||w).join(" ").replace(/\b(tidak|tak) (pakai|memakai|menggunakan|ada|dikasih|diberi)\b/g,"tanpa").replace(/\bbuat apa\b/g,"untuk apa").replace(/\bras+p?b[ea]r+y( (pi|phi|pai))?\b/g,"raspberry pi");
+/* pertanyaan yang jawabannya khusus: [pola, judul, jawaban] */
+const UMUM=[
+[/esp ?32.*\b(5 ?v|5 volt|lima volt)\b|\b(5 ?v|5 volt)\b.*esp ?32/,"ESP32 dan 5 volt","ESP32 boleh diberi daya 5 V lewat USB atau pin VIN/5V pada papan DevKit, karena ada regulator. Tetapi pin GPIO hanya untuk 3,3 V. Sinyal 5 V harus diturunkan dengan pembagi tegangan atau level shifter."],
+[/(esp ?32|arduino|raspberry).*(panas|overheat)|(kenapa|mengapa).*panas.*(esp ?32|arduino|raspberry)/,"Papan terasa panas","Hangat sedikit itu wajar, terutama saat WiFi aktif atau prosesor sibuk. Kalau sangat panas atau berbau, segera cabut daya. Periksa korsleting, tegangan masuk yang terlalu tinggi, dan beban yang mengambil daya dari pin."],
+[/(di mana|tempat).*(beli|belinya)|beli.*di mana/,"Tempat membeli","Komponen bisa dibeli di toko elektronik terdekat atau di marketplace seperti Tokopedia dan Shopee. Cek tipe, tegangan, ulasan, dan isi paket sebelum membeli."],
+[/(harga|biaya|modal).*(robot|mochi)|(robot|mochi).*(harga|biaya|modal)/,"Perkiraan biaya robot","Untuk robot dasar: ESP32 Rp45.000–90.000, OLED Rp30.000–60.000, DHT11 Rp10.000–20.000, buzzer Rp2.000–8.000, breadboard Rp8.000–25.000, dan kabel jumper Rp5.000–15.000. Totalnya sekitar Rp100.000–218.000, belum termasuk sumber daya dan casing. Ini perkiraan."]];
+function jawabUmum(n){const u=UMUM.find(x=>x[0].test(n));if(!u)return false;tJudul=u[1];tKode="";tampilTutor(u[1],u[2],"berpikir");return true;}
+const tryTutorLama=tryTutor;
+tryTutor=function(n,asli){n=rapikan(n);return jawabUmum(n)||daftarHarga(n)||banding(n)||mochiPintar(n)||hargaKatalog(n)||tryTutorLama(n,asli);};
+function tanyaKetik(){
+  const i=$("askText"),v=i.value.trim();if(!v)return;
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  speaking=false;lastProcessed={text:"",at:0};i.value="";setLiveText(v);processUtterance(v);
+}
 </script>
 </body>
 </html>
