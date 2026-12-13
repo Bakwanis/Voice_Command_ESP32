@@ -2475,9 +2475,20 @@ function speak(text, lang) {
       }
     }, 750);
   };
-  u.onend = finishSpeech;
-  u.onerror = finishSpeech;
-  speechSynthesis.speak(u);
+  // Jawaban panjang dibacakan bersambung per potongan, karena sebagian browser memotong satu ucapan yang terlalu panjang.
+  const potong = [];
+  (t.match(/[^.!?\n]+[.!?\n]*\s*|[.!?\n]+\s*/g) || [t]).forEach(k => {
+    if (potong.length && (potong[potong.length - 1] + k).length <= 180) potong[potong.length - 1] += k;
+    else potong.push(k);
+  });
+  window.antreanUcap = potong.map((teks, i) => {
+    const x = new SpeechSynthesisUtterance(teks);
+    x.lang = u.lang; if (v) x.voice = v; x.rate = u.rate; x.pitch = 1;
+    if (i === potong.length - 1) x.onend = finishSpeech;
+    x.onerror = finishSpeech;
+    return x;
+  });
+  window.antreanUcap.forEach(x => speechSynthesis.speak(x));
 }
 function testVoice() {
   state.settings.voiceURI = $("voiceSelect").value || "";
@@ -3442,8 +3453,8 @@ function tampilTutor(judul,isi,emo){
   $("feedback").classList.add("hidden"); log("🎓 "+judul);
 }
 function bacaTutor(){
-  const b=tAntre.splice(0,3).join(" ");
-  speak(b.replace(/•/g,"")+(tAntre.length?" Katakan lanjut untuk meneruskan.":""),"id");
+  const b=tAntre.splice(0).join(" ");
+  speak(b.replace(/•/g,""),"id");
 }
 function tryTutor(n,asli){
   n=koreksiTutor(n);
