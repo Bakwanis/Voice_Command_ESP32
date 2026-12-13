@@ -105,6 +105,11 @@ input,textarea,select{font:inherit;color:inherit}
   box-shadow:0 0 40px rgba(239,68,68,.4),0 0 80px rgba(239,68,68,.2);
 }
 .mic-btn.on + .ring,.mic-btn.on + .ring-2{display:block}
+.mic-btn.speaking{
+  background:linear-gradient(135deg,#f59e0b,#b45309);
+  border-color:#fcd34d;color:#fff;
+  box-shadow:0 0 32px rgba(245,158,11,.32);
+}
 .ring,.ring-2{
   display:none;position:absolute;inset:-12px;border-radius:50%;
   border:2px solid rgba(239,68,68,.5);
@@ -511,6 +516,12 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
         <div id="liveText" class="live-text placeholder">Menunggu suara…</div>
       </div>
 
+      <div class="card" id="tutor">
+        <h3>🎓 Tutor Mochi</h3>
+        <div class="tip">🎙️ Ketuk mikrofon <b>sekali</b>, lalu ucapkan: “materi apa saja”, “jelaskan transistor”, “aku belum paham”, “materi selanjutnya”, atau “beri aku soal”.</div>
+        <div id="tA" class="mt-12" style="white-space:pre-line;line-height:1.65">Halo! Aku Mochi. Silakan ajukan pertanyaan lewat mikrofon.</div>
+        <pre id="tC" class="log mt-8 hidden"></pre>
+      </div>
       <div id="feedback" class="feedback hidden">
         <div class="fb-icon" id="fbIcon">✓</div>
         <div class="fb-body">
@@ -1149,6 +1160,8 @@ let rec = null;
 let micOn = false;
 let restartTimer = null;
 let pauseTimer = null;
+// Menolak hasil pengenalan yang terlambat setelah suara robot selesai.
+let ignoreResultsUntil = 0;
 let accumulated = "";
 let interimText = "";
 let lastProcessed = { text: "", at: 0 };
@@ -1245,11 +1258,19 @@ function updateStatus() {
     pc.className = "pill " + (btChar ? "on" : "off");
   }
 
-  $("micBtn").classList.toggle("on", micOn);
+  $("micBtn").classList.toggle("on", micOn && !speaking);
+  $("micBtn").classList.toggle("speaking", speaking);
+  $("micBtn").setAttribute("aria-label", speaking ? "Hentikan suara robot dan mulai bicara" : (micOn ? "Matikan mikrofon" : "Nyalakan mikrofon"));
   document.querySelectorAll("#langToggle button").forEach(b => b.classList.toggle("on", b.dataset.l === state.settings.lang));
-  $("micLabel").innerHTML = isEN()
-    ? (micOn ? "<b>Listening…</b> speak anytime" : "Tap to start listening")
-    : (micOn ? "<b>Mendengarkan…</b> bicara kapan saja" : "Ketuk untuk mulai mendengarkan");
+  if (speaking) {
+    $("micLabel").innerHTML = isEN()
+      ? "<b>Robot speaking</b> — tap mic to interrupt and speak"
+      : "<b>Robot sedang bicara</b> — ketuk mic untuk menyela dan memberi perintah";
+  } else {
+    $("micLabel").innerHTML = isEN()
+      ? (micOn ? "<b>Listening…</b> speak anytime" : "Tap to start listening")
+      : (micOn ? "<b>Mendengarkan…</b> bicara kapan saja" : "Ketuk untuk mulai mendengarkan");
+  }
   $("noConnBanner").classList.toggle("hidden",
     state.connection.mode === "wifi" ? !!state.connection.wifiBase : !!btChar);
 }
@@ -1344,8 +1365,34 @@ function ensureRecognizer() {
 }
 
 function toggleMic() {
+  // Ketukan saat TTS aktif berfungsi sebagai perintah menyela, bukan mematikan mic.
+  if (speaking) { interruptSpeech(); return; }
   if (micOn) stopMic();
   else startMic();
+}
+
+function interruptSpeech() {
+  ++speechToken; // Membatalkan callback TTS lama agar tidak menyalakan mic dua kali.
+  try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (_) {}
+  speaking = false;
+  ignoreResultsUntil = Date.now() + 250;
+  clearTimeout(restartTimer);
+  clearTimeout(pauseTimer);
+  accumulated = "";
+  interimText = "";
+  micOn = true;
+  // Recognizer sudah dihentikan saat TTS dimulai; jangan stop ulang agar onend
+  // tidak memicu restart otomatis yang bertabrakan dengan restart manual.
+  const gt = $("gpTalk");
+  if (gt) gt.textContent = "👂 Mendengarkan perintah baru";
+  setLiveText("");
+  updateStatus();
+  log("⏹️ Suara robot disela — silakan bicara");
+  setTimeout(() => {
+    if (!micOn || speaking || !rec) return;
+    try { rec.start(); }
+    catch (_) { setTimeout(() => { if (micOn && !speaking && rec) try { rec.start(); } catch (e) { log("⚠️ Mic belum bisa aktif: " + e.message); } }, 350); }
+  }, 180);
 }
 
 function startMic() {
@@ -1379,7 +1426,8 @@ function stopMic(silent) {
 
 /* ---------- MIC: HASIL PENGENALAN ---------- */
 function onResult(event) {
-  if (speaking) return; // Abaikan suara speaker robot agar tidak dianggap sebagai perintah.
+  // Abaikan suara speaker robot dan hasil lama yang baru dikirim browser setelah TTS.
+  if (speaking || Date.now() < ignoreResultsUntil) return;
   let finalPart = "";
   interimText = "";
 
@@ -1535,8 +1583,8 @@ function say(emo, text, cue, en) {
   mood.lastTalk = Date.now(); mood.idleWarned = false;
   if (emo === "senang") mood.senang = Math.min(100, mood.senang + 5);
   const useEn = outLang() === "en" && !!en;
-  const out = conciseReply(useEn ? en : text);
-  showFeedback("success", "🤖 RoboVox", out, null);
+  const full = String((useEn ? en : text) || ""); const out = game ? conciseReply(full) : full;
+  $("tA").textContent = out; $("tC").classList.add("hidden"); if (typeof tAntre !== "undefined") tAntre = [];
   $("gpSay").textContent = out;
   log("🤖 " + out);
   setFace(["sedih", "bosan", "bingung"].includes(emo) ? "sad" : "happy", 2500);
@@ -2380,7 +2428,7 @@ function speak(text, lang) {
     toast("Suara Indonesia belum terpasang di perangkat. Robot memakai suara Inggris. Lihat Setelan › Suara robot.", "info");
   }
 
-  // Kunci mikrofon selama TTS: suara speaker tidak boleh masuk sebagai perintah.
+  // Satu utterance untuk satu jawaban: menghindari jeda/callback berulang antar-kalimat.
   const token = ++speechToken;
   speaking = true;
   clearTimeout(restartTimer);
@@ -2391,17 +2439,27 @@ function speak(text, lang) {
     try { rec.stop(); } catch (_) {}
   }
   const gt = $("gpTalk");
-  if (gt) gt.textContent = "🔊 Robot sedang bicara — mikrofon dijeda";
+  if (gt) gt.textContent = "🔊 Robot sedang bicara — ketuk mic untuk menyela";
+  updateStatus();
 
   try { speechSynthesis.cancel(); } catch (_) {}
-  const parts = (t.match(/[^.!?]+[.!?]*/g) || [t]).map(x => x.trim()).filter(Boolean);
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = v ? v.lang : (lang === "en" ? "en-US" : "id-ID");
+  if (v) u.voice = v;
+  u.rate = lang === "id" ? 0.95 : 1;
+  u.pitch = 1;
 
-  const resumeMic = () => {
-    // Tunggu sedikit agar gema speaker benar-benar berhenti sebelum mikrofon dibuka.
+  let finished = false;
+  const finishSpeech = () => {
+    if (finished) return;
+    finished = true;
+    // Beri waktu bagi gema akustik dan hasil lama dari browser untuk hilang.
     setTimeout(() => {
       if (token !== speechToken) return;
       speaking = false;
-      if (gt) gt.textContent = "👂 Silakan bicara";
+      ignoreResultsUntil = Date.now() + 500;
+      if (gt) gt.textContent = micOn ? "👂 Silakan bicara" : "🔇 Mikrofon tidak aktif";
+      updateStatus();
       if (micOn && rec) {
         accumulated = "";
         interimText = "";
@@ -2411,24 +2469,14 @@ function speak(text, lang) {
             if (micOn && !speaking && rec) {
               try { rec.start(); } catch (e) { log("⚠️ Mic belum bisa aktif kembali: " + e.message); }
             }
-          }, 450);
+          }, 400);
         }
       }
-    }, 650);
+    }, 750);
   };
-
-  parts.forEach((p, i) => {
-    const u = new SpeechSynthesisUtterance(p);
-    u.lang = v ? v.lang : (lang === "en" ? "en-US" : "id-ID");
-    if (v) u.voice = v;
-    u.rate = lang === "id" ? 0.95 : 1;
-    u.pitch = 1;
-    if (i === parts.length - 1) {
-      u.onend = resumeMic;
-      u.onerror = resumeMic;
-    }
-    speechSynthesis.speak(u);
-  });
+  u.onend = finishSpeech;
+  u.onerror = finishSpeech;
+  speechSynthesis.speak(u);
 }
 function testVoice() {
   state.settings.voiceURI = $("voiceSelect").value || "";
@@ -2927,6 +2975,7 @@ function processUtterance(text) {
 
   if (game && tryGame(n)) return;
   lastSaid = n;
+  if (tryTutor(n, text)) return;
   const kunci = n.match(/\b(halo|hai|selamat (pagi|siang|sore|malam)|apa kabar|terima kasih|suhu|kelembapan|jam|tanggal|timer|stopwatch|alarm|dht ?11|rtc|oled|esp32|resistor|led|breadboard|buzzer|kapasitor|transistor|dioda|ldr|relay|servo|multimeter|volt|tegangan|hambatan|resistance|resistansi|ampere|arus|daya|watt|hukum ohm|rumus|animasi|game)\b/);
   if (kunci) setTimeout(() => sendCommand({ label: "Kata kunci", payload: "LABEL:" + kunci[0].replace(/\b\w/g, c => c.toUpperCase()) }), 500);
   const obrolan = INTERAKSI.find(x => x[0].test(n));
@@ -2934,7 +2983,7 @@ function processUtterance(text) {
   if (/\b(sedih|senang sekali|bahagia|marah|kesal|galau|kesepian|sakit|penyakit|obat|diet|makanan|stres|haus|camilan|olahraga|resep|otomasi|otomatisasi|nyalakan lampu)\b/.test(n))
     return say("berpikir", "Maaf, topik itu tidak tersedia. Coba tanya suhu, jam, komponen, atau game.");
   const jawabanListrik = jawabHukumUkur(n);
-  if (jawabanListrik) return say("berpikir", jawabanListrik);
+  if (jawabanListrik) return tampilTutor("Penjelasan listrik", jawabanListrik, "berpikir");
   if (/\b(apa itu|jelaskan|fungsi|cara kerja)\b/.test(n)) {
     const k = KOMPONEN.find(x => x[0].test(n));
     if (k) return say("berpikir", k[1]);
@@ -3353,6 +3402,133 @@ function init() {
 }
 
 init();
+</script>
+<script>
+/* ===== TUTOR MOCHI: tambah materi dengan menambah baris di MATERI [kata kunci, judul, penjelasan, kode] ===== */
+const MATERI=[
+["mochi|robot ini|cara kerjamu","Cara kerja Mochi","Aku bekerja dengan tiga tahap: masukan, proses, dan keluaran. Mikrofon di HP atau laptop menangkap suaramu, lalu halaman ini mengubahnya menjadi teks dan mencari kata kunci. Perintah yang cocok dikirim ke ESP32 lewat WiFi atau Bluetooth. Setelah itu ESP32 menggerakkan bagian tubuhku, misalnya menampilkan wajah di OLED, membunyikan buzzer, atau membaca sensor."],
+["esp ?32","ESP32","ESP32 adalah mikrokontroler yang menjadi otak robot. Versi klasiknya memiliki prosesor dua inti hingga 240 MHz, RAM sekitar 520 KB, serta WiFi dan Bluetooth bawaan. Logika pinnya 3,3 volt, jadi sinyal 5 volt harus diturunkan dulu agar pin tidak rusak. Karena sudah punya WiFi, ia cocok untuk robot yang dikendalikan dari HP.","void setup() {\n  Serial.begin(115200);\n  Serial.println(\"Halo dari Mochi\");\n}\nvoid loop() {}"],
+["arduino","Arduino","Arduino adalah platform belajar yang terdiri dari papan mikrokontroler dan Arduino IDE. Setiap program punya fungsi setup() yang berjalan sekali dan loop() yang berulang terus. Arduino Uno memakai ATmega328P 16 MHz dengan logika 5 volt. ESP32 juga bisa diprogram lewat Arduino IDE setelah paket board ESP32 dipasang.","void setup() { pinMode(13, OUTPUT); }\nvoid loop() {\n  digitalWrite(13, HIGH); delay(500);\n  digitalWrite(13, LOW);  delay(500);\n}"],
+["elektronika|listrik","Dasar elektronika","Ada tiga besaran utama. Tegangan (volt) adalah dorongan, arus (ampere) adalah aliran muatan, dan hambatan (ohm) membatasi aliran itu. Ketiganya dihubungkan oleh hukum Ohm: V = I × R. Arus hanya mengalir bila rangkaiannya tertutup, dan jalur positif tidak boleh langsung tersambung ke GND karena menimbulkan korsleting."],
+["resistor","Resistor","Resistor membatasi arus dan membagi tegangan. Nilainya dibaca dari gelang warna: hitam 0, cokelat 1, merah 2, jingga 3, kuning 4, hijau 5, biru 6, ungu 7, abu-abu 8, putih 9. Pada resistor empat gelang, dua gelang pertama adalah angka, gelang ketiga pengali, dan keempat toleransi. Contohnya cokelat, hitam, merah berarti 1000 ohm."],
+["led","LED","LED adalah dioda yang memancarkan cahaya dan hanya bekerja pada satu arah. Kaki panjang biasanya anoda (positif), kaki pendek katoda (ke GND). LED wajib diberi resistor seri, umumnya 220 sampai 330 ohm, agar arusnya tidak berlebihan. Katakan “hitung resistor LED 5 volt” untuk menghitungnya.","const int LED = 2;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() {\n  digitalWrite(LED, !digitalRead(LED));\n  delay(500);\n}"],
+["breadboard|papan rakit","Breadboard","Breadboard dipakai merakit rangkaian tanpa solder. Lubang di bagian tengah tersambung per baris pendek berisi lima lubang, dan celah tengah memisahkan sisi kiri serta kanan. Jalur panjang di tepi biasanya untuk positif dan GND. Cabut sumber daya sebelum mengubah kabel."],
+["sensor|dht ?11|suhu|kelembapan","Sensor DHT11","Sensor mengubah keadaan lingkungan menjadi data. DHT11 mengukur suhu 0 sampai 50 °C dengan ketelitian sekitar ±2 °C, dan kelembapan 20 sampai 90 persen dengan ketelitian sekitar ±5 persen. Beri jeda minimal satu detik antarpembacaan. Untuk hasil lebih teliti, kamu bisa memakai DHT22.","#include <DHT.h>\nDHT dht(4, DHT11);\nvoid setup(){ Serial.begin(115200); dht.begin(); }\nvoid loop(){\n  Serial.println(dht.readTemperature());\n  delay(2000);\n}"],
+["oled|layar","Layar OLED","OLED adalah wajah robot. Tiap pikselnya menyala sendiri sehingga kontrasnya tinggi. Modul SSD1306 128×64 umumnya memakai I2C dengan alamat 0x3C. Pada banyak papan ESP32, SDA ada di GPIO21 dan SCL di GPIO22. Setelah menggambar, panggil display() agar gambar muncul."],
+["i2c","Komunikasi I2C","I2C menghubungkan banyak perangkat hanya dengan dua jalur, yaitu SDA untuk data dan SCL untuk detak. Setiap perangkat punya alamat, misalnya OLED di 0x3C dan RTC DS3231 di 0x68 (DS1302 tidak memakai I2C), sehingga bisa berbagi kabel yang sama. Jangan lupa menyatukan GND semua perangkat."],
+["rtc|ds1302|ds3231","Modul RTC","RTC (Real Time Clock) adalah jam elektronik yang tetap menghitung waktu saat robot dimatikan, karena punya baterai cadangan. DS1302 memakai tiga jalur, yaitu CE atau RST, CLK, dan DAT. DS3231 memakai I2C dan lebih akurat. Cek tulisan pada modulmu agar library dan kabelnya sesuai."],
+["buzzer","Buzzer","Buzzer adalah suara robot yang sederhana. Buzzer aktif langsung berbunyi saat diberi tegangan, sedangkan buzzer pasif memerlukan sinyal frekuensi sehingga bisa memainkan nada. Di Arduino, nada dibuat dengan fungsi tone(pin, frekuensi, durasi)."],
+["servo|motor","Servo dan motor","Servo seperti SG90 bergerak ke sudut tertentu, umumnya 0 sampai 180 derajat, dan cocok untuk menggerakkan kepala robot. Motor DC berputar terus untuk roda dan memerlukan driver seperti L298N atau TB6612, karena pin ESP32 tidak sanggup memberi arus sebesar itu. Beri motor sumber daya yang memadai dan satukan GND."],
+["pwm|analog|adc|digital","Sinyal digital, analog, dan PWM","Sinyal digital hanya mengenal HIGH dan LOW. Sinyal analog bisa bernilai di antaranya, dan ADC ESP32 12 bit membacanya sebagai angka 0 sampai 4095. PWM menyalakan dan mematikan pin sangat cepat untuk mengatur terang LED atau kecepatan motor. Saat WiFi aktif, gunakan pin ADC1 karena ADC2 terganggu."],
+["wifi|bluetooth|koneksi","WiFi dan Bluetooth","Lewat WiFi, ESP32 menjalankan server web kecil, lalu halaman ini mengirim alamat seperti /cmd?name=PERINTAH. Lewat Bluetooth Low Energy, data dikirim langsung tanpa router dengan jarak lebih pendek. ESP32 klasik hanya mendukung WiFi 2,4 GHz, jadi jaringan 5 GHz tidak akan terdeteksi."],
+["baterai|daya|catu","Sumber daya","Robot bisa diberi daya dari USB atau baterai Li-ion 3,7 volt yang penuh di 4,2 volt. Gunakan modul pengisi berproteksi seperti TP4056 dan regulator atau step-up sesuai kebutuhan. Jangan menghubungsingkatkan, menusuk, atau memakai baterai yang menggembung."],
+["coding|pemrograman|variabel|perulangan|percabangan","Dasar pemrograman","Variabel menyimpan data, percabangan if memilih tindakan, dan perulangan for atau while mengulang pekerjaan. Fungsi mengelompokkan perintah agar program rapi. Cara belajar yang baik adalah mengubah satu hal kecil, mengunggah, lalu mengamati hasilnya.","int suhu = 31;\nif (suhu > 30) Serial.println(\"Panas\");\nelse Serial.println(\"Nyaman\");"]
+];
+const KASUS=[
+["(upload|unggah).*(gagal|error|tidak)|(gagal|tidak bisa).*(upload|unggah)|failed to connect","Program gagal diunggah","Periksa berurutan:\n1. Gunakan kabel USB data, bukan kabel khusus pengisian.\n2. Pilih board dan port yang benar, serta pasang driver CP210x atau CH340.\n3. Tahan tombol BOOT saat muncul tulisan Connecting.\n4. Tutup program lain yang memakai port."],
+["led.*(tidak|gak|nggak|ga) (mau )?(nyala|menyala|hidup)|led mati","LED tidak menyala","Kemungkinan penyebabnya: kaki LED terbalik, nomor pin di program tidak sama dengan kabel, pinMode belum OUTPUT, atau jalur breadboard salah. Uji dengan program Blink, lalu ukur tegangan pin memakai multimeter."],
+["(oled|layar).*(tidak|gak|nggak|blank|kosong|mati)","OLED kosong","Periksa VCC dan GND, pastikan SDA serta SCL tidak tertukar, lalu jalankan I2C scanner untuk memastikan alamatnya (biasanya 0x3C). Pastikan juga display() sudah dipanggil."],
+["(esp ?32|robot|mochi).*(restart|reset sendiri|mati sendiri)|brownout","ESP32 sering restart","Penyebab yang umum adalah daya kurang, terutama saat WiFi menyala atau servo bergerak. Coba kabel dan adaptor yang lebih baik, pisahkan daya servo, satukan GND, lalu baca pesan di Serial Monitor."],
+["(wifi|koneksi|esp ?32).*(gagal|putus|tidak (bisa )?(tersambung|terhubung|connect))","Koneksi gagal","Pastikan SSID dan kata sandi benar, jaringan 2,4 GHz, HP dan ESP32 berada di jaringan yang sama, serta alamat IP di Setelan sesuai dengan yang tampil di Serial Monitor."],
+["(sensor|dht).*\\b(nan|gagal|error|tidak|salah)\\b","Sensor tidak terbaca","Cek kabel data dan nomor pinnya, pastikan tipe sensor di kode sesuai (DHT11 atau DHT22), beri jeda dua detik, dan pasang resistor pull-up 10 kilo-ohm bila modulmu belum memilikinya."],
+["bau gosong|berasap|(komponen|esp ?32|kabel|baterai|resistor|regulator|robot|mochi).*(panas|asap)","Bahaya: komponen panas","Segera cabut sumber daya dan jangan sentuh komponennya. Setelah dingin, cari korsleting, polaritas terbalik, atau tegangan berlebih. Mintalah bantuan orang dewasa atau guru."]
+];
+let tAntre=[],tKode="";
+function tampilTutor(judul,isi,emo){
+  $("tA").textContent=judul+"\n"+isi; $("tC").classList.add("hidden");
+  tAntre=isi.match(/[^.!?\n]+(?:[.!?]+(?=\s|$)|\n|$)|[^\n]+?[.!?]+/g)||[isi];
+  bacaTutor(); setFace("happy",2500); toRobot("EMO:"+(emo||"senang"));
+  $("feedback").classList.add("hidden"); log("🎓 "+judul);
+}
+function bacaTutor(){
+  const b=tAntre.splice(0,3).join(" ");
+  speak(b+(tAntre.length?" Katakan lanjut untuk meneruskan.":""),"id");
+}
+function tryTutor(n,asli){
+  if(obrolanTutor(n))return true;
+  const t=String(asli||n).toLowerCase().replace(/(\d)\.(?=\d{3}\b)/g,"$1"), a=((/\d/.test(t)?t:numWords(n)).match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(",","."));
+  if(/^(lanjut|lanjutkan|teruskan)( mochi)?$/.test(n)&&tAntre.length){bacaTutor();return true;}
+  if(/\b(contoh (kode|program)|kodenya|programnya)\b/.test(n)&&tKode){$("tC").textContent=tKode;$("tC").classList.remove("hidden");speak("Contoh kodenya sudah tampil di layar. Sesuaikan nomor pin dengan rangkaianmu.","id");return true;}
+  if(/resistor/.test(n)&&/led/.test(n)&&/hitung|berapa/.test(n)&&a.length){
+    const v=a[0],vf=2,i=a[1]||10; if(v<=vf){tampilTutor("Analisa LED",`Sumber ${v} V terlalu rendah untuk LED dengan tegangan maju sekitar ${vf} V.`);return true;}
+    const r=Math.round((v-vf)/(i/1000));
+    tampilTutor("Hitung resistor LED",`Rumusnya R = (Vsumber − Vled) ÷ I. Dengan sumber ${v} V, anggapan LED merah 2 V, dan arus ${i} mA, hasilnya sekitar ${r} ohm. Pilih nilai standar yang sama atau sedikit lebih besar agar aman.`);return true;}
+  if(/baterai/.test(n)&&/tahan|lama/.test(n)&&a.length>1&&a[1]>0){
+    tampilTutor("Perkiraan daya tahan",`Kapasitas ${a[0]} mAh dibagi arus ${a[1]} mA sekitar ${(a[0]/a[1]).toFixed(1)} jam. Hasil nyata biasanya lebih singkat, kira-kira 70 sampai 85 persennya, karena rugi regulator.`);return true;}
+  const k=KASUS.find(x=>new RegExp(x[0]).test(n));
+  if(k){tampilTutor("Analisa: "+k[1],k[2],"berpikir");return true;}
+  const u=jawabHukumUkur(n);
+  if(u){tampilTutor("Penjelasan listrik",u,"berpikir");return true;}
+  if(!/\b(apa itu|apakah itu|apa bedanya|perbedaan|bagaimana|gimana|cara (membuat|merakit|pakai|menggunakan)|jelaskan|terangkan|ajari|ajarkan|belajar|materi|tentang|fungsi|kegunaan|cara kerja|bagaimana cara kerja|kenalkan)\b/.test(n))return false;
+  const m=MATERI.find(x=>new RegExp("\\b("+x[0]+")(nya)?\\b").test(n));
+  if(!m||/\b(sekarang|saat ini)\b/.test(n))return false;
+  tJudul=m[1]; if(JALUR.includes(tJudul))tLangkah=JALUR.indexOf(tJudul);
+  tKode=m[3]||"";
+  tampilTutor(m[1],m[2]+(tKode?" Katakan contoh kode bila ingin melihat programnya.":""));return true;
+}
+/* ===== MATERI TAMBAHAN & PERCAKAPAN LANJUTAN (suara) ===== */
+MATERI.unshift(
+["(membuat|merakit|buat) (sebuah )?(robot|mochi)","Merakit robot Mochi","Mulailah bertahap. Pertama, uji ESP32 dengan program Blink. Kedua, pasang OLED dan tampilkan wajah. Ketiga, tambahkan buzzer dan sensor satu per satu. Keempat, hubungkan WiFi atau Bluetooth agar bisa menerima perintah. Terakhir, baru rapikan kabel dan buat badannya. Dengan menguji setiap tahap, kesalahan jauh lebih mudah ditemukan."],
+["transistor","Transistor","Transistor berfungsi sebagai saklar atau penguat elektronik. Pin ESP32 hanya mampu memberi arus kecil, sehingga transistor dipakai untuk mengendalikan beban yang lebih besar. Pada transistor NPN, sinyal kecil di basis mengalirkan arus dari kolektor ke emitor. Pasang resistor basis, misalnya 1 kilo-ohm, dan satukan GND."],
+["relay","Relay","Relay adalah saklar yang digerakkan elektromagnet, sehingga rangkaian kecil dapat mengendalikan rangkaian lain yang terpisah. Untuk belajar, gunakan beban tegangan rendah saja. Listrik PLN sangat berbahaya dan hanya boleh ditangani orang dewasa yang ahli."],
+["kapasitor","Kapasitor","Kapasitor menyimpan muatan listrik sementara, mirip tandon air kecil. Ia dipakai untuk menstabilkan tegangan dan meredam gangguan. Satuannya farad. Kapasitor elektrolit memiliki kutub, jadi kaki positif dan negatifnya tidak boleh terbalik."],
+["dioda","Dioda","Dioda mengalirkan arus ke satu arah saja. Ia dipakai untuk melindungi rangkaian dari polaritas terbalik dan meredam lonjakan tegangan dari relay atau motor. Garis pada badan dioda menandai kaki katoda."],
+["ultrasonik|sensor jarak|sr ?04","Sensor ultrasonik","HC-SR04 mengirim gelombang suara lalu mengukur waktu pantulannya. Jarak dalam sentimeter sama dengan waktu dalam mikrodetik dikali 0,0343 lalu dibagi dua. Robot bisa memakainya untuk menghindari halangan. Sinyal echo bernilai 5 volt, jadi gunakan pembagi tegangan sebelum masuk ke ESP32.","digitalWrite(TRIG, HIGH); delayMicroseconds(10);\ndigitalWrite(TRIG, LOW);\nfloat cm = pulseIn(ECHO, HIGH) * 0.0343 / 2;"],
+["ldr|sensor cahaya","Sensor cahaya LDR","LDR adalah resistor yang nilainya turun saat terkena cahaya lebih terang. Rangkai sebagai pembagi tegangan, lalu baca dengan pin ADC. Robot dapat memakainya untuk tidur saat ruangan gelap.","int cahaya = analogRead(34);\nSerial.println(cahaya);"],
+["pembagi tegangan","Pembagi tegangan","Dua resistor seri dapat menurunkan tegangan. Tegangan keluarannya adalah Vin dikali R2, dibagi jumlah R1 dan R2. Dengan Vin 5 volt, R1 1 kilo-ohm, dan R2 2 kilo-ohm, keluarannya sekitar 3,3 volt."],
+["seri|paralel","Rangkaian seri dan paralel","Pada rangkaian seri, arusnya sama di setiap komponen dan hambatan totalnya dijumlahkan. Pada rangkaian paralel, tegangannya sama di setiap cabang dan arus terbagi. Karena itu satu lampu putus pada susunan seri memutus semuanya, sedangkan pada paralel cabang lain tetap menyala."],
+["multimeter","Multimeter","Multimeter mengukur tegangan, arus, dan hambatan. Tegangan diukur paralel dengan komponen, arus diukur seri, dan hambatan diukur saat daya sudah dimatikan. Mulailah dari rentang terbesar bila nilainya belum diketahui."],
+["solder|menyolder","Menyolder","Panaskan kaki komponen dan bantalan bersamaan, lalu sentuhkan timah ke sambungan, bukan ke ujung solder. Hasil yang baik tampak halus dan berbentuk kerucut. Kerjakan di ruang berventilasi, pakai dudukan solder, dan minta pendampingan orang dewasa."],
+["millis|delay","Fungsi millis dan delay","Fungsi delay menghentikan program sementara, sehingga robot tidak bisa mengerjakan hal lain. Fungsi millis memberi lama waktu sejak papan menyala, sehingga kamu bisa menjadwalkan beberapa tugas, misalnya berkedip sambil tetap membaca sensor.","unsigned long lalu = 0;\nvoid loop() {\n  if (millis() - lalu >= 500) {\n    lalu = millis();\n    digitalWrite(2, !digitalRead(2));\n  }\n}"],
+["serial monitor|debugging","Serial Monitor","Serial Monitor menampilkan pesan dari papan ke komputer. Samakan baud rate, misalnya 115200. Cetak nilai sensor atau penanda tahap program untuk mengetahui di bagian mana masalah terjadi."],
+["library|pustaka","Library","Library adalah kumpulan kode siap pakai untuk mengendalikan perangkat, misalnya Adafruit SSD1306 untuk OLED atau DHT untuk sensor suhu. Pasang lewat Library Manager, lalu panggil dengan include di awal program."],
+["iot|internet of things","Internet of Things","IoT berarti benda dapat mengirim data atau dikendalikan lewat jaringan. Mochi adalah contoh sederhananya, karena sensor membaca lingkungan, ESP32 mengolah data, dan HP menjadi pengendali."],
+["keselamatan|keamanan","Keselamatan praktik","Cabut daya sebelum merakit, periksa polaritas, jangan bekerja dengan tangan basah, dan jangan bereksperimen dengan listrik PLN. Segera matikan daya bila ada bau gosong atau komponen terasa sangat panas."]
+);
+MATERI.unshift(
+["(beda|bedanya|perbedaan).*(arduino.*esp ?32|esp ?32.*arduino)","Perbedaan Arduino Uno dan ESP32","Arduino Uno memakai prosesor 16 MHz, memori RAM 2 KB, dan bekerja pada 5 volt. ESP32 jauh lebih cepat, hingga 240 MHz, RAM sekitar 520 KB, punya WiFi dan Bluetooth, tetapi pinnya bekerja pada 3,3 volt. Uno cocok untuk belajar dasar, sedangkan ESP32 cocok untuk robot yang perlu terhubung ke HP."],
+["potensiometer","Potensiometer","Potensiometer adalah resistor yang nilainya bisa diubah dengan memutar tuas. Ia punya tiga kaki: dua kaki tepi ke sumber dan GND, kaki tengah sebagai keluaran. Contoh pemakaiannya mengatur volume atau terang lampu. Di ESP32, beri sumber 3,3 volt lalu baca kaki tengah dengan ADC."],
+["induktor|lilitan","Induktor","Induktor adalah lilitan kawat yang menyimpan energi dalam medan magnet saat dialiri arus. Sifatnya menahan perubahan arus yang mendadak. Ia sering dipakai pada rangkaian penyaring dan pengubah tegangan."],
+["ic","IC atau sirkuit terpadu","IC adalah banyak komponen elektronik yang dikemas dalam satu chip kecil. Setiap kaki punya tugas tertentu, jadi lihat lembar datanya sebelum menyambungkan. Contohnya IC pewaktu 555 dan chip mikrokontroler."],
+["pcb","PCB","PCB adalah papan dengan jalur tembaga yang menghubungkan komponen secara tetap. Hasilnya lebih rapi dan kuat daripada breadboard. Biasanya rangkaian diuji dulu di breadboard, baru dipindahkan ke PCB."],
+["ground|gnd","Ground atau GND","Ground adalah titik acuan nol volt dan jalur kembali arus. Jika ESP32 dan modul memakai sumber berbeda, GND keduanya harus disatukan agar sinyalnya terbaca dengan benar."],
+["vcc","VCC","VCC adalah jalur tegangan positif untuk memberi daya komponen. Besarnya berbeda, misalnya 3,3 atau 5 volt, jadi periksa dulu kebutuhan modul. Jangan menghubungkan VCC langsung ke GND karena terjadi korsleting."],
+["sensor sentuh","Sensor sentuh","Sensor sentuh mendeteksi jari tanpa perlu ditekan keras. Keluarannya berupa sinyal HIGH atau LOW, sehingga mudah dipakai sebagai tombol. ESP32 klasik juga punya beberapa pin sentuh bawaan."],
+["speaker","Speaker","Speaker mengubah sinyal listrik menjadi getaran suara. Pin mikrokontroler tidak cukup kuat untuk menggerakkannya, jadi gunakan modul penguat atau modul pemutar suara."],
+["dfplayer","DFPlayer","DFPlayer Mini adalah modul pemutar MP3 dari kartu microSD. ESP32 mengirim perintah lewat komunikasi serial, lalu modul memutar berkas suara. Dengan begitu robot bisa berbicara menggunakan rekaman."],
+["kabel jumper","Kabel jumper","Kabel jumper menyambungkan komponen tanpa solder. Jenisnya jantan ke jantan, jantan ke betina, dan betina ke betina. Gunakan warna teratur, misalnya merah untuk positif dan hitam untuk GND."],
+["tombol","Tombol","Tombol menyambungkan rangkaian saat ditekan. Di Arduino atau ESP32, pakai mode INPUT_PULLUP dan sambungkan tombol ke GND. Saat dilepas terbaca HIGH, saat ditekan terbaca LOW."]
+);
+const ANALOGI={"Resistor":"Bayangkan selang air yang dicubit. Semakin kuat cubitannya, semakin sedikit air yang lewat.","Dasar elektronika":"Tegangan seperti tekanan air, arus seperti derasnya aliran, dan hambatan seperti sempitnya pipa.","ESP32":"ESP32 seperti otak kecil yang juga punya telepon, karena bisa berpikir sekaligus berkomunikasi.","LED":"LED seperti pintu satu arah yang bercahaya ketika dilewati.","Transistor":"Transistor seperti keran: putaran kecil di tangan mengatur aliran air yang besar.","Kapasitor":"Kapasitor seperti ember kecil yang menampung air lalu melepaskannya saat dibutuhkan.","Komunikasi I2C":"I2C seperti satu ruang kelas: guru memanggil nama, dan hanya murid itu yang menjawab."};
+const JALUR=["Dasar elektronika","Resistor","LED","Breadboard","ESP32","Dasar pemrograman","Layar OLED","Sensor DHT11","Merakit robot Mochi"];
+const SOAL=[
+["Sumber 6 volt dipasang pada resistor 300 ohm. Berapa miliampere arusnya?","Arusnya 20 miliampere, karena 6 dibagi 300 sama dengan 0,02 ampere."],
+["Mengapa LED harus diberi resistor?","Agar arusnya terbatas sehingga LED dan pin tidak rusak."],
+["Apa perbedaan setup dan loop?","Setup berjalan sekali, sedangkan loop berulang terus."],
+["Resistor bergelang kuning, ungu, merah bernilai berapa?","Nilainya 4700 ohm atau 4,7 kilo-ohm."],
+["Mengapa sinyal 5 volt tidak boleh langsung masuk ke ESP32?","Karena pin ESP32 bekerja pada 3,3 volt dan bisa rusak."]
+];
+let tJudul="",tLangkah=-1,tSoal=-1;
+function ajarkan(judul){
+  const m=MATERI.find(x=>x[1]===judul); tJudul=m[1]; tKode=m[3]||"";
+  if(JALUR.includes(judul))tLangkah=JALUR.indexOf(judul);
+  tampilTutor(m[1],m[2]+(tKode?" Katakan contoh kode untuk melihat programnya.":" Katakan materi selanjutnya untuk meneruskan."));
+}
+function obrolanTutor(n){
+  if(/\b(materi apa|daftar materi|bisa (ajarkan|mengajar) apa)\b/.test(n))tampilTutor("Daftar materi","Aku bisa menjelaskan: "+MATERI.map(x=>x[1]).join(", ")+". Kamu mau mulai dari mana?");
+  else if(/\b(ajari aku|mau belajar|mulai belajar)( dari (awal|nol))?$/.test(n))ajarkan(JALUR[0]);
+  else if(/\b(materi (selanjutnya|berikutnya)|bab (selanjutnya|berikutnya))\b/.test(n)){
+    if(tLangkah+1<JALUR.length)ajarkan(JALUR[tLangkah+1]); else tampilTutor("Selamat","Jalur belajar dasar sudah selesai. Katakan beri aku soal untuk berlatih.");}
+  else if(/\b(belum|tidak|gak|nggak) (paham|mengerti)\b/.test(n)&&tJudul){
+    const m=MATERI.find(x=>x[1]===tJudul);
+    tampilTutor("Kita ulangi pelan-pelan: "+tJudul,ANALOGI[tJudul]||"Intinya begini. "+m[2].split(". ").slice(0,2).join(". ")+". Coba sebutkan bagian mana yang membingungkan, atau minta contoh kodenya bila ada.");}
+  else if(/\b(beri|kasih)( aku| saya)? (soal|latihan|tantangan)\b|\bsoal (elektronika|berikutnya|lagi)\b/.test(n)){
+    tSoal=(tSoal+1)%SOAL.length; tampilTutor("Latihan",SOAL[tSoal][0]+" Pikirkan dulu, lalu katakan apa jawabannya.");}
+  else if(/\b(apa jawabannya|jawaban soal|aku menyerah)\b/.test(n)&&tSoal>=0)tampilTutor("Pembahasan",SOAL[tSoal][1]+" Katakan soal berikutnya bila ingin lanjut.");
+  else if(/\b(terima kasih|makasih)\b/.test(n)&&tJudul)tampilTutor("Sama-sama","Senang bisa membantu belajar "+tJudul+". Mau lanjut ke materi selanjutnya atau mencoba soal?");
+  else return false;
+  return true;
+}
 </script>
 </body>
 </html>
