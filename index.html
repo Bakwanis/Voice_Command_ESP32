@@ -4172,7 +4172,7 @@ Sensor PIR~pir|sensor gerak~mendeteksi gerakan tubuh~elemen piroelektrik, lensa 
 Motor servo~servo|sg ?90~bergerak ke sudut tertentu~motor DC, roda gigi, potensiometer, dan rangkaian kendali~Rp15.000–30.000 untuk SG90~lebar pulsa menentukan sudut~mengambil daya dari pin mikrokontroler bisa membuatnya restart atau rusak~program sweep
 Motor DC~motor dc|dinamo~mengubah listrik menjadi putaran~kumparan tembaga, magnet, poros baja, sikat, dan casing logam~Rp5.000–25.000~gaya magnet memutar kumparan~disambung langsung ke pin, arusnya bisa merusak mikrokontroler; pakai driver~beri tegangan sesuai label
 Driver motor L298N~l298n|driver motor~mengendalikan arah dan kecepatan motor~chip L298, pendingin aluminium, dan PCB~Rp15.000–35.000~jembatan H membalik arah arus~daya terbalik bisa merusak chip~uji dengan satu motor
-Layar OLED~oled~menampilkan teks dan gambar~kaca berlapis senyawa organik pemancar cahaya dan chip SSD1306~Rp30.000–60.000~tiap piksel menyala sendiri~VCC dan GND terbalik bisa merusaknya~jalankan I2C scanner
+Layar OLED~(layar )?oled~menampilkan teks dan gambar~kaca berlapis senyawa organik pemancar cahaya dan chip SSD1306~Rp30.000–60.000~tiap piksel menyala sendiri~VCC dan GND terbalik bisa merusaknya~jalankan I2C scanner
 LCD 16x2~lcd~menampilkan huruf dan angka~kristal cair di antara kaca, lampu latar, dan PCB~Rp20.000–45.000~kristal cair mengatur cahaya yang lewat~daya terbalik bisa merusaknya~program contoh dan atur kontras`.trim().split("\n").map(r=>{const[n,p,f,b,h,k,x,c]=r.split("~");return{n,re:new RegExp("\\b(?:"+p+")(?:nya)?\\b"),f,b,h,k,x,c};});
 /* komponen tambahan: nama~pola~fungsi~bahan~harga satuan~cara kerja~risiko~cara cek */
 MP.push(...`
@@ -4291,7 +4291,7 @@ Kabel USB data~Rp10.000–30.000~kawat tembaga berisolasi
 Heat shrink~Rp1.000–5.000 per meter~plastik poliolefin
 Solder~Rp25.000–150.000~pemanas, ujung logam, dan gagang tahan panas`.split("\n").forEach(r=>{
   const[n,h,b]=r.split("~"),c=PART.find(x=>x.n===n);if(!c)return;
-  const tambah=n==="Bluetooth HC05"?["hc ?0?[56]","modul bluetooth"]:[];
+  const tambah=n==="Bluetooth HC05"?["hc ?0?5","modul bluetooth"]:[];
   MP.push({n,re:new RegExp("\\b(?:"+[...c.a,...tambah,normalize(n)].join("|")+")(?:nya)?\\b"),f:c.f,b,h,k:"tugasnya "+c.f,x:c.w||c.k[3],c:c.k[4]});});
 MP.forEach(e=>{if(e.n==="LDR")e.re=/\b(?:ldr|sensor cahaya|photo ?resist(?:or|ance)|foto ?resistor)(?:nya)?\b/;});
 MPX["Bluetooth HC05"]={p:"dijual per 1 modul",o:"VCC dan GND tidak boleh terbalik. TXD dan RXD disilang dengan pin mikrokontroler, dan RXD modul perlu tegangan sekitar 3,3 V."};
@@ -4327,6 +4327,7 @@ function mpNilai(n,nama){
   if(nama.includes("Transistor"))return"Resistor basis 1 kΩ bisa diganti. Terlalu besar membuat transistor tidak menyala penuh, terlalu kecil membebani pin. Sesuaikan dengan arus beban.";
   return null;}
 function mochiPintar(n){
+  n=kodeLayar(n);
   if(/\b(sekarang|nyalakan|matikan|main|hitung|soal)\b/.test(n))return false;
   const cari=s=>{const h=[];MP.forEach(e=>{const m=e.re.exec(s);if(m)h.push({e,i:m.index,l:m[0].length});});
     h.sort((a,b)=>a.i-b.i||b.l-a.l);const u=[];let ujung=-1;h.forEach(x=>{if(x.i>=ujung){u.push(x.e);ujung=x.i+x.l;}});return u;};
@@ -4354,6 +4355,8 @@ function mochiPintar(n){
   if(/terbalik|salah (pasang|sambung)|tanpa|bahaya|akibat|apa jadinya|(jika|kalau).*(pasang|sambung|colok)/.test(n))a.push(`Yang perlu diwaspadai pada ${c.n}: ${c.x}.`);
   if(/\b(cek|mengecek|tes|menguji|uji|rusak)\b/.test(n))a.push(`Cara cek ${c.n}: ${c.c}.`);
   if(/pengganti|diganti (dengan )?apa|alternatif/.test(n))a.push(`Pengganti ${c.n} harus sama fungsinya (${c.f}) dan cocok nilai, tegangan, arus, serta susunan kakinya.`);
+  if(c.w&&/wir+ing|pasang|sambung|hubung|rangkai|colok|kaki|\bpin\b|tegangan|volt/.test(n))a.push(`Cara pasang ${c.n}: ${c.w}`);
+  if(c.w&&!a.length&&!/kode|program|library|proyek/.test(n))a.push(`${c.n}: ${c.f}. Harga sekitar ${c.h}. Cara pasang: ${c.w}`);
   if(a.length)return kirim(c.n,a.join("\n"));
   if(/wir+ing|pasang|sambung|hubung|rangkai|colok|kaki|\bpin\b|tegangan|volt|arus|kode|program|library|proyek|baca|gelang/.test(n))return false;
   if(/apa|jelaskan|bagaimana|gimana|kenapa|mengapa|apakah|bisakah|boleh/.test(n))
@@ -4392,7 +4395,45 @@ Motor stepper~motor~3~posisi presisi~lambat, boros arus, perlu driver~presisi|po
 LDR~cahaya~1~sangat murah dan mudah~tidak terukur dalam lux~murah|pemula
 BH1750~cahaya~2~hasil langsung dalam lux~lebih mahal, perlu I2C~akurat|lux|teliti`.split("\n").forEach(r=>{const[n,g,s,p,m,t]=r.split("~");PRF[n]={g,s:+s,p,m,t:new RegExp(t)};});
 const SULIT=["","sangat mudah","mudah","sedang","cukup sulit","sulit"];
+/* ===== LAYAR DAN VARIAN KOMPONEN: tiap jenis punya data sendiri =====
+   nama~pola~fungsi~bahan~harga~cara kerja~risiko~cara cek~cara pasang */
+/* lama "LCD 16x2" gabungan diganti baris terpisah di bawah */
+for(let i=MP.length-1;i>=0;i--)if(MP[i].n==="LCD 16x2")MP.splice(i,1);
+MP.unshift(...`LCD 16x2 biasa (paralel)~lcd1602p~menampilkan 2 baris x 16 karakter~kristal cair di antara kaca, lampu latar, chip HD44780, dan PCB~Rp15.000–30.000~kristal cair mengatur cahaya lampu latar; data dikirim paralel~tanpa pengatur kontras di V0 teks bisa tidak terlihat~beri daya lalu putar kontras~16 pin. VSS ke GND, VDD ke 5 V, V0 ke tengah potensiometer 10 kΩ, RW ke GND, RS, E, D4–D7 ke enam pin digital, A dan K untuk lampu latar (A lewat resistor bila modul belum punya).
+LCD 16x2 I2C~lcd1602i~menampilkan 2 baris x 16 karakter dengan hanya 2 kabel data~LCD HD44780 ditambah modul backpack PCF8574~Rp20.000–45.000~PCF8574 mengubah data I2C menjadi sinyal paralel LCD~alamat I2C yang salah membuat teks tidak muncul~I2C scanner (umumnya 0x27 atau 0x3F)~GND ke GND, VCC ke 5 V, SDA ke A4 (Uno) atau GPIO21 (ESP32), SCL ke A5 atau GPIO22. Pada ESP32 pastikan SDA/SCL tidak ditarik ke 5 V, atau pakai level shifter.
+LCD 20x4 biasa (paralel)~lcd2004p~menampilkan 4 baris x 20 karakter~kristal cair, lampu latar, chip kompatibel HD44780, dan PCB~Rp40.000–75.000~data karakter dikirim paralel ke pengendali LCD~tanpa pengatur kontras teks bisa tidak terlihat~beri daya lalu putar kontras~16 pin, sama seperti 16x2: VSS, VDD 5 V, V0 ke potensiometer, RW ke GND, RS, E, D4–D7, A, K. Di program tulis lcd.begin(20,4).
+LCD 20x4 I2C~lcd2004i~menampilkan 4 baris x 20 karakter dengan 2 kabel data~LCD 20x4 ditambah modul backpack PCF8574~Rp55.000–95.000~PCF8574 meneruskan data I2C ke LCD~alamat atau ukuran yang salah membuat tampilan kacau~I2C scanner (umumnya 0x27 atau 0x3F)~GND, VCC 5 V, SDA ke A4 atau GPIO21, SCL ke A5 atau GPIO22. Pada ESP32 perhatikan level 3,3 V. Di program tulis LiquidCrystal_I2C lcd(0x27,20,4).
+LCD karakter~lcd~menampilkan huruf dan angka. Jenisnya: 16x2 biasa, 16x2 I2C, 20x4 biasa, dan 20x4 I2C~kristal cair, kaca, lampu latar, dan PCB~Rp15.000–95.000 menurut jenis~kristal cair mengatur cahaya yang lewat~daya terbalik bisa merusaknya~program contoh dan atur kontras~Sebutkan jenisnya, misalnya LCD 16x2 I2C, agar aku beri sambungan yang tepat.
+OLED 0.96 inci SSD1306~oled~menampilkan teks dan gambar, umumnya 128x64 piksel~kaca berlapis senyawa organik pemancar cahaya, chip SSD1306, dan PCB~Rp30.000–60.000~tiap piksel menyala sendiri tanpa lampu latar~VCC dan GND terbalik bisa merusaknya~I2C scanner (umumnya 0x3C)~Versi I2C 4 pin: GND, VCC ke 3,3 V, SDA ke GPIO21 atau A4, SCL ke GPIO22 atau A5. Urutan VCC dan GND berbeda antarmodul, baca tulisannya.
+OLED 1.3 inci SH1106~oled 1 3( (inci|inch))?( sh1106)?|sh1106~menampilkan teks dan gambar 128x64 dengan layar lebih besar~OLED, chip SH1106, dan PCB~Rp55.000–100.000~tiap piksel menyala sendiri~memakai pustaka SSD1306 bisa membuat gambar bergeser~I2C scanner lalu contoh pustaka U8g2~GND, VCC 3,3 V, SDA, SCL seperti OLED 0.96 inci, tetapi pilih pustaka yang mendukung SH1106.
+LCD grafik 12864 ST7920~(lcd )?(grafik )?(12864|st7920)( st7920)?~menampilkan grafik dan teks 128x64~kristal cair, lampu latar, chip ST7920, dan PCB~Rp60.000–120.000~mengatur titik kristal cair~mode paralel atau serial yang salah membuat layar kosong~contoh pustaka U8g2~Mode serial: VCC 5 V, GND, PSB ke GND, RS sebagai CS, RW sebagai data, E sebagai clock.
+LCD Nokia 5110~(lcd )?nokia 5110|pcd8544~layar grafik kecil 84x48~kristal cair, chip PCD8544, dan PCB~Rp30.000–60.000~data dikirim lewat SPI~logika 5 V bisa merusaknya~contoh pustaka PCD8544~VCC 3,3 V, GND, RST, CE, DC, DIN, CLK. Turunkan sinyal 5 V dari Arduino Uno.
+Dot matrix MAX7219~dot matrix|max ?7219~menampilkan teks berjalan dan pola LED 8x8~titik LED, chip MAX7219, dan PCB~Rp15.000–60.000~chip menyalakan baris LED bergantian dengan cepat~catu daya lemah membuat tampilan kacau~contoh pustaka LedControl~VCC 5 V, GND, DIN, CS, CLK.
+ESP32-CAM~esp ?32 cam~mikrokontroler dengan kamera dan WiFi~PCB, chip ESP32, dan sensor kamera~Rp70.000–130.000~mengambil gambar lalu mengirim lewat WiFi~daya yang lemah membuatnya sering restart~contoh CameraWebServer~Beri 5 V yang stabil. Untuk unggah pakai USB-serial dan hubungkan IO0 ke GND.
+Bluetooth HC-06~hc ?0?6~Bluetooth serial sebagai slave~chip Bluetooth dan PCB~Rp35.000–70.000~meneruskan data serial lewat Bluetooth~RXD yang diberi 5 V bisa rusak~pasangkan dengan HP~VCC, GND, TXD ke RX, RXD ke TX lewat pembagi tegangan.
+Modul BLE HM-10~hm ?10~Bluetooth Low Energy serial~chip BLE dan PCB~Rp40.000–90.000~mengirim data serial lewat BLE~tegangan salah bisa merusak~pindai dengan aplikasi BLE~VCC, GND, TXD ke RX, RXD ke TX dengan level 3,3 V.
+Buzzer aktif~buzzer aktif~berbunyi satu nada saat diberi tegangan~elemen bunyi dan osilator dalam casing plastik~Rp2.000–8.000~osilator internal menghasilkan nada~terbalik tidak berbunyi dan bisa rusak~beri tegangan sesuai label~Plus ke pin atau transistor, minus ke GND.
+Buzzer pasif~buzzer pasif~memainkan berbagai nada~elemen piezo atau kumparan tanpa osilator~Rp2.000–8.000~nada mengikuti frekuensi dari program~tegangan DC tetap tidak menghasilkan nada~program tone~Satu kaki ke pin, lainnya ke GND; gunakan tone().
+Solid state relay (SSR)~solid state relay|ssr~menyakelar beban tanpa kontak mekanis~optocoupler dan semikonduktor daya dalam casing~Rp25.000–90.000~sinyal kecil menyalakan sakelar semikonduktor~tipe AC tidak cocok untuk beban DC; listrik PLN berbahaya~periksa lampu indikator input~Sisi input ke sinyal dan GND; sisi beban dipasang teknisi yang kompeten bila memakai PLN.
+Driver stepper A4988~(driver (motor |stepper )?)?a4988~mengendalikan motor stepper dengan sinyal langkah dan arah~chip driver dan PCB~Rp10.000–25.000~mengatur arus kumparan per langkah~mencabut motor saat menyala bisa merusak; arus harus diatur~atur Vref lalu uji langkah~STEP dan DIR ke pin, VMOT dengan kapasitor 100 µF, VDD ke logika, GND disatukan.
+Driver motor TB6612FNG~(driver (motor )?)?tb ?6612(fng)?~mengendalikan dua motor DC kecil dengan efisien~chip MOSFET H-bridge dan PCB~Rp20.000–45.000~jembatan H mengatur arah~melebihi arus merusak chip~uji satu motor~VM ke daya motor, VCC ke logika, STBY HIGH, IN dan PWM ke pin.
+Sensor arus ACS712~acs ?712~mengukur arus~sensor efek Hall dan PCB~Rp15.000–35.000~medan magnet arus menjadi tegangan~pengukuran listrik PLN berbahaya~baca nilai tanpa beban~VCC 5 V, GND, OUT ke pin analog (beri pembagi tegangan untuk ESP32), terminal seri dengan beban.
+Sensor INA219~ina ?219~mengukur tegangan dan arus DC~chip monitor, resistor shunt, dan PCB~Rp20.000–45.000~mengukur tegangan pada resistor shunt~melebihi 26 V bisa merusak~I2C scanner~VCC, GND, SDA, SCL; VIN+ dan VIN- seri pada jalur positif.
+Sensor jarak tahan air JSN-SR04T~(sensor jarak (tahan air )?)?jsn ?sr ?04t?~mengukur jarak dengan probe tahan air~transduser ultrasonik kedap dan PCB~Rp35.000–70.000~menghitung waktu pantulan~benda terlalu dekat (di bawah sekitar 20 cm) tidak terbaca~program contoh~VCC 5 V, GND, TRIG, ECHO (turunkan untuk ESP32).
+Regulator AMS1117~(regulator )?ams ?1117~menurunkan tegangan secara linear~chip regulator dalam kemasan plastik~Rp1.000–6.000~kelebihan tegangan dibuang sebagai panas~arus besar membuatnya panas~ukur keluaran~IN, GND, OUT dengan kapasitor sesuai datasheet.
+Step up MT3608~mt ?3608|step ?up~menaikkan tegangan DC~chip boost, induktor, dan PCB~Rp3.000–12.000~induktor menyimpan lalu menaikkan energi~putaran trimpot berlebih bisa merusak beban~atur keluaran dengan multimeter~VIN dan GND ke sumber, VOUT ke beban setelah tegangan diatur.
+Modul GSM SIM800L~sim ?800l?~SMS dan data seluler 2G~chip GSM dan PCB~Rp50.000–100.000~berkomunikasi dengan menara seluler~butuh arus puncak sekitar 2 A; jaringan 2G makin terbatas~perintah AT~Catu 3,7–4,2 V yang kuat, GND disatukan, TX dan RX lewat level yang sesuai.`.split("\n").map(r=>{const[n,p,f,b,h,k,x,c,w]=r.split("~");return{n,re:new RegExp("\\b(?:"+p+")(?:nya)?\\b"),f,b,h,k,x,c,w};}));
+/* menyamakan penulisan jenis layar menjadi kode unik */
+function kodeLayar(n){
+  n=n.replace(/(\d+) ?[x×] ?(\d+)/g,"$1x$2").replace(/\b(1602|2004)\b/g,m=>m==="1602"?"16x2":"20x4");
+  return n.replace(/\b(?:lcd (?:karakter )?)?(i2c )?\b(16x2|20x4)\b( lcd)?( (?:tanpa (?:modul )?(?:i2c|backpack)|tanpa modul|biasa|paralel|(?:(?:dengan|pakai) )?(?:modul )?(?:i2c|backpack)(?: (?:module|modul))?))?( biasa| paralel)?/g,
+    (m,depan,u,_,e="",e2="")=>{const i2c=!/tanpa|biasa|paralel/.test(e+e2)&&(depan||/i2c|backpack/.test(e));return "lcd"+(u==="16x2"?"1602":"2004")+(i2c?"i":"p");}).replace(/\blcd (?=lcd\d)/g,"");
+}
+["LCD 16x2 I2C","LCD 16x2 biasa (paralel)","LCD 20x4 I2C","LCD 20x4 biasa (paralel)"].forEach(nm=>{
+  const i=/I2C/.test(nm);PRF[nm]={g:"layar",s:i?1:3,p:i?"hanya 2 kabel data dan mudah diprogram":"murah tanpa modul tambahan",m:i?"sedikit lebih mahal dan perlu tahu alamat I2C":"kabelnya banyak dan menghabiskan pin",t:new RegExp(i?"mudah|pemula":"murah")};});
+PRF["OLED 0.96 inci SSD1306"]=PRF["Layar OLED"];delete PRF["LCD 16x2"];
 function banding(n){
+  n=kodeLayar(n);
   const minta=/\b(banding\w*|perbandingan|beda\w*|perbedaan|vs|pilih\w*|mana|atau|rekomendasi)\b|lebih (baik|bagus)|paling (bagus|baik)/.test(n);
   if(!minta&&!/\b(sensor suhu|sensor jarak|sensor cahaya|layar|motor|papan|board)\b.*\b(murah|bagus|cocok|terbaik)\b/.test(n))return false;
   const h=[];MP.forEach(e=>{const m=e.re.exec(n);if(m)h.push({e,i:m.index,l:m[0].length});});
@@ -4400,7 +4441,7 @@ function banding(n){
   const grup=[["papan",/\b(papan|board|mikrokontroler)\b/],["suhu",/sensor suhu/],["jarak",/sensor jarak/],["cahaya",/sensor cahaya/],["layar",/\b(layar|display)\b/],["motor",/\bmotor\b/]].find(g=>g[1].test(n));
   if(u.length<2&&grup)u=MP.filter(e=>PRF[e.n]&&PRF[e.n].g===grup[0]);
   if(u.length<2)return false;
-  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}\n  Kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" ("+P(e).s+"/5)":"belum aku nilai"}`+(P(e)?`\n  Kelebihan: ${P(e).p}\n  Kekurangan: ${P(e).m}`:"");
+  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}${e.w?"\n  Cara kerja: "+e.k:""}\n  Kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" ("+P(e).s+"/5)":"belum aku nilai"}`+(P(e)?`\n  Kelebihan: ${P(e).p}\n  Kekurangan: ${P(e).m}`:"");
   const sejenis=u.every(e=>P(e)&&P(e).g===P(u[0]).g);let t;
   if(!sejenis)t=`${u.map(e=>e.n).join(" dan ")} tidak bisa aku adu langsung, karena tugasnya berbeda atau aku belum punya penilaiannya. Pilih sesuai tugas yang kamu butuhkan.\n${u.map(info).join("\n")}`;
   else{
@@ -4414,7 +4455,7 @@ function banding(n){
   $("tC").textContent=t;$("tC").classList.remove("hidden");return true;}
 /* singkatan dan bahasa santai disamakan dulu sebelum dicocokkan */
 const SANTAI={brp:"berapa",brapa:"berapa",hrg:"harga",hrga:"harga",harganya:"harga nya",duit:"rupiah",gmn:"bagaimana",gimana:"bagaimana",gmana:"bagaimana",klo:"kalau",kalo:"kalau",klw:"kalau",gk:"tidak",ga:"tidak",gak:"tidak",nggak:"tidak",enggak:"tidak",ngga:"tidak",tdk:"tidak",pake:"pakai",pke:"pakai",knp:"kenapa",dgn:"dengan",tanpaa:"tanpa",bgs:"bagus",utk:"untuk",buat2:"untuk",dimana:"di mana",dikasi:"dikasih"};
-const rapikan=n=>n.split(" ").map(w=>SANTAI[w]||w).join(" ").replace(/\b(tidak|tak) (pakai|memakai|menggunakan|ada|dikasih|diberi)\b/g,"tanpa").replace(/\bbuat apa\b/g,"untuk apa").replace(/\bras+p?b[ea]r+y( (pi|phi|pai))?\b/g,"raspberry pi");
+const rapikan=n=>n.replace(/\blcd (?=(oled|tft)\b)/g,"").replace(/\b(oled|tft) lcd\b/g,"$1").split(" ").map(w=>SANTAI[w]||w).join(" ").replace(/\b(tidak|tak) (pakai|memakai|menggunakan|ada|dikasih|diberi)\b/g,"tanpa").replace(/\bbuat apa\b/g,"untuk apa").replace(/\bras+p?b[ea]r+y( (pi|phi|pai))?\b/g,"raspberry pi");
 /* pertanyaan yang jawabannya khusus: [pola, judul, jawaban] */
 const UMUM=[
 [/esp ?32.*\b(5 ?v|5 volt|lima volt)\b|\b(5 ?v|5 volt)\b.*esp ?32/,"ESP32 dan 5 volt","ESP32 boleh diberi daya 5 V lewat USB atau pin VIN/5V pada papan DevKit, karena ada regulator. Tetapi pin GPIO hanya untuk 3,3 V. Sinyal 5 V harus diturunkan dengan pembagi tegangan atau level shifter."],
