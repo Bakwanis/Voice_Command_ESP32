@@ -4441,7 +4441,7 @@ function banding(n){
   const grup=[["papan",/\b(papan|board|mikrokontroler)\b/],["suhu",/sensor suhu/],["jarak",/sensor jarak/],["cahaya",/sensor cahaya/],["layar",/\b(layar|display)\b/],["motor",/\bmotor\b/]].find(g=>g[1].test(n));
   if(u.length<2&&grup)u=MP.filter(e=>PRF[e.n]&&PRF[e.n].g===grup[0]);
   if(u.length<2)return false;
-  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}${e.w?"\n  Cara kerja: "+e.k:""}\n  Kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" ("+P(e).s+"/5)":"belum aku nilai"}`+(P(e)?`\n  Kelebihan: ${P(e).p}\n  Kekurangan: ${P(e).m}`:"");
+  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}${e.w?"\n  Cara kerja: "+e.k:""}\n  Kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" ("+P(e).s+"/5)":"belum aku nilai"}`+`\n  Kelebihan: ${nilai(e)[0]}\n  Kekurangan: ${nilai(e)[1]}`;
   const sejenis=u.every(e=>P(e)&&P(e).g===P(u[0]).g);let t;
   if(!sejenis)t=`${u.map(e=>e.n).join(" dan ")} tidak bisa aku adu langsung, karena tugasnya berbeda atau aku belum punya penilaiannya. Pilih sesuai tugas yang kamu butuhkan.\n${u.map(info).join("\n")}`;
   else{
@@ -4463,8 +4463,240 @@ const UMUM=[
 [/(di mana|tempat).*(beli|belinya)|beli.*di mana/,"Tempat membeli","Komponen bisa dibeli di toko elektronik terdekat atau di marketplace seperti Tokopedia dan Shopee. Cek tipe, tegangan, ulasan, dan isi paket sebelum membeli."],
 [/(harga|biaya|modal).*(robot|mochi)|(robot|mochi).*(harga|biaya|modal)/,"Perkiraan biaya robot","Untuk robot dasar: ESP32 Rp45.000–90.000, OLED Rp30.000–60.000, DHT11 Rp10.000–20.000, buzzer Rp2.000–8.000, breadboard Rp8.000–25.000, dan kabel jumper Rp5.000–15.000. Totalnya sekitar Rp100.000–218.000, belum termasuk sumber daya dan casing. Ini perkiraan."]];
 function jawabUmum(n){const u=UMUM.find(x=>x[0].test(n));if(!u)return false;tJudul=u[1];tKode="";tampilTutor(u[1],u[2],"berpikir");return true;}
+/* ===== 1. PERINTAH BACA SENSOR (bukan pertanyaan tentang komponen) ===== */
+const ISIAN=/^(tolong|coba|dong|ya|mochi|robot|sekarang|saat|ini|di|ruangan|kamar|udara|berapa|cek|mengecek|periksa|baca|bacakan|ukur|tampilkan|tunjukkan|lihat|sebutkan|ucapkan|aku|saya|mau|ingin|nya|dan|data|nilai)$/;
+function bacaSensor(n){
+  const w=n.split(" ").filter(x=>!ISIAN.test(x));
+  if(!w.length||!w.every(x=>/^(suhu|temperatur|kelembapan|kelembaban|cahaya)(nya)?$/.test(x)))return false;
+  const mau=[[/suhu|temperatur/,"SUHU","Suhu"],[/lemba/,"HUMIDITY","Kelembapan"],[/cahaya/,"CAHAYA","Cahaya"]].filter(x=>w.some(k=>x[0].test(k)));
+  const judul="Cek "+mau.map(x=>x[2]).join(" dan ");tJudul=judul;tKode="";
+  if(!isConnected()){tampilTutor(judul,"Robot belum tersambung, jadi aku belum bisa membaca sensor. Buka Setelan, isi alamat ESP32 atau sambungkan Bluetooth, lalu ulangi perintahnya.","bingung");return true;}
+  lastSaid=n;tampilTutor(judul,"Membaca sensor…","senang");
+  (async()=>{const h=[];for(const[,kode,nm]of mau){const r=await sendCommand({label:"Cek "+nm,payload:kode});h.push(nm+": "+(typeof r==="string"&&r&&r!=="timeout"&&!/^ok$/i.test(r)?r:"belum ada balasan. Periksa koneksi, kabel sensor, dan program ESP32."));}
+    tampilTutor(judul,h.join("\n"),"senang");})();
+  return true;}
+/* ===== 2. MEMILIH KOMPONEN SESUAI KEBUTUHAN: [pola, judul, jawaban] ===== */
+const REKOM=[
+[/siram|tanaman/,"Penyiram tanaman","Pakai ESP32, sensor kelembapan tanah kapasitif, modul relay, dan pompa mini. Alasannya: sensor membaca tanah, relay menyalakan pompa. Wiring: sensor AOUT ke GPIO34, VCC 3V3; relay IN ke GPIO23. Pompa memakai daya sendiri lewat kontak COM dan NO."],
+[/parkir|ukur jarak|mengukur jarak|tinggi badan/,"Mengukur jarak","Pakai HC-SR04: murah dan cukup teliti. TRIG ke GPIO5. ECHO 5 V harus lewat pembagi tegangan (1 kΩ lalu 2 kΩ ke GND) sebelum ke GPIO18."],
+[/maling|keamanan|deteksi (orang|gerak)|lampu otomatis.*orang/,"Mendeteksi orang","Pakai sensor PIR karena mendeteksi gerakan tubuh. VCC 5 V, GND, OUT ke GPIO27. Tambahkan buzzer untuk alarm."],
+[/lampu (otomatis|jalan|taman)|saat gelap|kalau gelap/,"Lampu otomatis","Pakai LDR dan resistor 10 kΩ sebagai pembagi tegangan, titik tengahnya ke GPIO34. Untuk lampu kecil cukup LED dengan resistor 220 Ω. Lampu PLN perlu relay dan teknisi yang kompeten."],
+[/kebocoran gas|deteksi (gas|asap)/,"Mendeteksi gas","Pakai sensor MQ-2 dan buzzer. Bacaan AO bisa 5 V, jadi turunkan dulu sebelum ke ESP32. Ini untuk belajar, bukan pengganti alarm gas bersertifikat."],
+[/(suhu|temperatur).*(air|kolam|akuarium)|akuarium/,"Suhu air","Pakai DS18B20 versi tahan air. DATA ke GPIO4, resistor 4,7 kΩ antara DATA dan 3V3."],
+[/(monitor|pantau|alat|proyek).*(suhu|kelembapan)|cuaca/,"Pemantau suhu","Pakai DHT22 bila ingin teliti, DHT11 bila ingin murah. DATA ke GPIO4, VCC 3V3, GND. Tampilkan di OLED (SDA 21, SCL 22)."],
+[/pintu|absen|kartu akses/,"Akses pintu","Pakai RFID RC522 dan servo. RC522 wajib 3,3 V. Servo diberi 5 V terpisah dan GND disatukan."],
+[/mobil|robot beroda|line follower|penghindar/,"Robot beroda","Pakai 2 motor DC, driver TB6612 atau L298N, baterai, dan HC-SR04 atau sensor garis. Motor tidak boleh langsung ke pin. GND baterai, driver, dan papan disatukan."],
+[/kamera|cctv|foto/,"Proyek kamera","ESP32-CAM cocok untuk kamera WiFi yang murah. Raspberry Pi cocok bila perlu pengolahan gambar berat."],
+[/(tampilkan|menampilkan).*(gambar|wajah)|layar robot/,"Layar gambar","Pakai OLED 0.96 inci karena bisa gambar dan hanya 2 kabel data."],
+[/(tampilkan|menampilkan).*teks|teks panjang/,"Layar teks","Pakai LCD 20x4 I2C karena muat banyak tulisan dan hemat pin."],
+[/kendali.*(hp|bluetooth)|remote.*hp/,"Kendali dari HP","Pakai ESP32 karena sudah punya WiFi dan Bluetooth. HC-05 hanya perlu bila memakai Arduino."]];
+function rekomendasi(n){
+  if(!/\b(mau|ingin|bikin|buat|membuat|untuk|cocok|rekomendasi)\b|pakai apa|(komponen|sensor|alat) apa/.test(n)||/harga|kode|program/.test(n))return false;
+  const r=REKOM.find(x=>x[0].test(n));if(!r)return false;tJudul=r[1];tKode="";tampilTutor(r[1],r[2],"berpikir");return true;}
+/* ===== 3. TANYA JAWAB KONSEP DAN WIRING: singkat dan beralasan ===== */
+const QA=[
+[/hukum ohm/,"Hukum Ohm","V = I × R. Contoh: 5 V pada 1000 Ω menghasilkan arus 5 mA."],
+[/(rumus|hitung).*daya|apa itu (daya|watt)/,"Daya listrik","P = V × I. Contoh: 5 V dan 0,2 A berarti 1 watt."],
+[/apa itu (arus)$/,"Arus","Arus adalah banyaknya muatan yang mengalir tiap detik, satuannya ampere."],
+[/apa itu tegangan$/,"Tegangan","Tegangan adalah dorongan yang membuat arus mengalir, satuannya volt."],
+[/apa itu pwm/,"PWM","Pin dinyalakan dan dimatikan sangat cepat. Makin lama menyala, makin terang LED atau makin cepat motor."],
+[/apa itu adc|analog.*digital.*(beda|apa)|(beda|perbedaan).*analog/,"Analog dan digital","Digital hanya HIGH atau LOW. Analog bernilai bertingkat dan dibaca ADC, misalnya dari LDR."],
+[/apa itu i2c|jalur i2c/,"I2C","Komunikasi dua kabel, SDA dan SCL. Banyak perangkat bisa berbagi jalur asalkan alamatnya berbeda."],
+[/apa itu spi/,"SPI","Komunikasi cepat memakai SCK, MOSI, MISO, dan satu CS untuk tiap perangkat."],
+[/apa itu uart|apa itu serial/,"UART","Komunikasi serial TX dan RX. TX satu perangkat ke RX perangkat lain, GND disatukan."],
+[/(kenapa|mengapa).*gnd.*(disatukan|digabung|sama)|gnd harus (disatukan|sama)/,"GND disatukan","Tegangan sinyal diukur terhadap GND. Tanpa GND bersama, sinyal tidak punya acuan sehingga kacau."],
+[/sensor.*5 ?(v|volt).*(esp|3 3)|(turunkan|menurunkan).*(sinyal|5 ?v)/,"Sinyal 5 V ke ESP32","Pasang 1 kΩ dari sinyal ke pin, lalu 2 kΩ dari pin ke GND. Hasilnya sekitar 3,3 V."],
+[/(servo|motor).*(restart|reset)|(esp ?32|arduino).*(restart|reset) sendiri/,"Papan restart sendiri","Motor menarik arus besar sehingga tegangan turun. Beri motor daya sendiri dan satukan GND."],
+[/(oled|layar).*(kosong|blank|tidak (tampil|muncul))/,"Layar kosong","Cek VCC dan GND, SDA ke 21, SCL ke 22, lalu jalankan I2C scanner untuk memastikan alamat."],
+[/lcd.*(kotak|kosong|tidak (tampil|muncul))/,"LCD tidak tampil","Putar trimpot kontras di belakang modul. Kalau tetap kosong, cek alamat 0x27 atau 0x3F."],
+[/(dht|sensor suhu).*(nan|gagal|tidak terbaca|error|eror)/,"DHT gagal dibaca","Cek pin DATA sama dengan program, tipe DHT11 atau DHT22 benar, dan beri jeda baca minimal 2 detik."],
+[/gagal (upload|unggah)|tidak bisa (upload|unggah)/,"Gagal unggah","Pakai kabel USB data, pilih papan dan port yang benar. Pada ESP32, tahan tombol BOOT saat muncul Connecting."],
+[/(baterai).*(seri|paralel)/,"Baterai seri dan paralel","Seri menambah tegangan. Paralel menambah kapasitas. Li-ion perlu sel serupa dan rangkaian pengaman."],
+[/(bisa|boleh).*(baterai 9|9 ?v).*(esp|arduino)|baterai 9 ?v/,"Baterai 9 V","Arduino Uno bisa lewat soket DC, tetapi cepat habis. Jangan ke pin 3V3 atau 5V. ESP32 perlu regulator ke 5 V."]];
+function tanyaKonsep(n){const q=QA.find(x=>x[0].test(n));if(!q||/harga/.test(n))return false;tJudul=q[1];tKode="";tampilTutor(q[1],q[2],"berpikir");return true;}
+/* ===== 4. PLUS MINUS: nama~kelebihan~kekurangan ===== */
+const NILAI={};
+`Resistor~murah dan pasti nilainya~membuang daya sebagai panas
+LED~hemat daya dan awet~perlu resistor dan hanya satu arah
+Kapasitor~cepat menyimpan dan melepas muatan~simpanan energinya kecil
+Dioda~melindungi dari arah terbalik~mengurangi tegangan sekitar 0,7 V
+Transistor~kecil dan cepat~arus bebannya terbatas
+MOSFET~efisien untuk beban besar~peka listrik statis
+Potensiometer~nilai mudah diatur~jalurnya bisa aus
+LDR~sangat murah~lambat dan tidak terukur dalam lux
+Termistor~murah dan peka~tidak linear
+Relay~memisahkan beban dari kendali~lambat, berbunyi, kontak bisa aus
+Solid state relay (SSR)~senyap dan cepat~bisa panas dan tipenya khusus AC atau DC
+Buzzer aktif~tinggal diberi tegangan~nada tetap
+Buzzer pasif~bisa memainkan nada~perlu program frekuensi
+Tombol~sederhana dan murah~kontaknya memantul
+Breadboard~tanpa solder~kontak bisa longgar
+Kabel jumper~mudah dibongkar pasang~mudah lepas
+Sensor PIR~hemat daya~tidak mendeteksi orang yang diam
+Sensor sentuh TTP223~tanpa bagian bergerak~bisa terpicu gangguan
+Sensor kelembapan tanah~otomasi penyiraman mudah~perlu dikalibrasi
+Sensor gas MQ~peka dan murah~boros daya dan perlu pemanasan
+Sensor api~respons cepat~terganggu sinar matahari
+Sensor suara~mendeteksi bunyi keras~tidak mengenali kata
+Sensor hujan~murah~jalurnya mudah berkarat
+Water level sensor~mudah dipakai~mudah berkorosi
+RTC~waktu tetap jalan saat mati~bergantung baterai cadangan
+MPU6050~gerak dan putaran dalam satu chip~datanya bisa bergeser
+BME280~suhu, tekanan, kelembapan sekaligus~lebih mahal
+DS18B20~bisa tahan air~hanya mengukur suhu
+IR receiver~kendali jarak jauh murah~harus segaris pandang
+RFID RC522~kartu tanpa sentuhan~jarak baca pendek
+Bluetooth HC05~bisa master atau slave~hanya Bluetooth klasik
+Bluetooth HC-06~mudah dipakai~hanya bisa slave
+Modul BLE HM-10~hemat daya~tidak cocok untuk Bluetooth klasik
+ESP32-CAM~kamera dan WiFi murah~pin sedikit, butuh daya stabil
+Modul GSM SIM800L~SMS tanpa WiFi~hanya 2G dan butuh arus besar
+GPS NEO-6M~posisi di mana saja di luar ruangan~lemah di dalam gedung
+Motor servo~posisi sudut terkendali~putaran terbatas
+Driver motor L298N~kuat dan mudah~boros dan panas
+Driver motor TB6612FNG~efisien dan kecil~arus lebih kecil dari beberapa driver besar
+Driver stepper A4988~langkah halus~arus harus disetel
+OLED 1.3 inci SH1106~layar lebih lega~perlu pustaka SH1106
+Dot matrix MAX7219~terang dan mudah dibaca~resolusi kecil
+LCD grafik 12864 ST7920~layar besar untuk grafik~lambat dan butuh 5 V
+LCD Nokia 5110~hemat daya~kecil dan logika 3,3 V
+Baterai~mudah dibawa~kapasitas terbatas
+Step down LM2596~efisien menurunkan tegangan~ada riak tegangan
+Step up MT3608~menaikkan tegangan~arus keluaran terbatas
+Regulator AMS1117~sederhana dan murah~boros sebagai panas
+Charger TP4056~mengisi Li-ion dengan aman sesuai batas~hanya satu sel
+Multimeter~alat cek serbaguna~salah mode bisa merusak`.split("\n").forEach(r=>{const[n,a,b]=r.split("~");NILAI[n]=[a,b];});
+const nilai=e=>NILAI[e.n]||(PRF[e.n]?[PRF[e.n].p,PRF[e.n].m]:["cocok untuk "+e.f,e.x]);
+function plusMinus(n){
+  if(!/kelebihan|kekurangan|keunggulan|kelemahan|plus minus/.test(n))return false;
+  n=kodeLayar(n);const u=MP.filter(e=>e.re.test(n));const e=u.sort((a,b)=>n.match(b.re)[0].length-n.match(a.re)[0].length)[0]||mpAkhir;
+  if(!e||u.length>1&&/banding|beda|vs|atau/.test(n))return false;
+  const[a,b]=nilai(e);mpAkhir=e;tJudul=e.n;tKode="";tampilTutor(e.n,`Kelebihan: ${a}.\nKekurangan: ${b}.`,"berpikir");return true;}
 const tryTutorLama=tryTutor;
-tryTutor=function(n,asli){n=rapikan(n);return jawabUmum(n)||daftarHarga(n)||banding(n)||mochiPintar(n)||hargaKatalog(n)||tryTutorLama(n,asli);};
+tryTutor=function(n,asli){n=rapikan(n);
+  if(exactCommand(n,c=>!/^TALK:/.test(c.payload)&&!/^(SUHU|HUMIDITY|CAHAYA)$/.test(c.payload)))return false;
+  return bacaSensor(n)||rekomendasi(n)||tanyaKonsep(n)||plusMinus(n)||jawabUmum(n)||daftarHarga(n)||banding(n)||mochiPintar(n)||hargaKatalog(n)||tryTutorLama(n,asli);};
+
+/* ===== ROBO VOX: PERLUASAN PEMAHAMAN PERTANYAAN PEMULA =====
+   Lapisan tambahan ini memperluas variasi bahasa dan maksud pertanyaan
+   tanpa mengubah alur kontrol suara, koneksi ESP32, atau katalog asli.
+*/
+(function(){
+  if (typeof tryTutor !== "function" || typeof ensiJawab !== "function") return;
+  const originalTryTutor = tryTutor;
+
+  // Variasi kata yang lazim muncul saat bertanya lewat mikrofon.
+  const intentTambahan = [
+    [/(\b(vcc|vin|3v3|3\.3v|5v|gnd|ground)\b).*(mana|yang mana|beda|fungsi|arti|sambung|hubung|pasang)|\b(vcc|vin|gnd|ground)\b.*(itu|apa|untuk apa)/i, 3],
+    [/(pinout|susunan pin|urutan pin|letak pin|kaki positif|kaki negatif|kaki plus|kaki minus)/i, 3],
+    [/(cara|bagaimana|gimana).*(menghubungkan|menyambungkan|menyambung|memasang|merangkai|wiring|kabel)|\b(wiring|kabelnya|sambungannya)\b/i, 11],
+    [/(salah pasang|salah sambung|kabel tertukar|pin tertukar|terbalik|korslet|konslet|short circuit)/i, 22],
+    [/(tidak terbaca|nggak terbaca|gagal terbaca|tidak terdeteksi|nggak terdeteksi|tidak merespons|tidak respon|tidak menyala|tidak hidup|tidak jalan|tidak berfungsi)/i, 19],
+    [/(hasil.*(tidak stabil|berubah|acak|loncat)|pembacaan.*(aneh|acak|salah)|nilai.*(naik turun|tidak tetap))/i, 20],
+    [/(berapa.*(volt|tegangan)|tegangan.*berapa|voltase|suplai daya|sumber daya|power supply)/i, 7],
+    [/(berapa.*(ampere|arus|ma)|arus.*berapa|kebutuhan arus|konsumsi arus|daya.*berapa|watt)/i, 8],
+    [/(boleh.*(5 ?v|3[,.]?3 ?v)|aman.*(5 ?v|3[,.]?3 ?v)|logika.*(5 ?v|3[,.]?3 ?v)|level tegangan)/i, 7],
+    [/(perlu.*(resistor|kapasitor|driver|transistor|dioda|pull.?up|pull.?down)|komponen tambahan|komponen pendukung|harus.*(resistor|driver))/i, 14],
+    [/(pin.*(arduino|uno|esp32|pico)|gpio|pin analog|pin digital|pin pwm|pin i2c|pin spi|pin uart)/i, 15],
+    [/(contoh.*(rangkaian|wiring|skema)|skema.*(dasar|sambungan)|diagram.*(kabel|rangkaian))/i, 13],
+    [/(cara.*(tes|test|uji|mengecek|memeriksa)|bagaimana.*(mengetahui|memastikan).*(berfungsi|normal|rusak)|cek.*(komponen|modul|sensor))/i, 18],
+    [/(rusak|mati total|terbakar|gosong|panas berlebihan|bau terbakar)/i, 19],
+    [/(noise|gangguan|interferensi|sinyal.*(terganggu|berisik)|pembacaan.*bergetar)/i, 23],
+    [/(kelebihan|keunggulan|kekurangan|kelemahan|keuntungan|kerugian|plus minus)/i, 25],
+    [/(pilih.*(yang|mana)|mana.*(lebih|bagus|cocok)|cocok.*(untuk|buat)|rekomendasi.*komponen)/i, 26],
+    [/(batas.*(maksimum|minimal)|maksimal.*(tegangan|arus|beban)|batas aman|rating komponen)/i, 27],
+    [/(simpan|penyimpanan|membersihkan|membersihkan|merawat|perawatan|agar awet)/i, 28],
+    [/(sebelum.*(menyalakan|dinyalakan|diberi daya)|checklist|cek akhir|pemeriksaan akhir)/i, 29]
+  ];
+  // Letakkan pola yang lebih spesifik di depan daftar intent lama.
+  if (Array.isArray(ENSI_Q)) {
+    intentTambahan.slice().reverse().forEach(x => ENSI_Q.unshift(x));
+  }
+
+  const intentLanjutan = [
+    [/fungsi|kegunaan|manfaat|untuk apa|dipakai buat apa|tugasnya/i, 1],
+    [/cara kerja|prinsip kerja|bagaimana bekerja|proses kerjanya|mekanisme/i, 2],
+    [/bagian|terminal|kaki|pinout|konfigurasi pin|arti pin/i, 3],
+    [/bentuk|ciri fisik|cara mengenali|seperti apa bentuk/i, 4],
+    [/arti nama|kode tipe|model|varian/i, 5],
+    [/spesifikasi|datasheet|yang perlu diperiksa|sebelum membeli/i, 6],
+    [/arus|ampere|miliampere|watt|daya listrik/i, 8],
+    [/tegangan|volt|voltase|suplai/i, 7],
+    [/polaritas|kutub|arah pemasangan|terbalik/i, 9],
+    [/arduino|uno/i, 10],
+    [/esp ?32|nodemcu|wemos/i, 11],
+    [/raspberry pi pico|pico|rp2040/i, 12],
+    [/rangkaian dasar|contoh rangkaian|skema/i, 13],
+    [/resistor tambahan|driver|kapasitor|pull.?up|pull.?down/i, 14],
+    [/menentukan pin|pin mana|gpio|pin yang cocok/i, 15],
+    [/program|coding|memprogram|kode/i, 16],
+    [/library|pustaka|protokol/i, 17],
+    [/uji|tes|memeriksa|mengecek/i, 18],
+    [/tidak bekerja|tidak menyala|tidak berfungsi|gagal|rusak/i, 19],
+    [/tidak stabil|acak|naik turun|fluktuasi/i, 20],
+    [/hasil keliru|salah baca|pembacaan salah/i, 21],
+    [/kesalahan|salah wiring|salah sambung|salah pasang/i, 22],
+    [/noise|gangguan|interferensi/i, 23],
+    [/suhu|lingkungan|lembap|panas/i, 24],
+    [/beda|perbedaan|banding|vs|keunggulan|kekurangan/i, 25],
+    [/memilih|pemula|cocok|rekomendasi/i, 26],
+    [/batas|maksimum|minimum|rating/i, 27],
+    [/rawat|perawatan|simpan|awet/i, 28],
+    [/checklist|pemeriksaan akhir|sebelum digunakan/i, 29]
+  ];
+
+  function cariIntent(teks){
+    for (const [pola, nomor] of intentLanjutan) {
+      if (pola.test(teks)) return nomor;
+    }
+    return -1;
+  }
+
+  function jawabanTambahan(teks){
+    if (typeof ENSI === "undefined" || !ENSI.g || !ENSI_Q) return false;
+    const hasilKomponen = ensiCari(teks);
+    if (!hasilKomponen) return false;
+
+    // ensiJawab memakai isi ensiklopedia yang telah tertanam di aplikasi.
+    // Jika intent belum dikenali, jawaban pengertian dipakai sebagai pengantar,
+    // bukan mengarang pinout atau rating listrik yang tidak diketahui.
+    const intent = cariIntent(teks);
+    const hasil = ensiJawab(teks, true, null);
+    if (!hasil) return false;
+
+    let isi = hasil[1];
+    if (intent === 11 || intent === 13 || intent === 15) {
+      isi += "\n\nCatatan wiring: jawaban ini merupakan panduan kelompok, bukan pinout universal. Sebelum memasang kabel, cocokkan nama pin dan tegangan dengan tulisan pada modul serta datasheet model yang tepat. Matikan daya saat mengubah sambungan. Jika kamu menyebutkan tipe papan dan nama modulnya, aku bisa membantu menyusun tabel VCC, GND, dan pin sinyal secara lebih spesifik.";
+    } else if (intent === 7 || intent === 8 || intent === 14) {
+      isi += "\n\nJangan menentukan tegangan atau arus hanya dari bentuk modul. Periksa label dan datasheet. Jangan mengambil daya motor, servo, relay, atau beban besar langsung dari GPIO mikrokontroler.";
+    } else if (intent === 19 || intent === 22) {
+      isi += "\n\nLangkah pemeriksaan aman: matikan daya, periksa polaritas VCC/GND, pastikan ground bersama bila diperlukan, cek kabel dan nomor pin, lalu ukur tegangan suplai sebelum menyalakan kembali. Jangan mencoba menaikkan tegangan untuk memaksa modul bekerja.";
+    }
+    tampilTutor(hasil[0], isi, "berpikir");
+    return true;
+  }
+
+  // Jalankan seluruh kemampuan lama terlebih dahulu. Lapisan baru hanya
+  // menangani variasi pertanyaan yang sebelumnya belum tertangkap.
+  window.tryTutor = function(n, asli){
+    const sukses = originalTryTutor.call(this, n, asli);
+    if (sukses) return true;
+    const bersih = (typeof rapikan === "function" ? rapikan(n) : String(n))
+      .toLowerCase().replace(/[?!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
+    if (jawabanTambahan(bersih)) return true;
+
+    // Respons aman jika komponen dikenali tetapi pertanyaannya terlalu umum.
+    if (typeof ensiCari === "function" && ensiCari(bersih)) {
+      tampilTutor("Aku bisa bantu mempelajari komponen itu",
+        "Aku mengenali nama komponennya, tetapi maksud pertanyaanmu belum cukup jelas. Coba tanyakan salah satu hal berikut: fungsi dan kegunaannya, cara kerjanya, arti setiap pin, cara wiring ke Arduino atau ESP32, tegangan dan arus yang dibutuhkan, komponen tambahan, cara menguji, penyebab tidak terbaca, atau kesalahan pemasangan. Sebutkan juga tipe modul yang tertulis pada PCB agar panduan sambungannya tidak keliru.",
+        "berpikir");
+      return true;
+    }
+    return false;
+  };
+})();
+</script>
+
 function tanyaKetik(){
   const i=$("askText"),v=i.value.trim();if(!v)return;
   if(window.speechSynthesis)speechSynthesis.cancel();
