@@ -2406,15 +2406,91 @@ if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pic
 
 /* Perbaiki pelafalan kata asing agar terdengar wajar oleh suara Indonesia */
 const PRON_ID = [
-  [/tic[- ]?tac[- ]?toe/gi, "tik tak to"], [/\bOLED\b/g, "o led"], [/\bESP ?32\b/gi, "e es pe tiga puluh dua"],
+  [/tic[- ]?tac[- ]?toe/gi, "tik tak to"], [/\bOLED\b/g, "o led"], [/\bESP ?32\b/gi, "E. S. P. tiga puluh dua"],
   [/\bRoboVox\b/gi, "robo voks"], [/\bWi-?Fi\b/gi, "wai fai"], [/\bOK\b/g, "oke"], [/\bAI\b/g, "a i"],
-  [/\bDS1302\b/g, "de es seribu tiga ratus dua"], [/\bDHT11\b/g, "de ha te sebelas"], [/\bLDR\b/g, "el de er"],
+  [/\bDS1302\b/g, "D. S. satu tiga nol dua"], [/\bDHT11\b/g, "D. H. T. sebelas"], [/\bLDR\b/g, "L. D. R."],
   [/\bX\b/g, "eks"], [/\bO\b/g, "o"], [/°C/g, " derajat"], [/%/g, " persen"], [/&/g, " dan "], [/\//g, " per "], [/·/g, ","]
 ];
 const PRON_EN = [[/\bRoboVox\b/gi, "Robo Vox"], [/\bESP ?32\b/gi, "E S P 32"], [/\bOLED\b/g, "oh led"], [/°C/g, " degrees"], [/·/g, ","]];
+/* Ubah angka menjadi ucapan Indonesia tanpa mengubah teks yang tampil di layar. */
+function angkaKeKataID(nilai) {
+  const satuan = ["nol","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan","sepuluh","sebelas"];
+  function kecil(n) {
+    if (n < 12) return satuan[n];
+    if (n < 20) return kecil(n - 10) + " belas";
+    if (n < 100) return kecil(Math.floor(n / 10)) + " puluh" + (n % 10 ? " " + kecil(n % 10) : "");
+    if (n < 200) return "seratus" + (n > 100 ? " " + kecil(n - 100) : "");
+    if (n < 1000) return kecil(Math.floor(n / 100)) + " ratus" + (n % 100 ? " " + kecil(n % 100) : "");
+    return "";
+  }
+  function bulat(n) {
+    if (!Number.isFinite(n) || n < 0) return String(n);
+    if (n < 1000) return kecil(n);
+    if (n < 2000) return "seribu" + (n > 1000 ? " " + bulat(n - 1000) : "");
+    if (n < 1000000) return bulat(Math.floor(n / 1000)) + " ribu" + (n % 1000 ? " " + bulat(n % 1000) : "");
+    if (n < 1000000000) return bulat(Math.floor(n / 1000000)) + " juta" + (n % 1000000 ? " " + bulat(n % 1000000) : "");
+    if (n < 1000000000000) return bulat(Math.floor(n / 1000000000)) + " miliar" + (n % 1000000000 ? " " + bulat(n % 1000000000) : "");
+    return String(n);
+  }
+  const raw = String(nilai).trim();
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(raw)) return bulat(Number(raw.replace(/\./g, "")));
+  if (/^\d+,\d+$/.test(raw) || /^\d+\.\d+$/.test(raw)) {
+    const [a,b] = raw.replace(",", ".").split(".");
+    return bulat(Number(a)) + " koma " + b.split("").map(x => satuan[Number(x)]).join(" ");
+  }
+  return bulat(Number(raw));
+}
 function prep(text, lang) {
   let t = String(text).replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, "");
   for (const [re, w] of (lang === "en" ? PRON_EN : PRON_ID)) t = t.replace(re, w);
+  if (lang !== "en") {
+    // Harga dibaca sebagai jumlah utuh dan satuan rupiah, bukan huruf "Rp".
+    t = t.replace(/\bRp\.?\s*([0-9]+(?:\.[0-9]{3})*(?:,[0-9]+)?)/gi, (_, n) => angkaKeKataID(n) + " rupiah");
+    // Nama papan, sensor, pin, dan protokol yang lazim dieja.
+    const pelafalan = [
+      [/\bESP\s*32\b/gi, "E. S. P. tiga puluh dua"], [/\bESP\s*8266\b/gi, "E. S. P. delapan dua enam enam"],
+      [/\bDHT\s*11\b/gi, "D. H. T. sebelas"], [/\bDHT\s*22\b/gi, "D. H. T. dua puluh dua"],
+      [/\bDS\s*1302\b/gi, "D. S. satu tiga nol dua"], [/\bDS\s*3231\b/gi, "D. S. tiga dua tiga satu"],
+      [/\bHC\s*[- ]?05\b/gi, "H. C. nol lima"], [/\bHC\s*[- ]?06\b/gi, "H. C. nol enam"],
+      [/\bGPIO\s*(\d+)\b/gi, (_, n) => "G. P. I. O. " + angkaKeKataID(n)],
+      [/\bVCC\b/gi, "V. C. C."], [/\bGND\b/gi, "G. N. D."], [/\bVIN\b/gi, "V. I. N."],
+      [/\bSDA\b/gi, "S. D. A."], [/\bSCL\b/gi, "S. C. L."], [/\bTXD\b/gi, "T. X. D."], [/\bRXD\b/gi, "R. X. D."],
+      [/\bPWM\b/gi, "P. W. M."], [/\bUART\b/gi, "U. A. R. T."], [/\bSPI\b/gi, "S. P. I."], [/\bI2C\b/gi, "I dua C"],
+      [/\bUSB\b/gi, "U. S. B."], [/\bLED\b/gi, "L. E. D."], [/\bLCD\b/gi, "L. C. D."], [/\bOLED\b/gi, "O. L. E. D."],
+      [/\bADC\b/gi, "A. D. C."], [/\bDAC\b/gi, "D. A. C."], [/\bIC\b/g, "I. C."],
+      [/\bDFPlayer\b/gi, "D. F. Player"], [/\bMAX\s*7219\b/gi, "Maks tujuh dua satu sembilan"],
+      [/\bjumper\b/gi, "jamper"], [/\bdigital\b/gi, "dijital"], [/\bpotentiometer\b/gi, "potensio meter"],
+      [/\bbreadboard\b/gi, "bred bord"], [/\bWi-?Fi\b/gi, "wai fai"],
+      [/\b3V3\b/gi, "tiga koma tiga volt"], [/\b5V\b/gi, "lima volt"],
+      [/\b(\d+)\s*[x×]\s*(\d+)\b/gi, (_, a, b) => angkaKeKataID(a) + " kali " + angkaKeKataID(b)],
+      [/(\d+)\s*mAh\b/gi, (_, n) => angkaKeKataID(n) + " miliampere jam"],
+      [/(\d+)\s*kHz\b/gi, (_, n) => angkaKeKataID(n) + " kilohertz"],
+      [/(\d+)\s*MHz\b/gi, (_, n) => angkaKeKataID(n) + " megahertz"],
+      [/(\d+)\s*GHz\b/gi, (_, n) => angkaKeKataID(n) + " gigahertz"],
+      [/(\d+)\s*µF\b/gi, (_, n) => angkaKeKataID(n) + " mikrofarad"],
+      [/(\d+)\s*kΩ/gi, (_, n) => angkaKeKataID(n) + " kilo ohm"],
+      [/\b(\d+)\s*Ω\b/gi, (_, n) => angkaKeKataID(n) + " ohm"],
+      [/\b(\d+(?:[.,]\d+)?)\s*V\b/gi, (_, n) => angkaKeKataID(n) + " volt"],
+      [/\b(\d+(?:[.,]\d+)?)\s*mA\b/gi, (_, n) => angkaKeKataID(n) + " miliampere"],
+      [/\b(\d+(?:[.,]\d+)?)\s*A\b/g, (_, n) => angkaKeKataID(n) + " ampere"],
+      [/\b(\d+(?:[.,]\d+)?)\s*W\b/gi, (_, n) => angkaKeKataID(n) + " watt"],
+      [/\b(\d+)\s*cm\b/gi, (_, n) => angkaKeKataID(n) + " sentimeter"],
+      [/\b(\d+)\s*mm\b/gi, (_, n) => angkaKeKataID(n) + " milimeter"],
+      [/\b(\d+)\s*ms\b/gi, (_, n) => angkaKeKataID(n) + " milidetik"],
+      [/(\d+(?:[.,]\d+)?)\s*kΩ/gi, (_, n) => angkaKeKataID(n) + " kilo ohm"],
+      [/(\d+(?:[.,]\d+)?)\s*µF\b/gi, (_, n) => angkaKeKataID(n) + " mikrofarad"],
+      [/(\d+(?:[.,]\d+)?)\s*mAh\b/gi, (_, n) => angkaKeKataID(n) + " miliampere jam"],
+      [/(\d+(?:[.,]\d+)?)\s*MHz\b/gi, (_, n) => angkaKeKataID(n) + " megahertz"],
+      [/(\d+(?:[.,]\d+)?)\s*GHz\b/gi, (_, n) => angkaKeKataID(n) + " gigahertz"],
+      [/\b(\d+)\s*ohm\b/gi, (_, n) => angkaKeKataID(n) + " ohm"],
+      [/\b(\d+)\s*volt\b/gi, (_, n) => angkaKeKataID(n) + " volt"],
+      [/\b(\d+)\s*persen\b/gi, (_, n) => angkaKeKataID(n) + " persen"],
+      [/\b(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\b/g, (_, n) => angkaKeKataID(n)]
+    ];
+    for (const [re, w] of pelafalan) t = t.replace(re, w);
+    // Rentang angka dibaca sebagai rentang, bukan tanda baca yang memutus kalimat.
+    t = t.replace(/\s*[–—]\s*/g, " sampai ").replace(/\s*-\s*(?=\w)/g, " ");
+  }
   return t.replace(/\s+/g, " ").trim();
 }
 function speak(text, lang) {
@@ -4441,14 +4517,14 @@ function banding(n){
   const grup=[["papan",/\b(papan|board|mikrokontroler)\b/],["suhu",/sensor suhu/],["jarak",/sensor jarak/],["cahaya",/sensor cahaya/],["layar",/\b(layar|display)\b/],["motor",/\bmotor\b/]].find(g=>g[1].test(n));
   if(u.length<2&&grup)u=MP.filter(e=>PRF[e.n]&&PRF[e.n].g===grup[0]);
   if(u.length<2)return false;
-  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}${e.w?"\n  Cara kerja: "+e.k:""}\n  Kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" ("+P(e).s+"/5)":"belum aku nilai"}`+`\n  Kelebihan: ${nilai(e)[0]}\n  Kekurangan: ${nilai(e)[1]}`;
+  const P=e=>PRF[e.n],info=e=>`• ${e.n}\n  Harga: ${e.h}\n  Kegunaan: ${e.f}${e.w?"\n  Cara kerja: "+e.k:""}\n  Tingkat kesulitan merangkai: ${P(e)?SULIT[P(e).s]+" (skala "+P(e).s+" dari 5)":"belum tersedia"}`+`\n  Kelebihan: ${nilai(e)[0]}\n  Kekurangan: ${nilai(e)[1]}`;
   const sejenis=u.every(e=>P(e)&&P(e).g===P(u[0]).g);let t;
   if(!sejenis)t=`${u.map(e=>e.n).join(" dan ")} tidak bisa aku adu langsung, karena tugasnya berbeda atau aku belum punya penilaiannya. Pilih sesuai tugas yang kamu butuhkan.\n${u.map(info).join("\n")}`;
   else{
     const awal=Object.keys(PRF),urut=[...u].sort((a,b)=>awal.indexOf(a.n)-awal.indexOf(b.n));
     const cocok=urut.find(e=>P(e).t.test(n)),win=cocok||urut[0];
     t=`Pilihanku: ${win.n}. Alasannya: ${P(win).p}. ${cocok?"Ini paling cocok dengan kebutuhan yang kamu sebut.":"Aku menilainya untuk pemakaian umum oleh pemula."}\n`;
-    t+=urut.filter(e=>e!==win).map(e=>`Kenapa bukan ${e.n}: ${P(e).m}. Tetapi ${e.n} layak dipilih kalau kamu butuh ini: ${P(e).p}.`).join("\n");
+    t+=urut.filter(e=>e!==win).map(e=>`Mengapa bukan ${e.n}? Karena ${P(e).m}. Namun, ${e.n} tetap layak dipilih jika kebutuhanmu adalah ${P(e).p}.`).join("\n");
     t+="\n\nRincian:\n"+urut.map(info).join("\n");}
   t+="\nHarga hanya perkiraan.";
   mpAkhir=u[0];tJudul="Perbandingan";tKode="";tampilTutor("Perbandingan",t,"berpikir");
