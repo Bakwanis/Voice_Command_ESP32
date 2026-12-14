@@ -519,7 +519,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 
       <div class="card" id="tutor">
         <h3>🎓 Tutor Mochi</h3>
-        <div class="tip">🎙️ Ketuk mikrofon <b>sekali</b>, lalu ucapkan: “materi apa saja”, “jelaskan transistor”, “aku belum paham”, “materi selanjutnya”, atau “beri aku soal”. Tersedia 75 kelompok komponen dengan 30 pertanyaan tiap kelompok, panduan cara pasang puluhan komponen, dan pertanyaan dasar untuk pemula. Ucapkan misalnya “cara wiring sensor PIR”, “bagaimana cara kerja LDR”, “kenapa LED butuh resistor”, atau “apa itu pull-up”.</div>
+        <div class="tip">🎙️ Ketuk mikrofon <b>sekali</b>, lalu ucapkan: “materi apa saja”, “jelaskan transistor”, “aku belum paham”, “materi selanjutnya”, atau “beri aku soal”. Tersedia ensiklopedia 75 kelompok utama dan 8 kelompok tambahan, pertanyaan dasar, panduan pemasangan, serta materi pemula. Jawaban dan kata kunci dicocokkan berdasarkan topik, bukan sekadar satu kata umum. Ucapkan misalnya “cara wiring sensor PIR”, “bagaimana cara kerja LDR”, “kenapa LED butuh resistor”, atau “apa itu pull-up”.</div>
         <div id="tA" class="mt-12" style="white-space:pre-line;line-height:1.65">Halo! Aku Mochi. Silakan ajukan pertanyaan lewat mikrofon.</div>
         <pre id="tC" class="log mt-8 hidden"></pre>
       </div>
@@ -2560,8 +2560,10 @@ function speak(text, lang) {
   window.antreanUcap = potong.map((teks, i) => {
     const x = new SpeechSynthesisUtterance(teks);
     x.lang = u.lang; if (v) x.voice = v; x.rate = u.rate; x.pitch = 1;
-    if (i === potong.length - 1) x.onend = finishSpeech;
-    x.onerror = finishSpeech;
+    if (i === potong.length - 1) {
+      x.onend = finishSpeech;
+      x.onerror = finishSpeech;
+    }
     return x;
   });
   window.antreanUcap.forEach(x => speechSynthesis.speak(x));
@@ -3523,7 +3525,10 @@ const KASUS=[
 ];
 let tAntre=[],tKode="";
 function tampilTutor(judul,isi,emo){
-  $("tA").textContent=judul+"\n"+isi; $("tC").classList.add("hidden");
+  const pct=Number(window.__tutorMatchPct);
+  const confidence=Number.isFinite(pct)&&pct>0?"Kecocokan kata kunci: "+Math.round(pct)+"%\\n":"";
+  window.__tutorMatchPct=null;
+  $("tA").textContent=judul+"\\n"+confidence+isi; $("tC").classList.add("hidden");
   tAntre=isi.match(/[^.!?\n]+(?:[.!?]+(?=\s|$)|\n|$)|[^\n]+?[.!?]+/g)||[isi];
   bacaTutor(); setFace("happy",2500); toRobot("EMO:"+(emo||"senang"));
   $("feedback").classList.add("hidden"); log("🎓 "+judul);
@@ -3531,6 +3536,23 @@ function tampilTutor(judul,isi,emo){
 function bacaTutor(){
   const b=tAntre.splice(0).join(" ");
   speak(b.replace(/•/g,""),"id");
+}
+function pilihMateriTutor(teks){
+  const q=normalize(teks), qt=[...new Set(q.split(" ").filter(w=>w.length>2))];
+  const stop=new Set("apa itu yang dan atau dalam pada untuk dari dengan ke di bagaimana gimana kenapa mengapa jelaskan terangkan fungsi cara kerja dasar materi tentang belajar aku saya mochi".split(" "));
+  const candidates=[];
+  for(const item of MATERI){
+    let re;try{re=new RegExp(item[0],"i");}catch(_){continue;}
+    if(!re.test(q))continue;
+    const patternWords=[...new Set(normalize(item[0].replace(/\\\\[bBdDsSwW]/g," ").replace(/[^a-z0-9 ]/g," ")).split(" ").filter(w=>w.length>2&&!stop.has(w)))];
+    const hits=patternWords.filter(w=>qt.includes(w));
+    const score=hits.length*10+Math.min(8,hits.reduce((a,w)=>a+w.length,0)/4);
+    candidates.push({item,score,hits:hits.length});
+  }
+  candidates.sort((a,b)=>b.score-a.score||b.hits-a.hits);
+  if(!candidates.length)return null;
+  if(candidates.length>1&&candidates[0].hits===1&&candidates[1].score>=candidates[0].score-1)return null;
+  return candidates[0].item;
 }
 function tryTutor(n,asli){
   n=koreksiTutor(n);
@@ -3552,7 +3574,7 @@ function tryTutor(n,asli){
   const u=jawabHukumUkur(n);
   if(u){tampilTutor("Penjelasan listrik",u,"berpikir");return true;}
   if(!/\b(apa itu|apakah itu|apa bedanya|perbedaan|bagaimana|gimana|cara (membuat|merakit|pakai|menggunakan)|jelaskan|terangkan|ajari|ajarkan|belajar|materi|tentang|fungsi|kegunaan|cara kerja|bagaimana cara kerja|kenalkan)\b/.test(n))return false;
-  const m=MATERI.find(x=>new RegExp("\\b("+x[0]+")(nya)?\\b").test(n));
+  const m=pilihMateriTutor(n);
   if(!m||/\b(sekarang|saat ini)\b/.test(n))return false;
   tJudul=m[1]; if(JALUR.includes(tJudul))tLangkah=JALUR.indexOf(tJudul);
   tKode=m[3]||"";
@@ -3966,15 +3988,43 @@ function ensiIndex(){
   return ENSI_IDX;
 }
 function ensiCari(n){
-  ENSI_SIN.forEach(x=>n=n.replace(x[0],x[1]));
-  const n2=n.replace(/\b(ke|dengan|pada|di|untuk|memakai|pakai|dipakai|bersama|ke dalam)\s+(esp ?32|arduino( uno)?|raspberry pi pico|pico|uno)\b.*$/,"").trim()||n;
-  const pad=" "+n2+" ", sq=n2.replace(/ /g,"");let best=null,bl=0;
-  for(const[k,gi,c,kode]of ensiIndex()){
-    const ok=kode?(k.length>=4&&sq.includes(k)):(pad.includes(" "+k+" ")||pad.includes(" "+k+"nya "));
-    if(!ok)continue; const sk=k.length+(kode?1:0);
-    if(sk>bl||(sk===bl&&((c===null&&best[1]!==null)||(c===null===(best[1]===null)&&ENSI.g[gi][3].length<ENSI.g[best[0]][3].length)))){best=[gi,c,sk];bl=sk;}
-  }
-  return best;
+  // Pencarian token-per-token dengan bobot kata yang lebih spesifik.
+  let q=normalize(String(n||""));
+  ENSI_SIN.forEach(x=>{q=q.replace(x[0],x[1]);});
+  const stop=new Set("apa apakah itu yang dan atau dalam pada untuk dari dengan ke di adalah merupakan bagaimana gimana mengapa kenapa jelaskan terangkan tolong saya aku mau bisa fungsi utama cara kerja dasar elektronika komponen rangkaian tentang berapa tegangan volt arus ampere daya watt wiring pasang pemasangan sambung hubung pin kaki contoh skema spesifikasi alat masalah rusak error stabil noise uji cek pengujian perbedaan beda proyek harga polaritas bentuk fisik model tipe jenis nama kode arti program coding library protokol perlu butuh".split(" "));
+  const tokens=q.split(" ").filter(w=>w.length>1&&!stop.has(w));
+  if(!tokens.length)return null;
+  const unique=[...new Set(tokens)], all=[];
+  ENSI.g.forEach((g,gi)=>{
+    all.push({gi,component:null,phrase:normalize(g[1]),words:[...new Set(normalize(g[1]).split(" ").filter(w=>w.length>1&&!stop.has(w)))]});
+    (g[3]||[]).forEach(c=>{
+      const aliases=[c,...String(c).split(/[\\/]/).map(x=>x.trim()).filter(Boolean)];
+      aliases.forEach(label=>{
+        const phrase=normalize(String(label).replace(/\\(.*?\\)/g," "));
+        const words=[...new Set(phrase.split(" ").filter(w=>w.length>1&&!stop.has(w)))];
+        if(words.length)all.push({gi,component:c,phrase,words});
+      });
+    });
+  });
+  const df={};
+  all.forEach(c=>new Set(c.words).forEach(w=>df[w]=(df[w]||0)+1));
+  const weight=w=>1+Math.log((all.length+1)/((df[w]||0)+1));
+  const queryWeight=unique.reduce((a,w)=>a+weight(w),0)||1;
+  const scored=all.map(c=>{
+    const hit=unique.filter(w=>c.words.includes(w));
+    if(!hit.length)return null;
+    const matched=hit.reduce((a,w)=>a+weight(w),0);
+    const labelWeight=c.words.reduce((a,w)=>a+weight(w),0)||1;
+    let score=100*(0.68*matched/labelWeight+0.32*matched/queryWeight);
+    if(c.phrase.length>=4&&q.includes(c.phrase))score=Math.min(100,score+18);
+    if(c.words.some(w=>/[0-9]/.test(w)&&unique.includes(w)))score=Math.min(100,score+12);
+    return {...c,score,hit};
+  }).filter(Boolean).sort((a,b)=>b.score-a.score||b.hit.length-a.hit.length);
+  if(!scored.length||scored[0].score<34)return null;
+  const best=scored[0];
+  const ambiguous=scored.some(x=>x.gi!==best.gi&&Math.abs(x.score-best.score)<5);
+  if(ambiguous&&best.hit.length===1&&!q.includes(best.phrase))return null;
+  return [best.gi,best.component,Math.round(best.score)];
 }
 function ensiTeks(gi,i){const g=ENSI.g[gi];return g[4][i].map(x=>ENSI.s[x]).filter(s=>!/mencakup|tercantum pada katalog|dalam katalog ini/i.test(s)).join(" ");}
 /* mengembalikan [judul, isi] atau null. paksa=true: bila tidak ada kata tanya khusus, jawab pengertian */
@@ -4755,10 +4805,12 @@ tryTutor=function(n,asli){n=rapikan(n);
   // Jalankan seluruh kemampuan lama terlebih dahulu. Lapisan baru hanya
   // menangani variasi pertanyaan yang sebelumnya belum tertangkap.
   window.tryTutor = function(n, asli){
+    const bersih = (typeof rapikan === "function" ? rapikan(n) : String(n))
+      .toLowerCase().replace(/[?!.,;:]+/g, " ").replace(/\\s+/g, " ").trim();
+    const kecocokan = (typeof ensiCari === "function" ? ensiCari(bersih) : null);
+    window.__tutorMatchPct = kecocokan ? kecocokan[2] : null;
     const sukses = originalTryTutor.call(this, n, asli);
     if (sukses) return true;
-    const bersih = (typeof rapikan === "function" ? rapikan(n) : String(n))
-      .toLowerCase().replace(/[?!.,;:]+/g, " ").replace(/\s+/g, " ").trim();
     if (jawabanTambahan(bersih)) return true;
 
     // Respons aman jika komponen dikenali tetapi pertanyaannya terlalu umum.
@@ -4768,6 +4820,7 @@ tryTutor=function(n,asli){n=rapikan(n);
         "berpikir");
       return true;
     }
+    window.__tutorMatchPct = null;
     return false;
   };
 })();
