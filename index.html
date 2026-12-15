@@ -4816,6 +4816,144 @@ var FAQ_ENT=('A1:arduino,uno,nano,mega,leonardo,pro mini,pico,raspberry pi pico,
 'F1:led strip,ws2812b,neopixel,tm1637,dot matrix,hub75,matrix led,layar led|J1:spi flash,pewaktu,emmc|M1:terminal block,konektor,usb connector,rj45,limit switch,mikroswitch,microswitch,reed switch,sakelar|O1:level shifter,logic level shifter,ssr module,i2c isolator,signal conditioner|P1:arduino ide,platformio,vscode,visual studio code,espidf,micropython,thonny,kicad,fritzing,easyeda,ltspice,software|R1:tactile switch,slide switch,tombol tekan|R2:potensiometer,potentiometer,potensio,trimpot,trimmer,variable resistor,resistor variabel|R3:sekring,fuse,polyfuse,ptc fuse,blade fuse,thermal fuse,fuse holder|R4:trafo,transformator,transformer,flyback|R5:relay,kontaktor,contactor,ssr,solid state relay|R6:baterai,battery,battery holder,tempat baterai,holder baterai,18650,lipo,li ion|R7:pcb,solder pad,penyolderan,menyolder,soldering|R8:ground,gnd,vcc,rail suplai,test point,common ground');
 var FAQ_PAPAN=new Set('esp32 esp8266 arduino uno nano mega pico raspberry rp2040 stm32'.split(' '));
 
+/* ===== JAWABAN KHUSUS PER KOMPONEN (d=apa itu, f=fungsi, w=cara kerja, p=cara pasang, u=cara uji, m=tidak bekerja) ===== */
+var FAQ_KB=[
+{n:'LED',k:['led','lampu led','dioda led'],
+d:'LED (Light Emitting Diode) adalah dioda yang memancarkan cahaya ketika arus mengalir searah dari anoda (+) ke katoda (−).',
+f:'LED dipakai sebagai lampu indikator (daya, status, sinyal), penerangan, dan bagian dari tampilan seperti seven-segment atau LED matrix.',
+w:'LED adalah sambungan semikonduktor P-N. Saat tegangan maju melewati ambangnya (sekitar 1,8 V untuk merah hingga sekitar 3,3 V untuk biru/putih), elektron dan hole bertemu di sambungan dan melepaskan energi berupa cahaya. Makin besar arus, makin terang, tetapi arus harus dibatasi resistor seri karena LED tidak membatasi arusnya sendiri. Bila dipasang terbalik, LED tidak menyala.',
+p:'Kaki panjang (anoda) ke sumber atau pin keluaran lewat resistor seri, kaki pendek (katoda, sisi badan yang pipih) ke GND. Rumus resistor: R = (Vsumber − Vf) ÷ I. Contoh 3,3 V, Vf ±2 V, arus 10 mA menghasilkan ±130 Ω; resistor 220 Ω aman. Untuk 5 V, 330 Ω aman. LED berpolaritas: terbalik tidak menyala.',
+u:'Pakai multimeter mode dioda: probe merah ke anoda, hitam ke katoda. LED yang baik menyala redup dan terbaca sekitar 1,6–3 V; terbalik terbaca OL.',
+m:'Jika LED tidak menyala: cek polaritas, pastikan ada resistor dengan nilai tidak terlalu besar, pastikan pin sudah diatur OUTPUT dan bernilai HIGH, cek GND tersambung, lalu coba LED lain.'},
+{n:'resistor',k:['resistor','hambatan','tahanan','resistansi'],
+d:'Resistor adalah komponen pasif yang menghambat aliran arus listrik. Nilainya dinyatakan dalam ohm (Ω).',
+f:'Resistor membatasi arus (misalnya untuk LED), membagi tegangan, serta menjadi pull-up atau pull-down pada pin input.',
+w:'Bahan resistif membatasi gerak muatan sehingga sebagian energi berubah menjadi panas. Hubungannya mengikuti hukum Ohm: V = I × R. Makin besar nilai R, makin kecil arus untuk tegangan yang sama.',
+p:'Resistor tidak berpolaritas, jadi boleh dipasang bolak-balik. Pasang seri dengan beban untuk membatasi arus, atau antara pin dan 3V3/GND sebagai pull-up/pull-down (umumnya 10 kΩ). Periksa nilai lewat gelang warna atau multimeter, dan perhatikan kemampuan daya (misalnya 1/4 W).',
+u:'Lepas satu kaki dari rangkaian, lalu ukur dengan multimeter mode Ω. Nilainya harus mendekati nilai tertera sesuai toleransi (gelang emas ±5%, perak ±10%).'},
+{n:'kapasitor',k:['kapasitor','kondensator','capacitor','elco'],
+d:'Kapasitor adalah komponen pasif yang menyimpan muatan listrik sementara di antara dua pelat. Satuannya farad (F).',
+f:'Kapasitor menyaring dan meratakan tegangan (decoupling), membentuk penundaan waktu bersama resistor, dan meneruskan sinyal berubah sambil menahan DC (kopling).',
+w:'Dua pelat konduktor dipisahkan isolator (dielektrik). Saat diberi tegangan, muatan menumpuk di pelat sampai tegangan kapasitor sama dengan sumber; saat sumber dilepas, muatan itu bisa dilepas kembali. Pada DC yang stabil kapasitor menahan arus, sedangkan pada sinyal yang berubah ia meloloskannya.',
+p:'Kapasitor elektrolit berpolaritas: kaki panjang (+), kaki dengan strip (−) ke GND. Dipasang terbalik atau melebihi tegangan rating, ia bisa panas, bocor, bahkan meledak. Kapasitor keramik tidak berpolaritas. Untuk decoupling, pasang dekat pin catu IC (misalnya 100 nF).',
+u:'Pakai multimeter dengan mode kapasitansi bila ada. Kapasitor yang menggembung, bocor, atau kapasitansinya jauh di bawah nilai tertera sebaiknya diganti.'},
+{n:'dioda',k:['dioda','diode','zener','schottky'],
+d:'Dioda adalah komponen semikonduktor yang mengalirkan arus hanya satu arah, dari anoda ke katoda.',
+f:'Dioda dipakai untuk menyearahkan AC menjadi DC, melindungi dari polaritas terbalik, meredam lonjakan pada beban induktif (relay, motor), dan dioda Zener untuk referensi tegangan.',
+w:'Sambungan P-N mengalirkan arus saat bias maju melewati ambangnya (sekitar 0,6–0,7 V untuk silikon, lebih rendah untuk Schottky). Pada bias mundur arus nyaris nol sampai tegangan breakdown tercapai.',
+p:'Garis pada badan dioda menandai katoda. Arus mengalir dari anoda ke katoda. Pada relay atau motor, pasang dioda paralel dengan kumparan, arahnya terbalik terhadap catu (katoda ke sisi +) untuk meredam lonjakan.',
+u:'Multimeter mode dioda: arah maju terbaca sekitar 0,5–0,7 V (silikon), arah terbalik terbaca OL. Terbaca di kedua arah atau OL di kedua arah berarti rusak.'},
+{n:'transistor',k:['transistor','bjt','npn','pnp'],
+d:'Transistor adalah komponen semikonduktor tiga kaki yang bisa berfungsi sebagai saklar elektronik atau penguat. BJT punya kaki basis, kolektor, dan emitor.',
+f:'Transistor dipakai sebagai saklar untuk beban yang lebih besar dari kemampuan pin mikrokontroler (relay, buzzer, motor kecil, LED daya) dan sebagai penguat sinyal.',
+w:'Pada BJT NPN, arus kecil yang masuk ke basis mengatur arus yang jauh lebih besar dari kolektor ke emitor. Tanpa arus basis transistor mati (saklar terbuka); dengan arus basis cukup ia jenuh (saklar tertutup). Sebagai penguat, perubahan kecil arus basis menghasilkan perubahan besar arus kolektor.',
+p:'Sebagai saklar NPN: emitor ke GND, beban antara +V dan kolektor, pin mikrokontroler ke basis lewat resistor (sekitar 1 kΩ). Susunan kaki berbeda tiap tipe, jadi cek datasheet. Beban induktif perlu dioda flyback.',
+u:'Mode dioda multimeter: pada NPN, probe merah di basis dan hitam ke kolektor atau emitor terbaca sekitar 0,6 V; arah sebaliknya OL. Hasil lain menandakan transistor rusak.'},
+{n:'MOSFET',k:['mosfet','fet','irf520','irlz44n'],
+d:'MOSFET adalah transistor efek medan yang dikendalikan tegangan pada kaki gate; kakinya gate, drain, dan source.',
+f:'MOSFET dipakai sebagai saklar beban arus besar dengan panas kecil (motor, LED strip, pompa), pengaturan PWM, dan pengatur daya.',
+w:'Tegangan antara gate dan source membentuk kanal penghantar antara drain dan source. Pada N-channel, jika tegangan gate cukup di atas ambang (Vgs(th)), kanal terbuka dan arus mengalir dari drain ke source. Gate hampir tidak menarik arus, hanya bersifat kapasitif.',
+p:'N-channel sebagai saklar sisi bawah: source ke GND, beban antara +V dan drain, gate ke pin lewat resistor kecil (±100 Ω) dan resistor 10 kΩ dari gate ke GND. Untuk ESP32/Arduino 3,3 V pilih MOSFET logic-level seperti IRLZ44N; IRF520 butuh tegangan gate sekitar 10 V.'},
+{n:'potensiometer',k:['potensiometer','potentiometer','potensio','trimpot'],
+d:'Potensiometer adalah resistor variabel tiga kaki yang nilainya bisa diubah dengan memutar atau menggeser.',
+f:'Potensiometer dipakai sebagai pengatur volume atau kecerahan dan sebagai input analog ke mikrokontroler.',
+w:'Dua ujung jalur resistif bernilai tetap, sedangkan kaki tengah (wiper) bergeser di sepanjang jalur. Wiper berfungsi sebagai pembagi tegangan, sehingga tegangannya berubah dari 0 V sampai Vcc mengikuti putaran.',
+p:'Kaki luar ke 3V3 dan GND, kaki tengah ke pin ADC. Pada ESP32 gunakan pin ADC1 (misalnya GPIO34) bila Wi-Fi aktif.'},
+{n:'relay',k:['relay','modul relay'],
+d:'Relay adalah saklar yang digerakkan elektromagnet sehingga rangkaian kontrol terpisah dari rangkaian beban.',
+f:'Relay mengendalikan beban bertegangan atau berarus besar (lampu, pompa, solenoid) dari sinyal kecil mikrokontroler.',
+w:'Arus pada kumparan menimbulkan medan magnet yang menarik tuas dan memindahkan kontak dari NC ke NO. Kontaknya terisolasi dari kumparan, jadi beban dan kontrol terpisah.',
+p:'Modul relay: VCC dan GND ke catu (umumnya 5 V), IN ke pin mikrokontroler. Beban lewat COM dan NO (menyala saat relay aktif) atau NC. Banyak modul aktif LOW. Tegangan listrik rumah berbahaya; jangan dikerjakan tanpa pengetahuan keselamatan.'},
+{n:'LDR',k:['ldr','fotoresistor','photoresistor','sensor cahaya'],
+d:'LDR (Light Dependent Resistor) adalah resistor yang hambatannya turun ketika cahaya makin terang.',
+f:'LDR dipakai untuk mendeteksi terang atau gelap, misalnya lampu otomatis dan sensor cahaya sederhana.',
+w:'Bahan semikonduktor pada LDR menghasilkan lebih banyak pembawa muatan saat terkena cahaya, sehingga hambatannya turun. Gelap berhambatan tinggi, terang berhambatan rendah.',
+p:'Buat pembagi tegangan: LDR seri dengan resistor tetap (misalnya 10 kΩ) antara 3V3 dan GND, titik tengahnya ke pin analog. LDR tidak berpolaritas.'},
+{n:'motor servo',k:['servo','sg90','mg90s','motor servo'],
+d:'Servo adalah motor dengan kendali posisi sudut; di dalamnya ada motor DC, gearbox, potensiometer umpan balik, dan rangkaian kontrol.',
+f:'Servo dipakai untuk menggerakkan lengan robot, kemudi, atau pintu kecil ke sudut tertentu.',
+w:'Sinyal PWM (pulsa sekitar 1–2 ms setiap 20 ms) menentukan sudut target. Rangkaian kontrol membandingkannya dengan posisi dari potensiometer dan memutar motor sampai sudutnya sama.',
+p:'Kabel coklat/hitam ke GND, merah ke +5 V, oranye/kuning ke sinyal. Beri catu 5 V terpisah yang cukup arusnya (jangan dari pin 3V3 ESP32) dan sambungkan GND bersama. Sinyal ke pin PWM.',
+m:'Servo bergetar atau tidak bergerak biasanya karena catu kurang arus, GND tidak bersama, atau pin sinyal salah. Coba catu eksternal 5 V dan sambungkan GND-nya ke mikrokontroler.'},
+{n:'motor DC',k:['motor dc','dinamo','motor'],
+d:'Motor DC mengubah listrik arus searah menjadi putaran.',
+f:'Motor DC dipakai sebagai penggerak roda, kipas, dan pompa kecil.',
+w:'Arus pada kumparan rotor di dalam medan magnet menghasilkan gaya yang memutar rotor. Sikat dan komutator membalik arah arus tiap setengah putaran agar putaran tetap searah. Tegangan menentukan kecepatan; membalik polaritas membalik arah putar.',
+p:'Jangan sambung langsung ke pin mikrokontroler. Gunakan driver (L298N, TB6612) atau transistor/MOSFET dengan catu sendiri, GND bersama, dan dioda flyback bila memakai transistor.'},
+{n:'sensor ultrasonik HC-SR04',k:['hcsr04','sr04','ultrasonic','sensor jarak'],
+d:'HC-SR04 adalah sensor jarak ultrasonik dengan empat kaki: VCC, TRIG, ECHO, dan GND.',
+f:'HC-SR04 mengukur jarak benda di depannya, sekitar 2 cm sampai 4 m.',
+w:'TRIG diberi pulsa sekitar 10 µs, modul memancarkan gelombang ultrasonik 40 kHz, lalu pin ECHO bernilai HIGH selama waktu pantulan kembali. Jarak = waktu × kecepatan suara (±343 m/s) ÷ 2.',
+p:'VCC 5 V, GND, TRIG ke pin output, ECHO ke pin input. ECHO berlogika 5 V, jadi untuk ESP32 gunakan pembagi tegangan (misalnya 1 kΩ dan 2 kΩ) atau level shifter.',
+m:'Pembacaan salah biasanya karena benda terlalu dekat (kurang dari 2 cm), permukaan miring atau empuk, catu kurang stabil, atau ECHO 5 V langsung ke pin 3,3 V.'},
+{n:'sensor PIR',k:['pir','hcsr501','sensor gerak'],
+d:'Sensor PIR mendeteksi gerakan makhluk hidup lewat perubahan radiasi inframerah.',
+f:'Sensor PIR dipakai untuk alarm gerakan dan lampu otomatis.',
+w:'Dua elemen piroelektrik membandingkan inframerah di zona deteksi. Saat sumber panas seperti tubuh bergerak melintas, selisihnya memicu keluaran menjadi HIGH.',
+p:'VCC 5 V, GND, OUT ke pin input digital. Setelah dinyalakan, tunggu sekitar 30–60 detik untuk pemanasan. Potensiometer di modul mengatur sensitivitas dan lama keluaran bertahan.'},
+{n:'sensor DHT11',k:['dht11','dht22','dht'],
+d:'DHT11 adalah sensor digital suhu dan kelembapan yang murah dengan satu kabel data.',
+f:'DHT11 membaca suhu dan kelembapan udara ruangan, dengan akurasi kasar sekitar ±2 °C dan ±5%.',
+w:'Elemen kelembapan dan termistor dibaca chip di dalamnya, lalu hasilnya dikirim sebagai data digital lewat satu kabel data.',
+p:'Pin VCC (3,3–5 V), DATA, GND. DATA ke pin GPIO; bila bukan modul 3 pin, pasang pull-up 10 kΩ ke VCC. Gunakan library DHT dan jangan membaca lebih cepat dari sekitar sekali per detik.',
+m:'DHT11 sering terbaca NaN bila kabel DATA salah pin, pull-up tidak ada, catu kurang stabil, atau pembacaan terlalu cepat. Cek juga library dan tipe sensor (DHT11 atau DHT22) di kode.'},
+{n:'breadboard',k:['breadboard','protoboard','project board'],
+d:'Breadboard adalah papan percobaan untuk merangkai komponen tanpa solder.',
+f:'Breadboard dipakai untuk membuat dan menguji rangkaian sementara.',
+w:'Lima lubang dalam satu baris terhubung oleh strip logam di bawahnya, sedangkan rel di tepi (+ dan −) terhubung memanjang. Komponen yang ditancapkan pada strip yang sama jadi terhubung.',
+p:'Jangan menaruh dua kaki yang tidak ingin disambung pada baris yang sama. Hubungkan rel + dan − ke catu, dan sambungkan GND semua papan. Pada beberapa breadboard rel terputus di tengah.'},
+{n:'ESP32',k:['esp32','esp'],
+d:'ESP32 adalah mikrokontroler dual-core dengan Wi-Fi dan Bluetooth bawaan, berlogika 3,3 V.',
+f:'ESP32 dipakai untuk proyek IoT, kontrol nirkabel, dan otomasi.',
+w:'Prosesor menjalankan program dari memori flash, membaca dan menulis pin GPIO, sedangkan radio Wi-Fi/Bluetooth menangani komunikasi nirkabel.',
+p:'Beri daya lewat USB (5 V) atau pin VIN. Semua GPIO bertegangan 3,3 V dan tidak toleran 5 V. GPIO 34–39 hanya input, dan GPIO 6–11 terhubung ke flash sehingga jangan dipakai.'},
+{n:'Arduino Uno',k:['arduino','uno','arduino uno'],
+d:'Arduino Uno adalah papan mikrokontroler ATmega328P berlogika 5 V yang populer untuk belajar.',
+f:'Arduino Uno dipakai untuk membaca sensor dan mengendalikan LED, motor, dan modul lain.',
+w:'Mikrokontroler menjalankan sketch dari memori flash, membaca input dan menulis output lewat pin digital dan analog.',
+p:'Beri daya lewat USB atau jack DC 7–12 V. Pin berlogika 5 V; arus per pin sebaiknya tidak lebih dari 20 mA (maksimum mutlak 40 mA).'},
+{n:'OLED SSD1306',k:['oled','ssd1306','layar oled'],
+d:'OLED SSD1306 adalah layar kecil, umumnya 128×64 piksel, yang biasa memakai antarmuka I2C.',
+f:'Layar ini menampilkan teks, angka, atau gambar sederhana dari mikrokontroler.',
+w:'Tiap piksel menyala sendiri sehingga tanpa backlight. Chip SSD1306 menerima perintah dan data lewat I2C dan menulisnya ke memori tampilan.',
+p:'VCC 3,3 V (banyak modul menerima 3,3–5 V), GND, SDA, SCL. Pada ESP32 umumnya SDA GPIO21 dan SCL GPIO22. Alamat I2C biasanya 0x3C. Gunakan library Adafruit_SSD1306 atau U8g2.',
+m:'Layar kosong biasanya karena alamat I2C salah, SDA dan SCL tertukar, catu kurang, atau library tidak sesuai. Jalankan I2C scanner untuk mengecek alamat.'},
+{n:'push button',k:['push button','pushbutton','tombol','saklar'],
+d:'Push button adalah saklar yang terhubung hanya selama ditekan.',
+f:'Push button dipakai sebagai input perintah, reset, atau pemilih menu.',
+w:'Saat ditekan, kontak logam menutup dan menghubungkan dua sisi tombol; saat dilepas, pegas membukanya lagi.',
+p:'Satu kaki ke pin input, kaki di seberangnya ke GND, lalu aktifkan INPUT_PULLUP; tombol terbaca LOW saat ditekan. Pada tombol 4 kaki, dua pasang kaki sudah terhubung di dalam.'},
+{n:'baterai Li-ion 18650',k:['18650','li ion','lipo','baterai'],
+d:'Baterai Li-ion 18650 adalah sel isi ulang berbentuk silinder dengan tegangan nominal 3,7 V.',
+f:'Baterai ini menjadi sumber daya portabel untuk proyek mikrokontroler.',
+w:'Ion lithium berpindah antara elektroda saat discharge (memberi daya) dan saat charge (diisi).',
+p:'Tegangan penuh 4,2 V; jangan dikosongkan di bawah sekitar 3,0 V. Gunakan modul pengisi dengan proteksi (misalnya TP4056 dengan proteksi), perhatikan polaritas, dan jangan menghubungsingkat.'},
+{n:'driver motor L298N',k:['l298n','driver motor'],
+d:'L298N adalah modul driver motor H-bridge ganda untuk dua motor DC.',
+f:'Modul ini mengatur arah dan kecepatan motor DC dari sinyal mikrokontroler.',
+w:'H-bridge berisi empat saklar. Pin IN1/IN2 menentukan arah putar, sedangkan sinyal PWM pada ENA mengatur kecepatan.',
+p:'Catu motor ke terminal 12V/VS, GND bersama dengan mikrokontroler, IN1–IN4 ke pin output, ENA/ENB ke pin PWM. Modul ini menyebabkan penurunan tegangan sekitar 2 V.'},
+{n:'buck converter',k:['buck','lm2596','buck converter','step down'],
+d:'Buck converter adalah modul penurun tegangan DC ke tegangan yang lebih rendah dengan efisiensi tinggi.',
+f:'Modul ini menurunkan catu (misalnya 12 V) menjadi 5 V atau 3,3 V untuk mikrokontroler dan sensor.',
+w:'Saklar internal menyala dan mati dengan cepat, lalu induktor dan kapasitor meratakannya menjadi tegangan keluaran yang lebih rendah. Rasio waktu hidup menentukan tegangan keluaran.',
+p:'IN+/IN− ke catu dan OUT+/OUT− ke beban. Putar trimpot dan ukur keluaran dengan multimeter sebelum menyambung beban agar tidak melebihi rating beban.'}
+];
+var FAQ_KBI={kerja:'w',fungsi:'f',definisi:'d',pasang:'p',polaritas:'p',tambahan:'p',rangkaian:'p',uji:'u',ukur:'u',masalah:'m',stabil:'m',salahbaca:'m',salah:'m',contoh:'',dasar:'',pemula:'',jelaskan:'',awam:''};
+var FAQ_KBJ={d:'Apa itu {n}?',f:'Fungsi {n}',w:'Cara kerja {n}',p:'Cara memasang {n}',u:'Cara menguji {n}',m:'{n} bermasalah?'};
+function faqKB(teks){var qn=faqNorm(teks),qs=qn.split(' ').map(faqStem),best=null;
+ FAQ_KB.forEach(function(c){c.k.forEach(function(k){var t=faqNorm(k).split(' ').map(faqStem);if(!t.every(function(x){return qs.indexOf(x)>=0}))return;
+  var pos=Math.min.apply(null,t.map(function(x){return qs.indexOf(x)}));if(!best||pos<best.pos||(pos===best.pos&&t.length>best.len))best={c:c,pos:pos,len:t.length,t:t}})});
+ if(!best)return null;
+ var hap=best.t,q=faqToken(teks).filter(function(x){return hap.indexOf(x)<0&&!/^c_(arduino|esp32|pico)$/.test(x)});
+ var ids=q.filter(function(x){return x.indexOf('c_')===0}).map(function(x){return x.slice(2)});
+ if(q.some(function(x){return x.indexOf('c_')!==0&&ids.length===0}))return null;
+ if(ids.some(function(i){return !(i in FAQ_KBI)}))return null;
+ var pr=['kerja','fungsi','definisi','masalah','stabil','salahbaca','salah','uji','ukur','pasang','polaritas','tambahan','rangkaian'],it='d';
+ for(var i=0;i<pr.length;i++)if(ids.indexOf(pr[i])>=0){it=FAQ_KBI[pr[i]];break}
+ var a=best.c[it];if(!a)return null;
+ return {group:best.c.n,question:FAQ_KBJ[it].replace('{n}',best.c.n),answer:a,score:97,kunci:ids};}
+
 var FAQ_IDX=null;
 function faqBangunIndeks(){if(FAQ_IDX)return FAQ_IDX;faqInitKonsep();var ent={};
  FAQ_ENT.split('|').forEach(function(l){var i=l.indexOf(':');ent[l.slice(0,i)]=l.slice(i+1).split(',')});
@@ -4837,7 +4975,7 @@ function faqCariEntitas(qTokens,qNorm,punyaModul){var I=faqBangunIndeks(),best=n
    if((' '+qNorm+' ').indexOf(' '+p.t+' ')>=0)w+=.1;if(w>sc){sc=w;hit=p}});
   if(hit){if(punyaModul&&/^Q/.test(e.g.code))sc+=.15;var pos=Math.min.apply(null,hit.tk.map(function(t){return qTokens.indexOf(t)}));if(!best||sc>best.sc+.05||(sc>best.sc-.05&&pos<best.pos))best={ei:ei,sc:sc,hit:hit,pos:pos}}});
  return best;}
-function cariFaqEnsiklopedia(teks){var I=faqBangunIndeks();var qNorm=faqNorm(teks);
+function cariFaqEnsiklopedia(teks){var kb=faqKB(teks);if(kb)return kb;var I=faqBangunIndeks();var qNorm=faqNorm(teks);
  var qStem=qNorm.split(' ').map(faqStem);var en=faqCariEntitas(qStem,qNorm,/\bmodul\b/.test(qNorm));if(!en)return null;
  var e=I.idx[en.ei],hapus=en.hit.t.split(' ');
  var q=faqToken(teks).filter(function(t){return en.hit.tk.indexOf(t)<0&&hapus.indexOf(t)<0});
