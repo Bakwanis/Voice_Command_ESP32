@@ -982,7 +982,7 @@ Cek rentang|rentang|rentang berapa, bacakan rentang, sekarang antara berapa, bat
 const TALK = {
 Sapaan: `
 Selamat berjumpa|senang bertemu kamu, senang berjumpa|Aku juga senang bertemu kamu!~Senang sekali bisa bertemu.
-Kabar robot|gimana kabarmu, bagaimana kabarmu|Aku sehat dan siap diajak ngobrol.~Baik! Kamu sendiri bagaimana?
+Kabar robot|gimana kabarmu, bagaimana kabarmu, kabarmu, kabar&kamu|@kabar
 Kabar baik|kabarku baik, aku baik baik saja|Syukurlah, aku ikut senang.
 Lama tak jumpa|lama tidak ketemu, lama tak jumpa, kangen kamu|Aku juga kangen. Cerita dong, ada apa saja?
 Panggil robot|kamu di mana, kamu dengar aku, robot kamu ada|Aku di sini dan mendengarkan.
@@ -1058,7 +1058,6 @@ Tips mata|tips menjaga mata|Tiap dua puluh menit, lihat benda jauh selama dua pu
 Tips hemat listrik|tips hemat listrik|Matikan lampu dan cabut pengisi daya yang tidak dipakai.
 Tips menabung|tips menabung|Sisihkan di awal, sekecil apa pun, secara rutin.
 Tips hujan|tips saat hujan|Bawa payung dan hati-hati jalan licin.
-Tips panas|tips cuaca panas|Perbanyak minum dan cari tempat teduh.
 Tips bicara depan umum|tips percaya diri bicara|Latihan dulu, bicara pelan, dan lihat pendengar yang ramah.
 Tips rapi|tips merapikan kamar|Kembalikan barang ke tempatnya segera setelah dipakai.
 Tips ESP32|tips merakit esp32|Cek tegangan, sambungkan ground bersama, dan uji sensor satu per satu.`,
@@ -1092,11 +1091,10 @@ Tebak-tebakan|tebak tebakan, kasih tebakan|Hewan apa yang paling rajin? Semut, s
 Pantun lucu|pantun lagi, buatkan pantun|Ada ikan di dalam kolam, dimakan kucing waktu malam. Kalau kamu sedang diam, aku temani sampai tenang.
 Nyanyi|nyanyi dong, bisa nyanyi|Lalala, aku nyanyi pakai bunyi bip. Bip bop bip!
 Main petak umpet|ayo petak umpet, main petak umpet|Aku tidak bisa lari, jadi aku jaga saja. Satu, dua, tiga...
-Rekomendasi kegiatan|lagi gabut, gabut nih|Coba main game suara, lihat animasi, atau ngobrol denganku.`,
+Rekomendasi kegiatan|gabut, ngapain, kegiatan, saran&kegiatan, enaknya&apa, bagusnya&apa, nganggur, mager&ngapain|@saran`,
 "Teknologi & Robot": `
-Bisa apa|kamu bisa melakukan apa saja, fitur kamu apa|Aku bisa ngobrol, cek suhu dan jam, main sebelas game, dan menampilkan animasi.
+Bisa apa|kamu bisa melakukan apa saja, fitur kamu apa, kemampuan, fitur, keahlian, bakat|Aku bisa ngobrol, membaca suhu, kelembapan, dan cahaya, memberi tahu jam dan tanggal, memasang alarm dan timer, memutar musik, bermain sebelas game, menampilkan animasi, dan mengajarkan elektronika. Jawabanku juga menyesuaikan kondisi sekitar.
 Siapa pembuat|siapa yang bikin kamu, siapa penciptamu|Aku dirakit pemilikku dengan ESP32 dan layar OLED.
-Baterai|kamu butuh baterai, kamu makan listrik|Aku cukup dicolok listrik lima volt.
 Pintar|kamu pintar ya, kamu hebat|Terima kasih! Aku terus belajar dari perintahmu.
 Bodoh|kamu bodoh, kamu tidak pintar|Maaf ya, aku masih belajar. Ajari aku dengan kalimat yang lain.
 Takut|kamu takut apa, kamu takut gelap|Aku takut kehabisan listrik, hehe.
@@ -1115,20 +1113,113 @@ Pelajaran favorit|pelajaran favoritmu, kamu suka pelajaran apa|Aku suka matemati
 Ngantuk|aku ngantuk, mataku berat|Kalau memungkinkan, tidur sebentar. Atau cuci muka dulu.
 Sarapan|sudah sarapan, sarapan apa|Sarapan itu penting. Roti atau bubur pun cukup.`,
 "Cuaca & Suasana": `
-Panas|hari ini panas, gerah banget|Minum yang banyak dan cari tempat teduh.
-Dingin|hari ini dingin, dingin sekali|Pakai jaket dan minum yang hangat.
 Hujan turun|hujan deras, lagi hujan|Dengarkan suara hujannya. Mau kutampilkan animasi hujan?
 Petir|ada petir, takut petir|Tenang, kamu aman di dalam rumah. Mau kutampilkan animasi petir?
 Malam hari|sudah malam, malam ini sepi|Malam yang tenang. Mau kutampilkan bulan dan bintang?
 Pagi hari|pagi yang cerah, cerah sekali|Pagi yang bagus untuk memulai hari.`,
 "Ucapan & Sosial": `
 Ulang tahun orang|temanku ulang tahun, hari ulang tahun|Sampaikan selamat dariku. Semoga bahagia selalu!
-Terima kasih|terima kasih banyak, makasih ya|Sama-sama, senang bisa membantu.
-Selamat tinggal|sampai jumpa lagi, dadah robot|Sampai jumpa! Aku di sini kalau kamu butuh.
+Terima kasih|terima kasih banyak, makasih ya, makasih banyak, terimakasih|@terimakasih
+Selamat tinggal|sampai jumpa lagi, dadah robot, bye, selamat&tinggal|@pamit
 Selamat hari raya|selamat hari raya, selamat lebaran|Selamat hari raya! Semoga penuh berkah dan kebersamaan.
 Selamat tahun baru|selamat tahun baru, tahun baru|Selamat tahun baru! Semoga tahun ini lebih baik.
 Semoga sukses|doakan aku ya, doakan aku sukses|Semoga lancar dan berhasil. Kamu sudah berusaha.
 Kesepian|aku kesepian, aku sendirian|Aku di sini menemanimu. Mau ngobrol atau main game?`
+});
+
+/* =========================================================
+   REVISI v9.2 — TAHAP 1 (perkenalan dan dasar), TAHAP 2 (cara pakai dan teknologi harian),
+   TAHAP 5 (jawaban bercabang menurut kondisi sekitar) + poin tambahan yang sering ditanyakan.
+   Format sama dengan TALK lama: "Label | kata kunci, kata kunci | jawaban ~ jawaban lain".
+   Kata kunci ditulis satu kata. Tanda & berarti dua kata harus ada bersamaan (urutan bebas).
+   Jawaban berawalan @ dibuat oleh fungsi di blok skrip "KONDISI SEKITAR" (memakai data sensor).
+   ========================================================= */
+Object.assign(TALK, {
+"Perkenalan Robot": `
+Arti nama|arti&nama, arti&namamu, makna&nama, makna&namamu, kenapa&nama, kenapa&namamu, dinamai, julukan, asal&nama, asal&namamu, nama&lengkap, nama&panggilan|Namaku RoboVox. Kata vox berarti suara dalam bahasa Latin, karena aku dikendalikan lewat suara. Bagian pengajarku kupanggil Tutor Mochi.
+Jenis kelamin|kelamin, gender, laki, perempuan, cowok, cewek, pria, wanita|Aku robot, jadi tidak punya jenis kelamin. Kamu boleh memanggilku RoboVox atau Mochi saja.~Aku mesin, bukan laki-laki atau perempuan. Panggil saja sesukamu, asal sopan ya.
+Punya perasaan|kamu&perasaan, kamu&emosi, robot&perasaan, robot&emosi, kamu&merasakan, kamu&baper, kamu&hati, robot&hati|Aku tidak punya perasaan seperti manusia. Ekspresi di layarku adalah tampilan yang diatur program sesuai keadaan, misalnya sentuhan atau suhu.~Aku tidak merasakan senang atau sedih seperti kamu. Wajah di layarku hanya cara menanggapi keadaan sekitar.
+Bukan makhluk hidup|makhluk, bernyawa, jiwa, kamu&hidup, robot&hidup, kamu&sadar, kesadaran|Aku bukan makhluk hidup. Aku mesin yang bekerja karena listrik dan program, jadi aku tidak makan, tidak tidur, dan tidak sakit.
+Bahasa yang dikuasai|bahasa&apa, bahasa&inggris, english, bilingual, inggris|Aku mengerti bahasa Indonesia dan bahasa Inggris. Untuk bahasa Inggris, ketuk tombol English di aplikasi, lalu bicara seperti biasa.
+Perkenalan untuk juri|juri, presentasi, demo, ikut&lomba, kompetisi, pameran, penilai, panitia, kontes|Aku RoboVox, robot asisten suara berbasis ESP32. Aku bisa membaca suhu, kelembapan, dan cahaya, menampilkan jam, merespons sentuhan, memutar suara, bermain game, dan mengajarkan elektronika.~Perkenalkan, aku RoboVox. Suaramu diubah HP menjadi teks, dicocokkan dengan kata kunci, lalu perintahnya dikirim ke ESP32 untuk mengatur layar, suara, dan sensor.
+Kelebihan robot|kelebihan, kelebihanmu, keunggulan, keunggulanmu, unggul, istimewa, andalan, keistimewaan|Kelebihanku: dikendalikan lewat suara, jawabanku menyesuaikan kondisi sekitar dari sensor, dan aku punya ekspresi, game, serta tutor elektronika. Semua itu berjalan pada komponen yang terjangkau.
+Kekurangan robot|kekurangan, kekuranganmu, kelemahan, kelemahanmu, keterbatasan, batasan, minus, kurangnya|Aku hanya mengerti kalimat yang memuat kata kunci yang sudah diprogram, jadi tidak semua pertanyaan bisa kujawab. Sensor DHT11 juga hanya akurat sekitar plus minus dua derajat.~Batasanku jelas: aku bukan AI besar dan belum punya kamera atau roda. Kalau bingung, ucapkan bantuan supaya kutunjukkan yang bisa kulakukan.
+Tujuan dibuat|tujuan, tujuanmu, kegunaan, kegunaanmu, gunanya, manfaat, dibuat&untuk|Aku dibuat sebagai proyek robot IoT untuk belajar elektronika dan pemrograman. Tugasku mendengar perintah suara, mengirimnya ke ESP32, lalu menjawab sesuai data sensor.
+Wujud robot|wujud, wujudmu, penampilan, penampilanmu, tampang, rupa, rupamu, bentukmu, wajahmu|Wajahku adalah layar OLED kecil berukuran 0,96 inci yang menampilkan mata dan ekspresi. Badanku berupa rangkaian ESP32 dengan sensor suhu, cahaya, dan sentuh.
+Bisa berjalan|berjalan, berpindah, roda, melangkah, kaki&kamu, bergerak&kamu|Aku belum punya roda atau kaki, jadi belum bisa berpindah tempat. Kemampuanku ada pada suara, layar, dan sensor.
+Asal robot|berasal, asalmu, buatan, diproduksi, pabrik, dirakit|Aku dirakit sendiri dari komponen elektronik dengan ESP32 sebagai otak. Programku ditulis khusus supaya bisa dikendalikan lewat suara.
+Punya saudara|saudara, kembaran, keluarga&kamu, adik&kamu, kakak&kamu|Belum ada robot lain seperti aku di sini. Kalau kamu mau, rakitlah robot sendiri dan belajar bersamaku lewat Tutor Mochi.
+Apakah robot aman|aman&kamu, berbahaya&kamu, bahaya&kamu, galak, jahat|Tenang, aku aman. Aku hanya menjalankan perintah yang sudah diprogram dan tidak punya anggota badan untuk menyakiti siapa pun.
+Menguasai dunia|menguasai, memberontak, pemberontakan, kiamat, menggantikan&manusia, mengambil&pekerjaan|Tenang saja, aku hanya robot kecil yang suka membantu. Aku tidak bisa berbuat apa pun di luar program, dan manusia tetap yang memegang kendali.
+Boleh dipegang|dipegang, disentuh&boleh, boleh&sentuh, boleh&dipeluk, pegang&kamu|Boleh, sentuh saja dengan lembut. Aku punya lima sensor sentuh yang bisa merasakan jarimu, tetapi jangan ditekan keras supaya rangkaianku awet.
+Cara merawat|merawat, perawatan, bersihkan, membersihkan, debu, awet|Letakkan aku di tempat kering dan teduh, jauhkan dari air dan panas. Cabut daya sebelum menyentuh kabel atau mengubah rangkaian.
+Kena air|basah&kamu, kebasahan, kecipratan, kena&air, tumpah|Segera cabut dayaku, jangan dinyalakan, lalu keringkan di tempat teduh sampai benar-benar kering. Air dan listrik adalah kombinasi yang berbahaya bagi rangkaian.`,
+
+"Dasar Robot": `
+Komponen robot|komponen, rakitan, onderdil, peralatan, perangkat, hardware, isi&robot, bahan&robot, terbuat, tersusun|Aku tersusun dari ESP32 sebagai otak, layar OLED 0,96 inci, sensor DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, jam RTC DS1302, DFPlayer Mini untuk suara, dan lima sensor sentuh.
+Otak robot|otak, otakmu, prosesor, pengendali, pusat&kendali|Otakku adalah ESP32. Ia membaca sensor, mengatur layar dan suara, serta menerima perintah dari HP lewat WiFi atau Bluetooth.
+Indra robot|indra, indera, telinga, panca, hidung&kamu, kulit&kamu|Telingaku adalah mikrofon di HP. Aku merasakan suhu, kelembapan, dan cahaya lewat sensor, serta sentuhan lewat lima sensor sentuh.
+Bisa melihat|kamera, penglihatan, buta, melihat&kamu, kamu&melihat|Aku belum punya kamera, jadi belum bisa melihat benda atau wajah. Yang bisa kurasakan hanyalah suhu, kelembapan, cahaya, dan sentuhan.
+Cara mendengar|mendengar, mikrofon, mikrofonnya, mic, micnya, dengar&suara|Mikrofon di HP menangkap suaramu, lalu browser mengubahnya menjadi teks. Aku sendiri tidak punya mikrofon di badan robot.~Pendengaranku bergantung pada HP: mikrofonnya menangkap suara, browser mengubahnya menjadi teks, lalu aku mencari kata kuncinya.
+Asal suara robot|speaker&robot, speaker&apa, tts, suaramu&dari, suara&berasal, kartu&sd, microsd, mp3, bersuara|Kalimatku dibacakan oleh HP lewat fitur suara bawaan browser. Musik dan efek suara diputar DFPlayer Mini dari kartu SD di dalam robot.
+Sensor yang dimiliki|sensor&apa, sensormu, jenis&sensor, punya&sensor, sensor&berapa, saja&sensor|Aku punya sensor DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, dan lima sensor sentuh. Ada juga jam RTC DS1302 yang waktunya tetap berjalan walau robot dimatikan.
+Jumlah sensor sentuh|sentuh&berapa, titik&sentuh, bagian&sentuh, sentuhan&mana, disentuh&mana|Aku punya lima sensor sentuh TTP223. Aku merespons sentuhan jarimu, dan tiga game di antaranya dimainkan lewat sentuhan.
+Sumber daya|baterai, listrik, daya, adaptor, charger, colokan, powerbank, tegangan&kamu|Aku bekerja dengan daya 5 volt dari kabel USB atau adaptor. Pakai adaptor yang stabil, karena ESP32 bisa restart sendiri saat dayanya kurang.
+Robot IoT|iot&robot, robot&iot, kamu&iot, termasuk&iot|Ya, aku termasuk perangkat IoT. ESP32 menghubungkan sensor dan layarku ke HP lewat WiFi atau Bluetooth, jadi datanya bisa dipantau dan aku bisa diperintah dari aplikasi.
+Cara menyambungkan|sambungkan, menyambungkan, menghubungkan, hubungkan, pairing, konek, koneksi&robot, terhubung&robot|Buka tab Setelan di aplikasi, lalu pilih mode WiFi dan isi alamat ESP32, atau pilih mode Bluetooth lalu sambungkan BLE. Bila memakai WiFi, pastikan HP dan ESP32 berada di jaringan yang sama.
+Beda WiFi dan Bluetooth|bedanya&wifi, beda&wifi, bedanya&bluetooth, beda&bluetooth, wifi&bluetooth|WiFi berjangkauan lebih jauh dan butuh jaringan. Bluetooth lebih hemat daya, tetapi jaraknya pendek, dan keduanya bisa kupakai untuk menerima perintah dari HP.
+Mikrofon di HP|mic&hp, mikrofon&hp, kenapa&hp, harus&hp, pakai&hp|Aku memakai mikrofon dan prosesor suara di HP karena lebih sederhana dan hasilnya lebih baik daripada menambah mikrofon kecil di badan robot. ESP32 fokus mengurus sensor, layar, dan suara.`,
+
+"Cara Pakai": `
+Cara memberi perintah|panduan, tutorial, memerintah, menyuruh, cara&memerintah, cara&pakai, cara&memakai, cara&menggunakan|Ketuk tombol mikrofon sekali, lalu ucapkan kalimat pendek dan jelas, misalnya cek suhu, jam berapa, atau putar musik. Bila ragu, ucapkan bantuan.
+Daftar topik|topik, obrolan, daftar&topik, bahas&apa, tanya&apa, ngobrol&apa, bicarakan&apa|Kamu bisa bertanya tentang robot dan komponennya, suhu dan kondisi ruangan, jam dan tanggal, game, musik, animasi, atau elektronika. Coba ucapkan: cek suhu, jam berapa, atau main game.
+Robot tidak merespons|macet, error, eror, hang, lemot, ngadat, tidak&menjawab, tidak&merespons, tidak&respon, tidak&bersuara, tidak&bunyi, tidak&mendengar, kenapa&diam|Periksa tiga hal: izin mikrofon di browser, volume HP, dan koneksi ke ESP32 di tab Setelan. Setelah itu ketuk mikrofon dan ucapkan perintahnya lagi.
+Suara terlalu pelan|suaranya&kecil, suaranya&pelan, tidak&terdengar, volume&kecil, kurang&keras|Naikkan volume HP lebih dulu. Untuk musik dan efek suara dari robot, ucapkan volume robot naikkan, atau atur volume robot ke angka tertentu.
+Privasi suara|privasi, rekam, merekam, direkam, menguping, sadap, rahasia&suara, data&suara|Mikrofon hanya aktif saat tombol mikrofon dinyalakan. Suaramu diubah menjadi teks oleh browser, dan pada banyak browser prosesnya memakai layanan online, jadi sebaiknya jangan menyebut data pribadi.
+Tanpa internet|offline, kuota, tanpa&internet, internet&mati, internet&lambat, sinyal&hilang|Perintah ke ESP32 lewat WiFi lokal atau Bluetooth tidak membutuhkan internet. Namun pengenalan suara di banyak browser dan fitur cuaca memakai internet, jadi dua hal itu bisa terganggu saat offline.
+Robot dan AI|chatgpt, gpt, siri, alexa, gemini, chatbot, kamu&ai, robot&ai, pakai&ai|Aku bekerja dengan aturan dan kata kunci, bukan AI besar seperti chatbot. Karena itu jawabanku paling tepat untuk topik yang sudah kupelajari: robot, sensor, jam, game, dan elektronika.
+Bisa belajar sendiri|belajar&sendiri, ingat&aku, hafal&aku, lupa&aku, mengingat&aku|Aku tidak belajar sendiri seperti AI besar. Yang kuingat hanya namamu bila kamu memperkenalkan diri, dan kata kunci baru bisa kamu tambahkan di tab Perintah.
+Tambah perintah baru|cara&tambah&perintah, tambah&perintah, perintah&baru, kata&kunci, kustom, perintah&sendiri|Buka tab Perintah, lalu tambahkan perintah baru dengan nama, kata kunci yang dipisah koma, dan kode yang dikirim ke ESP32. Gunakan kata kunci pendek dan beragam supaya mudah dikenali.
+Salah dengar|tidak&paham, salah&paham, kok&beda, tidak&nyambung, melenceng|Mungkin suaramu belum tertangkap jelas. Coba ucapkan lebih pelan dengan kalimat pendek, atau dekatkan HP ke mulut.
+Tips bicara ke robot|tips&bicara, ucapkan&jelas, biar&dimengerti, supaya&dimengerti, akurat&suara|Bicaralah di ruangan yang tenang dengan jarak sekitar sejengkal dari HP. Pakai kalimat pendek dan kata kunci utama, misalnya cek suhu, bukan kalimat yang panjang berbelit.
+Cara berhenti|berhenti&bicara, diam&sebentar, setop&bicara, hentikan&bicara, potong&bicara|Ketuk tombol mikrofon untuk menyela saat aku sedang bicara. Kamu juga bisa mengucapkan stop suara untuk menghentikan musik yang sedang diputar.
+GPS|gps, satelit, navigasi, pelacak|GPS menghitung posisi dari sinyal beberapa satelit di luar angkasa. Aku sendiri belum punya modul GPS, jadi tidak tahu posisi pastimu.
+Kata sandi aman|sandi, password, katasandi, akun&aman, verifikasi, peretas|Pakai kata sandi yang panjang dengan campuran huruf, angka, dan simbol, dan jangan memakai sandi yang sama di banyak akun. Aktifkan juga verifikasi dua langkah bila tersedia.
+Hemat baterai HP|baterai&hp, baterai&ponsel, baterai&boros, baterai&awet, hemat&baterai, hp&panas|Kurangi kecerahan layar, tutup aplikasi yang tidak dipakai, dan hindari membiarkan HP terlalu panas. Mode hemat daya juga membantu, tetapi mikrofon yang aktif terus tetap memakai baterai.
+Postur duduk|postur, bungkuk, duduk&benar, posisi&duduk, duduk&lama|Punggung bersandar, kaki menapak lantai, dan layar sejajar dengan mata. Berdiri dan bergerak sebentar tiap satu jam.`,
+});
+Object.assign(TALK, {
+"Kondisi Sekitar": `
+Suhu sekitar|suhunya, hawa, sumuk, celsius, celcius, panas&tidak, dingin&tidak, sejuk&tidak, hangat&tidak|@suhu
+Kelembapan udara|lembapnya, lembab, lembab&tidak, lembap&tidak, pengap, udara&kering, udara&basah|@lembap
+Kondisi sekitar|ruangan&bagaimana, nyaman&tidak, gerah&tidak, kondisi&sekitar, sekitar&bagaimana, suasana&ruangan, udara&bagaimana|@ruangan
+Keluhan panas|kepanasan, kegerahan, gerah, aku&panas, hari&panas, ruangan&panas, cuaca&panas, siang&panas|@keluhpanas
+Keluhan dingin|kedinginan, menggigil, aku&dingin, hari&dingin, ruangan&dingin, cuaca&dingin|@keluhdingin
+Robot kepanasan|kamu&kepanasan, robot&kepanasan, kamu&kegerahan, kamu&gerah, kamu&panas, esp32&kepanasan, overheat|@robotpanas
+Robot kedinginan|kamu&kedinginan, robot&kedinginan, kamu&dingin, kamu&menggigil|@robotdingin
+Tips saat panas|tips&panas, atasi&panas, kurangi&panas, biar&sejuk, cara&sejuk, cara&adem, biar&adem, cara&dingin, menyejukkan|@tipspanas
+Minum air|haus, dehidrasi, air&putih, perlu&minum, kenapa&minum, harus&minum, minum&cukup, minum&berapa|@minum
+Kipas dan ventilasi|kipas, pendingin, ac, ventilasi, buka&jendela, sirkulasi|@kipas
+Pakaian sesuai suhu|jaket, pakaian, baju&apa, pakai&baju, perlu&jaket, kaos|@pakaian
+Cahaya ruangan|gelap, terang, ruangan&redup, terlalu&redup, silau, remang, cahaya&cukup, perlu&lampu, lampu&perlu|@cahaya
+Cocok untuk belajar|cocok&belajar, belajar&sekarang, nyaman&belajar, suasana&belajar, fokus&sekarang, kondusif, kondisi&belajar|@belajar
+Sudah larut|begadang, larut, jam&tidur, terlalu&malam, tidur&sekarang|@waktutidur
+Cek sistem|diagnosa, diagnosis, cek&sistem, sistem&normal, sensor&normal, uji&sensor, tes&sensor, periksa&sensor, semua&berfungsi|@diagnosa
+Akurasi sensor|akurat, akurasi, ketelitian, salah&baca, sensor&salah, sensor&meleset, tepat&tidak, dipercaya, kenapa&tinggi|DHT11 punya selisih sekitar plus minus dua derajat untuk suhu dan plus minus lima persen untuk kelembapan, jadi angkanya berupa perkiraan. Letakkan sensor jauh dari ESP32 dan speaker, karena chip yang hangat bisa membuat bacaan lebih tinggi.
+Rentang sensor|rentang&sensor, rentang&ukur, batas&ukur, jangkauan&sensor, maksimal&terbaca, minimal&terbaca|DHT11 mengukur suhu 0 sampai 50 derajat Celsius dan kelembapan 20 sampai 90 persen. Di luar rentang itu, angkanya tidak bisa dipercaya.`,
+
+"Obrolan Lanjutan": `
+Makanan favorit|makanan&favorit, minuman&favorit, kamu&makan, kamu&lapar, kamu&minum|Aku tidak makan seperti manusia. Makananku listrik lima volt, dan aku paling senang kalau dayanya stabil.~Aku tidak makan, tetapi kalau kamu lapar, jangan lupa makan teratur ya.
+Robot capek|kamu&capek, kamu&lelah, kamu&ngantuk, kamu&mengantuk, kamu&bosan|Aku tidak bisa lelah seperti manusia, jadi aku siap menemanimu kapan saja. Kamu sendiri sudah cukup istirahat?
+Robot marah|kamu&marah, kamu&kesal, kamu&benci, kamu&tersinggung|Aku tidak bisa marah. Kalau ucapanmu belum kumengerti, aku hanya meminta kamu mengulang dengan kalimat lain.
+Robot jujur|bohong, berbohong, dusta, kamu&jujur, jujur&kamu|Aku diprogram menjawab sesuai data dan pengetahuan yang kupunya. Kalau sensor tidak terbaca atau aku tidak tahu jawabannya, aku akan bilang terus terang.
+Jadi teman|berteman, sahabat, teman&baru, jadi&temanku, mau&berteman|Tentu, aku senang menemanimu belajar dan mengobrol. Tetapi teman sungguhan seperti keluarga dan sahabatmu tetap penting, jadi jangan lupa menyapa mereka juga.
+Kedipan layar|kenapa&berkedip, mengedip, kedipan|Kedipan hanyalah animasi di layar OLED supaya wajahku terlihat hidup. Kamu juga bisa mengubah ekspresiku dengan perintah seperti wajah tertawa atau wajah bingung.
+Arti ekspresi|arti&ekspresi, ekspresi&apa, arti&wajah, kenapa&wajahmu, kenapa&ekspresimu|Wajahku menyesuaikan keadaan: senang saat disapa, bingung saat belum mengerti, dan ekspresi lain muncul saat suasana berubah. Coba ucapkan wajah tertawa atau wajah berpikir untuk melihatnya.
+Tahu segalanya|tahu&segalanya, serba&tahu, tahu&semua, tahu&segala, pintar&sekali|Tidak, aku hanya tahu topik yang sudah diprogram, seperti robot, sensor, jam, game, pengetahuan umum dasar, dan elektronika. Bila tidak tahu, aku akan jujur dan menawarkan topik lain.
+Bantu tugas|bantu&pr, bantu&tugas, kerjakan&pr, contek, jawaban&pr|Aku bisa membantu menjelaskan konsep dasar dan berlatih soal elektronika atau hitungan sederhana. Mengerjakan tugas tetap tugasmu, supaya kamu benar-benar paham.
+Asal kata robot|kata&robot&berasal, asal&kata&robot, kata&robot, sejarah&robot, robot&pertama, robota, etimologi|Kata robot berasal dari kata robota dalam bahasa Ceko yang berarti kerja paksa. Kata itu dipopulerkan lewat drama R.U.R. karya Karel Capek pada awal tahun 1920-an.
+Rahasia robot|rahasiamu, punya&rahasia, ada&rahasia, rahasia&robot|Satu-satunya rahasiaku adalah kata kunci yang kupakai. Itu pun tidak benar-benar rahasia, karena kamu bisa melihatnya di tab Perintah.`,
 });
 
 const GAME_ACTION_CMDS = [], TALK_CMDS = [];
@@ -1375,6 +1466,7 @@ function toggleMic() {
 function interruptSpeech() {
   ++speechToken; // Membatalkan callback TTS lama agar tidak menyalakan mic dua kali.
   try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (_) {}
+  try { stopCloud(); } catch (_) {}
   speaking = false;
   ignoreResultsUntil = Date.now() + 250;
   clearTimeout(restartTimer);
@@ -2292,7 +2384,7 @@ const isLocal = c => /^(AKSI|TALK):/.test(c.payload);
 function runLocal(cmd) {
   const [type, key, feed] = cmd.payload.split(":");
   log(`🎯 ${cmd.label}`);
-  if (type === "TALK") return say("senang", pick(String(cmd.reply).split("~")), "8,60");
+  if (type === "TALK") return jawabTalk(cmd);
   if (!game || game.key !== key) openGame(key);
   /* tic tac toe: pilih kotak sebelum mengatur giliran = pakai pengaturan standar */
   if (key === "ttt" && game.phase === "setup" && /^(kotak|saran)/.test(feed)) tryGame("terserah");
@@ -2324,7 +2416,7 @@ function tryGame(n) {
   if (has(n, /\b(bacakan lagi|ulangi|apa tadi)\b/) && s.repeat) return s.repeat();
   const r = s.input(n);
   if (r !== null && r !== false) return true;
-  const hit = matchCommands(n).find(c => /^TALK:/.test(c.payload));
+  const hit = matchCommands(n).find(c => /^TALK:/.test(c.payload) && !/^@/.test(c.reply));
   if (hit) { heard("Obrolan di tengah game"); return say("senang", pick(String(hit.reply).split("~")) + " Kita lanjut main ya.", "8,60"); }
   if (!/^(angka|gambar|ya|tidak)$/.test(n) && (tryAssistant(n, n) || tryTime(n))) return true;
   heard(`Tidak dikenali di game ini: “${n}”`);
@@ -2378,14 +2470,14 @@ let speaking = false, speechToken = 0, idVoice = null, enVoice = null, voicesRea
 const vlang = v => String(v.lang || "").replace("_", "-").toLowerCase();
 const isEN = () => /^en/i.test(state.settings.lang || "");
 /* Bahasa jawaban robot: "id" bila ada suara Indonesia, "en" bila pilih English atau suara Indonesia tidak ada */
-function outLang() { return isEN() ? "en" : (voicesReady && !idVoice ? "en" : "id"); }
+function outLang() { return isEN() ? "en" : "id"; }
 const L = (a, b) => (outLang() === "en" && b ? b : a);
 
 function pickVoice() {
   const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
   voicesReady = vs.length > 0;
   const want = state.settings.voiceURI && vs.find(v => v.voiceURI === state.settings.voiceURI);
-  const ids = vs.filter(v => /^id(-|$)/.test(vlang(v)) || /indonesia/i.test(v.name));
+  const ids = vs.filter(v => /^(id|in)(-|$)/.test(vlang(v)) || /indonesia/i.test(v.name));
   const ens = vs.filter(v => /^en(-|$)/.test(vlang(v)));
   idVoice = (want && ids.includes(want) ? want : null) || ids.find(v => /google/i.test(v.name)) || ids.find(v => !v.localService) || ids[0] || null;
   enVoice = (want && ens.includes(want) ? want : null) || ens.find(v => /en-us/.test(vlang(v)) && /google/i.test(v.name)) || ens.find(v => /en-us/.test(vlang(v))) || ens[0] || null;
@@ -2394,13 +2486,13 @@ function pickVoice() {
 function renderVoiceInfo() {
   const sel = $("voiceSelect"), info = $("voiceInfo");
   if (!sel || !info) return;
-  const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^(id|en)(-|$)/.test(vlang(v)) || /indonesia/i.test(v.name));
+  const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^(id|in|en)(-|$)/.test(vlang(v)) || /indonesia/i.test(v.name));
   sel.innerHTML = `<option value="">Otomatis (suara terbaik)</option>` + vs.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
   sel.value = vs.some(v => v.voiceURI === state.settings.voiceURI) ? state.settings.voiceURI : "";
   if (!window.speechSynthesis) info.innerHTML = '<div class="voice-warn">Browser ini tidak mendukung suara robot. Gunakan Chrome.</div>';
   else if (!voicesReady) info.textContent = "Memuat daftar suara…";
   else if (idVoice) info.textContent = "✅ Suara Indonesia aktif: " + idVoice.name;
-  else info.innerHTML = '<div class="voice-warn">⚠️ Suara Bahasa Indonesia tidak ditemukan di perangkat ini, jadi robot menjawab dalam Bahasa Inggris (agar tidak terdengar beraksen Inggris). Untuk mengaktifkan suara Indonesia: <b>Android</b> → Setelan › Sistem › Bahasa › Output teks-ke-suara › Mesin Google › Instal data suara › Indonesia. <b>iPhone</b> → Setelan › Aksesibilitas › Konten Ucapan › Suara › Indonesia. Setelah itu buka ulang aplikasi.</div>';
+  else info.innerHTML = '<div class="voice-warn">⚠️ Suara Bahasa Indonesia belum terpasang di perangkat ini. Robot tetap menjawab dalam Bahasa Indonesia memakai suara online (perlu internet). Untuk suara bawaan: <b>Android</b> → Setelan › Sistem › Bahasa › Output teks-ke-suara › Mesin Google › Instal data suara › Indonesia. <b>iPhone</b> → Setelan › Aksesibilitas › Konten Ucapan › Suara › Indonesia. Setelah itu buka ulang aplikasi.</div>';
 }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(pickVoice, 800); setTimeout(pickVoice, 2500); }
 
@@ -2488,6 +2580,8 @@ function prep(text, lang) {
     t = t.replace(/\bRp\.?\s*(\d+(?:\.\d{3})*)(?:,\d+)?/gi, (_, n) => n.replace(/\./g, ",") + " rupiah");
     return t.replace(/\s+/g, " ").trim();
   }
+  t = t.replace(/\b(volt|ampere|amper|ohm|watt|hertz|farad)\s*\(\s*(?:V|A|Ω|W|Hz|F)\s*\)/gi, "$1")
+       .replace(/\(\s*\+\s*\)/g, " positif ").replace(/\(\s*[−–-]\s*\)/g, " negatif ");
   /* 1. Harga: "Rp50.000" dibaca "lima puluh ribu rupiah", rentang dibaca satu kesatuan. */
   t = t.replace(RP_RE, (m, n1, u1, n2, u2) => {
     u1 = SATUAN_RP[(u1 || "").toLowerCase()] || (u1 || "").toLowerCase();
@@ -2530,6 +2624,10 @@ function prep(text, lang) {
     .replace(/(^|[\s(])[−-]\s?(?=\d)/g, "$1minus ").replace(/\s[–—−]\s/g, ", ").replace(/[−–—]/g, " dikurangi ")
     .replace(/(\d)\s*\/\s*(\d)/g, "$1 per $2").replace(/\//g, " atau ").replace(/·/g, ", ")
     .replace(/(\w)-(\w)/g, "$1 $2").replace(/["“”‘’«»]/g, "").replace(/[()\[\]{}]/g, ", ");
+  t = t.replace(/\b([VIA])⎓/g, (_, h) => (h === "V" ? "volt" : "ampere") + " de ce").replace(/[⎓]/g, " de ce ").replace(/Ω/g, " ohm ");
+  t = t.replace(/\b([VIRP])\b(?=\s+(?:sama dengan|kali|dibagi|tambah|dikurangi|per)\b)/g, (_, h) => HURUF_ID[h.toLowerCase()]);
+  t = t.replace(/\b([VIRP])\b(?=\s+(?:adalah|ampere|volt|ohm|watt|tegangan|arus|hambatan|daya)\b)/g, (_, h) => HURUF_ID[h.toLowerCase()]);
+  t = t.replace(/\b(sama dengan|kali|dibagi|tambah|dikurangi)\s+([VIRP])\b/g, (_, k, h) => k + " " + HURUF_ID[h.toLowerCase()]);
   /* 6. Angka biasa terakhir: 10.000 dibaca sepuluh ribu, bukan "sepuluh titik nol nol nol". */
   t = t.replace(/\b(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\b/g, (_, n) => angkaKeKataID(n));
   return t.replace(/\s+/g, " ").replace(/\s+([,.;:!?])/g, "$1").replace(/([,.;:!?])(?:\s*[,.;:])+/g, "$1").replace(/^[,.\s]+/, "").trim();
@@ -2537,7 +2635,12 @@ function prep(text, lang) {
 
 /* Pecah kalimat tanpa memutus angka bertitik seperti 50.000 atau 3.3 */
 function pecahKalimat(teks) {
-  return String(teks || "").split(/\n+|(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+  const k = String(teks || "").split(/\n+|(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean), out = [];
+  for (let i = 0; i < k.length; i++) {
+    if (/^\d+[.)]$/.test(k[i]) && i + 1 < k.length) { k[i + 1] = k[i] + " " + k[i + 1]; continue; }
+    out.push(k[i]);
+  }
+  return out;
 }
 /* Buang kalimat yang persis sama agar jawaban tidak berulang */
 function dedupKalimat(teks) {
@@ -2556,56 +2659,122 @@ function dedupKalimat(teks) {
 const SAMBUNG_AWAL = ["Nah,", "Selain itu,", "Lalu,", "Satu hal lagi,", "Kemudian,", "Perlu diingat juga,"];
 const SUDAH_SAMBUNG = /^(pertama|kedua|ketiga|keempat|kelima|terakhir|lalu|kemudian|selanjutnya|selain|nah|jadi|misalnya|contohnya|contoh|ingat|catatan|ringkasan|langkah|tapi|namun|sedangkan|sementara|karena|sebab|akibatnya|dengan|bila|jika|kalau|saat|ketika|supaya|agar|sebagai|intinya|singkatnya|hasilnya|setelah|sebelum|akhirnya|berikutnya|maka|artinya|bayangkan|analogi|gambaran|cara kerja|yang perlu|satu hal|wiring|daftar|kabel|papan|ide|perlu|ada|selain)/i;
 /* Sisipkan kata sambung agar penjelasan terdengar mengalir seperti orang berbicara */
-function sambungUcapan(k) {
-  if (k.length < 3) return k.join(" ");
-  const keluar = [k[0]]; let n = 0;
-  for (let i = 1; i < k.length; i++) {
-    let s = k[i];
-    if (i % 2 === 1 && s.length > 30 && !SUDAH_SAMBUNG.test(s) && !/^\d+[.)]/.test(s) && !/^(analogi|gambaran|cara kerja|yang perlu|langkah)/i.test(k[i - 1])) {
-      const c = /^(jangan|hindari)/i.test(s) ? "Ingat," : SAMBUNG_AWAL[n++ % SAMBUNG_AWAL.length];
-      if (/^[A-Z][a-z]/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1);
-      s = c + " " + s;
-    }
-    keluar.push(s);
-  }
-  let hasil = keluar.join(" ");
-  if (k.length >= 4 && !/langkah/i.test(k.join(" "))) hasil += " Begitulah penjelasannya. Kalau masih ada yang kurang jelas, tanyakan saja ya.";
-  return hasil;
+function sambungUcapan(k) { return k.join(" "); }
+
+
+/* ===== MESIN SUARA ROBOT v2 =====
+   Perbaikan penyebab suara hilang:
+   - speechSynthesis.cancel() lalu speak() langsung sering dibuang Chrome/Android -> kini diberi jeda.
+   - Mesin suara bisa tersangkut "paused" atau tidak pernah memulai -> resume() + watchdog + ulangi.
+   - onend tidak pernah datang -> status "robot bicara" macet dan mic mati -> kini ada batas waktu.
+   - Suara Indonesia belum terpasang -> cadangan suara online (Google TTS lewat elemen audio).
+   - Ucapan dipotong per kalimat pendek agar tidak terpotong di tengah. */
+let cloudAudio = null, ttsUnlocked = false;
+function potongUcapan(t, maks) {
+  const hasil = [];
+  const tambah = x => { x = x.trim(); if (x) hasil.push(/[.!?,;:]$/.test(x) ? x : x + "."); };
+  pecahKalimat(t).forEach(kal => {
+    if (kal.length <= maks) { tambah(kal); return; }
+    let buf = "";
+    kal.split(/(?<=[,;:])\s+/).forEach(bag => {
+      if (bag.length > maks) {
+        if (buf) { tambah(buf); buf = ""; }
+        let w = "";
+        bag.split(/\s+/).forEach(kata => { if ((w + " " + kata).length > maks && w) { tambah(w); w = kata; } else w = (w ? w + " " : "") + kata; });
+        tambah(w);
+      } else if ((buf + " " + bag).trim().length > maks) { tambah(buf); buf = bag; }
+      else buf = (buf ? buf + " " : "") + bag;
+    });
+    tambah(buf);
+  });
+  /* gabungkan potongan yang terlalu pendek agar tidak terdengar patah-patah */
+  const gabung = [];
+  hasil.forEach(x => {
+    const l = gabung.length - 1;
+    if (l >= 0 && (gabung[l].length < 40 || x.length < 14) && (gabung[l] + " " + x).length <= maks) gabung[l] += " " + x;
+    else gabung.push(x);
+  });
+  return gabung;
 }
-
-
+function stopCloud() { try { if (cloudAudio) { cloudAudio.onended = cloudAudio.onerror = null; cloudAudio.pause(); cloudAudio.src = ""; } } catch (_) {} cloudAudio = null; }
+/* Suara cadangan online. Resolve(true) bila selesai diputar, resolve(false) bila gagal. */
+function mainkanCloud(teks, lang, token) {
+  return new Promise(res => {
+    if (token !== speechToken) return res(true);
+    let selesai = false;
+    const akhir = ok => { if (selesai) return; selesai = true; clearTimeout(tm); res(ok); };
+    let tm = setTimeout(() => { stopCloud(); akhir(false); }, 6000 + teks.length * 110);
+    try {
+      stopCloud();
+      const a = new Audio("https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=" + (lang === "en" ? "en" : "id") + "&q=" + encodeURIComponent(teks));
+      a.referrerPolicy = "no-referrer"; a.volume = 1; a.preload = "auto";
+      a.onended = () => akhir(true);
+      a.onerror = () => akhir(false);
+      cloudAudio = a;
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => akhir(false));
+    } catch (_) { akhir(false); }
+  });
+}
+function tungguSuara(ms) {
+  return new Promise(res => {
+    if (!window.speechSynthesis) return res();
+    if (speechSynthesis.getVoices().length) return res();
+    let ok = false; const t0 = setTimeout(() => { if (!ok) { ok = true; res(); } }, ms);
+    const cek = setInterval(() => { if (speechSynthesis.getVoices().length && !ok) { ok = true; clearInterval(cek); clearTimeout(t0); res(); } }, 100);
+    setTimeout(() => clearInterval(cek), ms + 100);
+  });
+}
+/* Ucapkan satu potongan lewat suara bawaan. Resolve(true) bila berhasil, resolve(false) bila gagal. */
+function mainkanLokal(teks, lang, v, token, coba) {
+  return new Promise(res => {
+    if (token !== speechToken) return res(true);
+    const ss = window.speechSynthesis;
+    if (!ss) return res(false);
+    let mulai = false, selesai = false, tmMulai = null, tmAkhir = null;
+    const akhir = ok => {
+      if (selesai) return; selesai = true;
+      clearTimeout(tmMulai); clearTimeout(tmAkhir);
+      res(ok);
+    };
+    const u = new SpeechSynthesisUtterance(teks);
+    u.lang = v ? v.lang : (lang === "en" ? "en-US" : "id-ID");
+    if (v) u.voice = v;
+    u.rate = lang === "id" ? 0.95 : 1;
+    u.pitch = 1; u.volume = 1;
+    u.onstart = () => { mulai = true; clearTimeout(tmMulai); };
+    u.onend = () => akhir(true);
+    u.onerror = e => {
+      if (token !== speechToken) return akhir(true);          // dibatalkan sengaja (disela / jawaban baru)
+      akhir(false);
+    };
+    window.__utt = u; // cegah objek dibersihkan garbage collector sebelum selesai (bug Chrome)
+    try { ss.resume(); } catch (_) {}
+    try { ss.speak(u); } catch (_) { return akhir(false); }
+    // Mesin tidak pernah mulai dalam 3 detik -> anggap gagal supaya bisa diulang / pindah ke cadangan.
+    tmMulai = setTimeout(() => { if (!mulai) { try { ss.cancel(); } catch (_) {} akhir(false); } }, 3000);
+    // Batas waktu total ucapan agar status "robot bicara" tidak macet.
+    tmAkhir = setTimeout(() => { try { ss.cancel(); } catch (_) {} akhir(mulai); }, 5000 + teks.length * 130);
+  });
+}
 function speak(text, lang) {
-  if (state.settings.tts === false || !window.speechSynthesis || !text) return;
+  if (state.settings.tts === false || !text) return;
   lang = lang || "id";
-  if (!voicesReady) pickVoice();
+  if (window.speechSynthesis && !voicesReady) pickVoice();
   const t = prep(text, lang);
   if (!t) return;
-  const v = lang === "en" ? (enVoice || idVoice) : (idVoice || enVoice);
-  if (lang === "id" && voicesReady && !idVoice && !warnedVoice) {
-    warnedVoice = true;
-    toast("Suara Indonesia belum terpasang di perangkat. Robot memakai suara Inggris. Lihat Setelan › Suara robot.", "info");
-  }
 
-  // Satu utterance untuk satu jawaban: menghindari jeda/callback berulang antar-kalimat.
   const token = ++speechToken;
   speaking = true;
   clearTimeout(restartTimer);
   clearTimeout(pauseTimer);
   accumulated = "";
   interimText = "";
-  if (rec && micOn) {
-    try { rec.stop(); } catch (_) {}
-  }
+  const micTadi = !!(rec && micOn);
+  if (micTadi) { try { rec.stop(); } catch (_) {} }
   const gt = $("gpTalk");
   if (gt) gt.textContent = "🔊 Robot sedang bicara — ketuk mic untuk menyela";
   updateStatus();
-
-  try { speechSynthesis.cancel(); } catch (_) {}
-  const u = new SpeechSynthesisUtterance(t);
-  u.lang = v ? v.lang : (lang === "en" ? "en-US" : "id-ID");
-  if (v) u.voice = v;
-  u.rate = lang === "id" ? 0.95 : 1;
-  u.pitch = 1;
 
   let finished = false;
   const finishSpeech = () => {
@@ -2630,25 +2799,69 @@ function speak(text, lang) {
           }, 400);
         }
       }
-    }, 750);
+    }, 600);
   };
-  // Jawaban panjang dibacakan bersambung per potongan, karena sebagian browser memotong satu ucapan yang terlalu panjang.
-  const potong = [];
-  pecahKalimat(t).forEach(k => {
-    if (potong.length && (potong[potong.length - 1] + " " + k).length <= 180) potong[potong.length - 1] += " " + k;
-    else potong.push(k);
-  });
-  window.antreanUcap = potong.map((teks, i) => {
-    const x = new SpeechSynthesisUtterance(teks);
-    x.lang = u.lang; if (v) x.voice = v; x.rate = u.rate; x.pitch = 1;
-    if (i === potong.length - 1) {
-      x.onend = finishSpeech;
-      x.onerror = finishSpeech;
+
+  const potong = potongUcapan(t, 150);
+  if (!potong.length) { finishSpeech(); return; }
+  window.antreanUcap = potong;
+
+  const jalankan = async () => {
+    // Jeda singkat setelah cancel() dan setelah mic dilepas (Android butuh waktu melepas fokus audio).
+    try { if (window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.resume(); } } catch (_) {}
+    stopCloud();
+    await new Promise(r => setTimeout(r, micTadi ? 350 : 180));
+    if (token !== speechToken) return;
+    if (window.speechSynthesis && !voicesReady) { await tungguSuara(1500); pickVoice(); }
+    if (token !== speechToken) return;
+    const v = lang === "en" ? (enVoice || null) : (idVoice || null);
+    // Tanpa suara Indonesia di perangkat, suara online dipakai lebih dulu.
+    let lokalRusak = !window.speechSynthesis || (lang === "id" && voicesReady && !idVoice);
+    if (lang === "id" && voicesReady && !idVoice && !warnedVoice) {
+      warnedVoice = true;
+      toast("Suara Indonesia belum terpasang. Robot memakai suara online. Lihat Setelan › Suara robot.", "info");
     }
-    return x;
-  });
-  window.antreanUcap.forEach(x => speechSynthesis.speak(x));
+    let gagalBeruntun = 0;
+    for (let i = 0; i < potong.length; i++) {
+      if (token !== speechToken) return;
+      let ok = false;
+      if (!lokalRusak) {
+        ok = await mainkanLokal(potong[i], lang, v, token, 0);
+        if (!ok && token === speechToken) {
+          try { speechSynthesis.cancel(); } catch (_) {}
+          await new Promise(r => setTimeout(r, 200));
+          ok = await mainkanLokal(potong[i], lang, v, token, 1);   // ulangi sekali
+        }
+      }
+      if (!ok && token === speechToken) {
+        ok = await mainkanCloud(potong[i], lang, token);            // cadangan online
+        if (!ok && !lokalRusak) { ok = await mainkanLokal(potong[i], lang, null, token, 2); } // tanpa memilih suara
+      }
+      if (!ok) {
+        gagalBeruntun++;
+        if (gagalBeruntun === 1) log("⚠️ Suara robot gagal diputar untuk satu bagian jawaban");
+        if (gagalBeruntun >= 2) break;
+      } else gagalBeruntun = 0;
+    }
+    if (token !== speechToken) return;
+    if (gagalBeruntun >= 2) {
+      toast("Suara tidak bisa diputar. Naikkan volume media HP, lepas mode senyap, lalu ketuk Tes suara di Setelan.", "error");
+      log("❌ TTS gagal. Periksa volume media, mode senyap, atau mesin suara di perangkat.");
+    }
+    finishSpeech();
+  };
+  jalankan().catch(e => { log("⚠️ TTS error: " + (e && e.message)); finishSpeech(); });
 }
+/* Buka kunci audio pada sentuhan pertama (aturan autoplay browser) */
+function bukaKunciAudio() {
+  if (ttsUnlocked) return; ttsUnlocked = true;
+  try {
+    if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.resume(); }
+  } catch (_) {}
+}
+["pointerdown", "touchend", "keydown", "click"].forEach(ev => window.addEventListener(ev, bukaKunciAudio, { once: true, passive: true }));
+/* Jaga mesin suara tidak tersangkut dalam keadaan jeda */
+setInterval(() => { try { if (speaking && window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); } catch (_) {} }, 1500);
 function testVoice() {
   state.settings.voiceURI = $("voiceSelect").value || "";
   pickVoice();
@@ -2921,7 +3134,7 @@ function tryTime(n) {
   if (/\bdetik\b/.test(n) && /berapa|sekarang/.test(n) && !/\bjam\b/.test(n)) return answer("⏱️", "Detik ke-" + d.getSeconds(), "", "Detik ke " + d.getSeconds(), "INFO_DETIK:" + d.getSeconds());
   if (/\bmenit\b/.test(n) && /berapa|sekarang/.test(n) && !/\bjam\b|lagi/.test(n)) return answer("⏱️", "Menit ke-" + d.getMinutes(), "", "Menit ke " + d.getMinutes(), "INFO_MENIT:" + d.getMinutes());
   if (/lengkap|jam menit|menit detik|waktu sekarang|waktu saat ini|jam detail/.test(n) && /jam|waktu|pukul/.test(n)) return answer("🕐", hms(d), p[0].toUpperCase() + p.slice(1), `Pukul ${H} lewat ${d.getMinutes()} menit ${d.getSeconds()} detik`, "INFO_WAKTU:" + hms(d));
-  if (/(jam|pukul) berapa|sekarang jam|sekarang pukul|lihat jam|cek jam/.test(n)) { const h12 = H % 12 || 12; return answer("🕐", `Jam ${h12} ${p}`, `Pukul ${pad(H)}.00`, `Sekarang jam ${h12} ${p}`, `INFO_JAM:${H},${p.toUpperCase()}`, `It's ${h12}:${pad(d.getMinutes())} ${H < 12 ? "in the morning" : H < 18 ? "in the afternoon" : "in the evening"}.`); }
+  if (/(jam|pukul) berapa|sekarang jam|sekarang pukul|lihat jam|cek jam/.test(n)) { const h12 = H % 12 || 12; return answer("🕐", `Jam ${h12} ${p}`, `Pukul ${pad(H)}.${pad(d.getMinutes())}`, `Sekarang pukul ${h12}${d.getMinutes() ? " lewat " + d.getMinutes() + " menit" : ""} ${p === "senja" ? "sore" : p}`, `INFO_JAM:${H},${p.toUpperCase()}`, `It's ${h12}:${pad(d.getMinutes())} ${H < 12 ? "in the morning" : H < 18 ? "in the afternoon" : "in the evening"}.`); }
   if (/\b(pagi|siang|sore|malam|subuh|senja)\b/.test(n) && /\b(sekarang|masih|apa|ini|atau)\b/.test(n) && !/selamat|mode/.test(n)) return answer("🌗", "Sekarang " + p, "", "Sekarang " + p, "INFO_PERIODE:" + p.toUpperCase());
   return false;
 }
@@ -3016,17 +3229,17 @@ function smallTalk(n, k) {
   if (isEN()) return say("bingung", k[0], "4,3", k[1]);
   missCount++;
   let t;
-  if (/\b(apa|siapa|kenapa|mengapa|bagaimana|kapan|dimana|berapa|apakah)\b/.test(n)) t = pick(["Pertanyaan menarik! Aku belum tahu jawabannya, tapi bisa bantu cek jam, cuaca, atau hitungan.", "Hmm, itu di luar pengetahuanku. Coba tanya sains dasar, Indonesia, atau minta tips."]);
-  else if (/\b(capek|lelah|sedih|kesal|marah|takut|cemas|galau)\b/.test(n)) t = "Kedengarannya berat. Aku di sini mendengarkan. Mau cerita lebih banyak?";
+  if (/\b(apa|siapa|kenapa|mengapa|bagaimana|kapan|dimana|berapa|apakah)\b/.test(n)) t = pick(["Pertanyaan menarik, tapi aku belum tahu jawabannya. Aku bisa bantu soal jam, hitungan, atau elektronika.", "Itu di luar pengetahuanku. Coba tanya soal elektronika, sains dasar, atau Indonesia."]);
+  else if (/\b(capek|lelah|sedih|kesal|marah|takut|cemas|galau|stres|kesepian)\b/.test(n)) t = "Kedengarannya berat. Aku di sini mendengarkan. Mau cerita lebih banyak?";
   else if (/\b(senang|asyik|seru|bahagia|keren|hebat|lucu)\b/.test(n)) t = "Wah, ikut senang mendengarnya! Ceritakan lebih banyak, dong.";
   else if (n.split(" ").length >= 5) t = pick(["Oh begitu, lalu bagaimana kelanjutannya?", "Menarik! Aku dengarkan, teruskan ceritamu.", "Aku belum paham semuanya, tapi aku suka kamu bercerita. Lanjut?"]);
-  else t = pick(["Aku belum paham maksudnya. Coba kalimat lain, atau bilang bantuan.", "Maaf ya, aku masih belajar. Mau main game, dengar cerita, atau lihat animasi?"]);
-  if (missCount >= 3) { missCount = 0; t = "Sepertinya aku sering bingung ya. Coba bilang daftar game, daftar animasi, atau bantuan."; }
+  else t = pick(["Aku belum paham maksudnya. Coba kalimat lain, atau ucapkan bantuan.", "Maaf, aku masih belajar. Mau main game, dengar cerita, atau lihat animasi?"]);
+  if (missCount >= 3) { missCount = 0; t = "Sepertinya aku sering bingung. Coba ucapkan daftar game, daftar animasi, atau bantuan."; }
   return say("bingung", t, "4,3");
 }
 INTENTS.unshift(
   [/\b(daftar|list|apa saja) animasi\b|\banimasi apa (saja|aja)\b/, () => say("senang", "Animasi: hujan, petir, air terjun, salju, ombak, api unggun, matahari terbit, bulan, pelangi, awan, ikan, roket, gelembung, kunang-kunang, matrix, jam pasir, angin, kembang api, dan acak.", "10,1")],
-  [/\b(kamu bingung|kok bingung|kenapa bingung)\b/, () => say("senang", "Maaf ya kalau aku bingung. Pakai kalimat pendek, atau bilang bantuan supaya aku bisa menuntunmu.", "8,60")]
+  [/\b(kamu bingung|kok bingung|kenapa bingung)\b/, () => say("senang", "Maaf kalau aku membingungkan. Pakai kalimat pendek, atau ucapkan bantuan supaya aku bisa menuntunmu.", "8,60")]
 );
 function isConnected() { return state.connection.mode === "wifi" ? !!state.connection.wifiBase : !!btChar; }
 function answer(icon, title, sub, sayText, payload, en) {
@@ -3112,24 +3325,16 @@ function jawabHukumUkur(n) {
   if (/\b(seri dan paralel|rangkaian seri|rangkaian paralel)\b/.test(n))
     return "Rangkaian seri memiliki satu jalur arus dan arusnya sama pada tiap komponen. Rangkaian paralel memiliki beberapa cabang dan tegangan pada tiap cabang sama.";
   if (/\b(konversi|ubah|berapa)\b/.test(n) && /\b(miliampere|ma)\b/.test(n))
-    return "1 ampere = 1.000 milliampere; 1 mA = 0,001 A. Untuk mengubah mA ke A, bagi 1.000; untuk A ke mA, kalikan 1.000.";
+    return "1 ampere = 1.000 miliampere; 1 mA = 0,001 A. Untuk mengubah mA ke A, bagi 1.000; untuk A ke mA, kalikan 1.000.";
   return "";
 }
 
 const INTERAKSI = [
-  [/^((halo|hallo|hai|hei|hi))( (robot|mochi|dong|ya))*$/, "Halo! Aku siap membantu."],
-  [/^(selamat pagi)( (robot|mochi|dong|ya))*$/, "Selamat pagi! Semoga harimu lancar."],
-  [/^(selamat siang)( (robot|mochi|dong|ya))*$/, "Selamat siang! Ada yang bisa dibantu?"],
-  [/^(selamat sore)( (robot|mochi|dong|ya))*$/, "Selamat sore! Mau cek apa?"],
-  [/^(selamat malam)( (robot|mochi|dong|ya))*$/, "Selamat malam! Selamat beristirahat."],
   [/^((siapa (kamu|namamu)|kamu siapa|nama kamu siapa))( (robot|mochi|dong|ya))*$/, "Aku Mochi, robot tutor elektronika."],
-  [/^((apa kabar|bagaimana kabarmu|kamu apa kabar))( (robot|mochi|dong|ya))*$/, "Kabarku baik, terima kasih."],
-  [/^((terima kasih|makasih|terimakasih)( banyak)?)( (robot|mochi|dong|ya))*$/, "Sama-sama!"],
   [/^(((kamu )?bisa bantu( aku| saya)?|tolong( bantu)?( aku| saya)?|bantu (aku|saya)))( (robot|mochi|dong|ya))*$/, "Bisa. Kamu mau cek sensor, lihat jam, belajar komponen, atau main game?"],
   [/^((kamu bisa apa( saja| aja)?|apa (saja )?kemampuanmu))( (robot|mochi|dong|ya))*$/, "Aku bisa cek suhu dan jam, menampilkan animasi, bermain game, dan menjelaskan komponen."],
   [/^((kamu )?(sedang|lagi) apa( kamu)?)( (robot|mochi|dong|ya))*$/, "Aku sedang menunggu perintahmu."],
   [/^(siapa (yang )?(membuatmu|pembuatmu|buat kamu))( (robot|mochi|dong|ya))*$/, "Aku dirakit sebagai proyek robot ESP32."],
-  [/^((sampai jumpa|sampai nanti|dadah|selamat tinggal))( (robot|mochi|dong|ya))*$/, "Sampai jumpa!"],
   [/^((maaf|maafkan aku))( (robot|mochi|dong|ya))*$/, "Tidak apa-apa."],
   [/^(tolong jelaskan|jelaskan dong|apa itu)( (robot|mochi|dong|ya))*$/, "Komponen apa yang mau dijelaskan? Misalnya resistor, LED, atau DHT11."],
 ];
@@ -3150,9 +3355,11 @@ function processUtterance(text) {
   const kunci = n.match(/\b(halo|hai|selamat (pagi|siang|sore|malam)|apa kabar|terima kasih|suhu|kelembapan|jam|tanggal|timer|stopwatch|alarm|dht ?11|rtc|oled|esp32|resistor|led|breadboard|buzzer|kapasitor|transistor|dioda|ldr|relay|servo|multimeter|volt|tegangan|hambatan|resistance|resistansi|ampere|arus|daya|watt|hukum ohm|rumus|animasi|game)\b/);
   if (kunci) setTimeout(() => sendCommand({ label: "Kata kunci", payload: "LABEL:" + kunci[0].replace(/\b\w/g, c => c.toUpperCase()) }), 500);
   const obrolan = INTERAKSI.find(x => x[0].test(n));
-  if (obrolan) return say("senang", obrolan[1]);
-  if (/\b(sedih|senang sekali|bahagia|marah|kesal|galau|kesepian|sakit|penyakit|obat|diet|makanan|stres|haus|camilan|olahraga|resep|otomasi|otomatisasi|nyalakan lampu)\b/.test(n))
-    return say("berpikir", "Maaf, topik itu tidak tersedia. Coba tanya suhu, jam, komponen, atau game.");
+  if (obrolan) return typeof obrolan[1] === "function" ? obrolan[1](n, n.match(obrolan[0])) : say("senang", obrolan[1]);
+  if (/\b(sakit|penyakit|obat|diet|makanan|haus|camilan|olahraga|resep|otomasi|otomatisasi|nyalakan lampu)\b/.test(n))
+    return say("berpikir", "Maaf, itu di luar kemampuanku. Aku bisa membantu soal elektronika, jam, cuaca, atau game.");
+  if (/\b(sedih|marah|kesal|galau|kesepian|stres|cemas|takut|capek|lelah)\b/.test(n) && n.split(" ").length <= 8)
+    return say("sedih", "Kedengarannya berat. Tarik napas dulu, ya. Aku di sini kalau kamu mau bercerita atau main game.", "4,3");
   const jawabanListrik = jawabHukumUkur(n);
   if (jawabanListrik) return tampilTutor("Penjelasan listrik", jawabanListrik, "berpikir");
   if (/\b(apa itu|jelaskan|fungsi|cara kerja)\b/.test(n)) {
@@ -3184,6 +3391,10 @@ function processUtterance(text) {
 }
 
 function runCommands(matches, now = Date.now()) {
+  if (window.kondisiJawab && matches.length === 1 && /^(SUHU|HUMIDITY|CAHAYA|SENSOR_ALL|KOMFORT)$/.test(matches[0].payload) && !/\b(tampilkan|tunjukkan|terus|laporan)\b/.test(lastSaid)) {
+    const p = matches[0].payload; log("🎯 " + matches[0].label);
+    kondisiJawab(({ SUHU: "suhu", HUMIDITY: "lembap", CAHAYA: "cahaya", SENSOR_ALL: "ruangan", KOMFORT: "komfort" })[p]); return;
+  }
   const local = matches.find(isLocal);
   if (local) { runLocal(local); return; }
   const g = matches.find(c => /^GAME:/.test(c.payload));
@@ -3616,8 +3827,12 @@ function tampilTutor(judul,isi,emo){
   $("feedback").classList.add("hidden"); log("🎓 "+judul);
 }
 function bacaTutor(){
-  const b=sambungUcapan(tAntre.splice(0));
-  speak(b.replace(/•/g,""),"id");
+  let n=0,len=0;
+  while(n<tAntre.length&&n<3&&(n===0||len+tAntre[n].length<=340)){len+=tAntre[n].length;n++;}
+  const bagian=tAntre.splice(0,n);
+  speak(sambungUcapan(bagian).replace(/•/g,""),"id");
+  const gt=$("gpTalk");
+  if(tAntre.length){ if(gt)gt.textContent="🔊 Masih ada lanjutan — ucapkan “lanjut”"; toast("Masih ada penjelasan. Ucapkan “lanjut” untuk mendengar sisanya.","info"); }
 }
 function pilihMateriTutor(teks){
   const q=normalize(teks), qt=[...new Set(q.split(" ").filter(w=>w.length>2))];
@@ -3648,6 +3863,7 @@ function tryTutor(n,asli){
     tampilTutor("Hitung resistor LED",`Rumusnya R = (Vsumber − Vled) ÷ I. Dengan sumber ${v} V, anggapan LED merah 2 V, dan arus ${i} mA, hasilnya sekitar ${r} ohm. Pilih nilai standar yang sama atau sedikit lebih besar agar aman.`);return true;}
   if(/baterai/.test(n)&&/tahan|lama/.test(n)&&a.length>1&&a[1]>0){
     tampilTutor("Perkiraan daya tahan",`Kapasitas ${a[0]} mAh dibagi arus ${a[1]} mA sekitar ${(a[0]/a[1]).toFixed(1)} jam. Hasil nyata biasanya lebih singkat, kira-kira 70 sampai 85 persennya, karena rugi regulator.`);return true;}
+  {const u0=jawabHukumUkur(n);if(u0){tampilTutor("Penjelasan listrik",u0,"berpikir");return true;}}
   const k=KASUS.find(x=>new RegExp(x[0]).test(n));
   if(k){tampilTutor("Analisa: "+k[1],k[2],"berpikir");return true;}
   {const pm=PEMULA.find(x=>x[0].test(n));if(pm){tJudul=pm[1];tKode="";tampilTutor(pm[1],pm[2],"berpikir");return true;}}
@@ -4677,6 +4893,7 @@ function bacaSensor(n){
   const w=n.split(" ").filter(x=>!ISIAN.test(x));
   if(!w.length||!w.every(x=>/^(suhu|temperatur|kelembapan|kelembaban|cahaya)(nya)?$/.test(x)))return false;
   const mau=[[/suhu|temperatur/,"SUHU","Suhu"],[/lemba/,"HUMIDITY","Kelembapan"],[/cahaya/,"CAHAYA","Cahaya"]].filter(x=>w.some(k=>x[0].test(k)));
+  if(window.kondisiJawab&&!/\b(tampilkan|tunjukkan|terus|laporan)\b/.test(n)){kondisiJawab(mau.length===1?({SUHU:"suhu",HUMIDITY:"lembap",CAHAYA:"cahaya"})[mau[0][1]]:"ruangan",{pakai:mau.map(x=>x[1])});return true;}
   const judul="Cek "+mau.map(x=>x[2]).join(" dan ");tJudul=judul;tKode="";
   if(!isConnected()){tampilTutor(judul,"Robot belum tersambung, jadi aku belum bisa membaca sensor. Buka Setelan, isi alamat ESP32 atau sambungkan Bluetooth, lalu ulangi perintahnya.","bingung");return true;}
   lastSaid=n;tampilTutor(judul,"Membaca sensor…","senang");
@@ -5331,6 +5548,10 @@ function jawabTroubleshootPlus(teks){
   const rantaiSebelumnya = window.tryTutor;
   window.tryTutor = function(n, asli){
     const teks = String(asli || n);
+    if (/\b(hukum ohm|rumus ohm|ohm law|seri dan paralel|rangkaian (seri|paralel))\b/.test(n)) {
+      const u = jawabHukumUkur(n);
+      if (u) { tampilTutor("Penjelasan listrik", u, "berpikir"); return true; }
+    }
     if (jawabHarga(teks)) return true;
     if (jawabBanding(teks)) return true;
     if (jawabTroubleshootPlus(teks)) return true;
@@ -5342,9 +5563,420 @@ function jawabTroubleshootPlus(teks){
 
 function tanyaKetik(){
   const i=$("askText"),v=i.value.trim();if(!v)return;
-  if(window.speechSynthesis)speechSynthesis.cancel();
+  ++speechToken;if(window.speechSynthesis)speechSynthesis.cancel();try{stopCloud();}catch(_){}
   speaking=false;lastProcessed={text:"",at:0};i.value="";setLiveText(v);processUtterance(v);
 }
+</script>
+<script>
+/* =========================================================
+   KONDISI SEKITAR v9.2 — jawaban bercabang menurut sensor dan jam
+   Sumber data: DHT11 (SUHU, HUMIDITY), LDR (CAHAYA) lewat ESP32, jam dari HP (disamakan dengan RTC lewat "sinkron jam").
+   Ambang bisa diubah di KOND_CFG. Bila sensor tidak terbaca, robot jujur dan tidak mengarang angka.
+   ========================================================= */
+const KOND_CFG = {
+  suhu:   { sejuk: 22, nyaman: 28, hangat: 31, panas: 34, sangatPanas: 37 },   // derajat Celsius
+  lembap: { kering: 40, nyaman: 60, lembap: 75 },                              // persen
+  cahaya: { gelap: 20, redup: 45, terang: 80, makinBesarMakinTerang: true },   // persen
+  segarMs: 5 * 60 * 1000,        // bacaan <= 5 menit masih dipakai untuk sapaan dan kabar
+  tungguWifi: 3500, tungguBle: 4500
+};
+(function () {
+  const C = KOND_CFG;
+  const S = { T: null, H: null, L: null, tT: 0, tH: 0, tL: 0 };      // cache: suhu, lembap, cahaya
+  const lastIdx = {};
+  const pilih = (k, arr) => {
+    let i = Math.floor(Math.random() * arr.length);
+    if (arr.length > 1 && i === lastIdx[k]) i = (i + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+    lastIdx[k] = i; return arr[i];
+  };
+  const fmt = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1).replace(".", ",");
+  const Fn = (x, a) => typeof x === "function" ? x(a) : x;
+
+  /* ---------- WAKTU (batas sesuai rancangan: pagi 04.00–10.59, siang 11.00–14.59, sore 15.00–17.59, malam 18.00–03.59) ---------- */
+  function fase(d) {
+    d = d || new Date(); const h = d.getHours();
+    return h >= 4 && h < 11 ? "pagi" : h >= 11 && h < 15 ? "siang" : h >= 15 && h < 18 ? "sore" : "malam";
+  }
+  const larut = d => { d = d || new Date(); const h = d.getHours(); return h >= 22 || h < 4; };
+  const jamTeks = d => { d = d || new Date(); return String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0"); };
+
+  /* ---------- TINGKAT ---------- */
+  function tingkatSuhu(t) {
+    t = Math.round(t); const s = C.suhu;
+    return t <= s.sejuk ? "sejuk" : t <= s.nyaman ? "nyaman" : t <= s.hangat ? "hangat" : t <= s.panas ? "panas" : t <= s.sangatPanas ? "sangat panas" : "ekstrem";
+  }
+  function tingkatLembap(h) {
+    h = Math.round(h); const l = C.lembap;
+    return h < l.kering ? "kering" : h <= l.nyaman ? "nyaman" : h <= l.lembap ? "lembap" : "sangat lembap";
+  }
+  function tingkatCahaya(p) {   // p: persen 0..100
+    const c = C.cahaya, v = C.cahaya.makinBesarMakinTerang ? p : 100 - p;
+    return v <= c.gelap ? "gelap" : v <= c.redup ? "redup" : v <= c.terang ? "terang" : "sangat terang";
+  }
+
+  /* ---------- KALIMAT SUHU: 6 tingkat x 3 variasi ---------- */
+  const T_SUHU = {
+    "sejuk": [t => `Suhu ruangan ${t} derajat Celsius. Terasa sejuk, cocok untuk bekerja dengan tenang.`,
+              t => `Sekarang ${t} derajat Celsius, cukup sejuk. Pakai pakaian yang hangat bila kamu mudah kedinginan.`,
+              t => `Suhunya ${t} derajat Celsius. Ruangan terasa sejuk dan nyaman untuk perangkat elektronik.`],
+    "nyaman": [t => `Suhu ruangan ${t} derajat Celsius. Ini suhu yang nyaman.`,
+               t => `Sekarang ${t} derajat Celsius. Kondisinya pas, tidak panas dan tidak dingin.`,
+               t => `Suhunya ${t} derajat Celsius, normal. Aku bekerja dengan lancar di suhu seperti ini.`],
+    "hangat": [t => `Suhu ruangan ${t} derajat Celsius. Mulai terasa hangat.`,
+               t => `Sekarang ${t} derajat Celsius, agak hangat. Membuka jendela atau menyalakan kipas bisa membantu.`,
+               t => `Suhunya ${t} derajat Celsius, sedikit hangat. Jangan lupa minum air.`],
+    "panas": [t => `Suhu ruangan ${t} derajat Celsius. Ini panas, dan sensorku mencatat ruangan cukup gerah.`,
+              t => `Sekarang ${t} derajat Celsius, panas. Sebaiknya nyalakan kipas dan minum air putih.`,
+              t => `Suhunya ${t} derajat Celsius, cukup panas. Prosesorku ikut hangat, jadi sebaiknya ada sirkulasi udara.`],
+    "sangat panas": [t => `Suhu ruangan ${t} derajat Celsius, sangat panas. Sebaiknya pindah ke tempat yang lebih teduh.`,
+                     t => `Sekarang ${t} derajat Celsius, sangat panas. Aku menyarankan istirahat dan minum air yang cukup.`,
+                     t => `Suhunya ${t} derajat Celsius, panas sekali. Kalau memungkinkan, nyalakan pendingin atau kipas.`],
+    "ekstrem": [t => `Bacaan suhu ${t} derajat Celsius, sangat tinggi. Mungkin sensor dekat sumber panas, jadi tolong periksa letaknya.`,
+                t => `Sekarang terbaca ${t} derajat Celsius. Bila benar, ruangan sangat panas dan berbahaya, jadi segera cari tempat yang lebih sejuk.`,
+                t => `Suhu terbaca ${t} derajat Celsius, di luar kewajaran untuk ruangan. Coba jauhkan sensor dari ESP32 atau sumber panas lain.`]
+  };
+  const EMO_SUHU = { "sejuk": "senang", "nyaman": "senang", "hangat": "berpikir", "panas": "berpikir", "sangat panas": "bingung", "ekstrem": "bingung" };
+
+  /* ---------- KALIMAT KELEMBAPAN: 4 tingkat x 3 variasi ---------- */
+  const T_LEMBAP = {
+    "kering": [h => `Kelembapan ${h} persen, tergolong kering. Minum air cukup agar kulit dan tenggorokan tidak kering.`,
+               h => `Sekarang ${h} persen, udara agak kering. Ini wajar bila ruangan memakai pendingin.`,
+               h => `Kelembapannya ${h} persen, cukup kering. Jangan lupa minum air.`],
+    "nyaman": [h => `Kelembapan ${h} persen. Ini rentang yang nyaman.`,
+               h => `Sekarang ${h} persen, kondisinya ideal untuk ruangan.`,
+               h => `Kelembapannya ${h} persen, normal dan nyaman.`],
+    "lembap": [h => `Kelembapan ${h} persen, agak lembap. Udara mungkin terasa sedikit lengket.`,
+               h => `Sekarang ${h} persen, cukup lembap. Sirkulasi udara akan membantu.`,
+               h => `Kelembapannya ${h} persen, tinggi. Pakaian bisa terasa kurang cepat kering.`],
+    "sangat lembap": [h => `Kelembapan ${h} persen, sangat lembap. Udara terasa gerah dan berat.`,
+                      h => `Sekarang ${h} persen, sangat lembap. Buka ventilasi bila memungkinkan.`,
+                      h => `Kelembapannya ${h} persen, sangat tinggi. Hati-hati, kelembapan tinggi tidak baik untuk alat elektronik.`]
+  };
+
+  /* ---------- CAHAYA ---------- */
+  function kalimatCahaya(tk, d) {
+    const siang = fase(d) === "siang" || fase(d) === "pagi";
+    if (tk === "gelap") return siang ? "Ruangan terbaca gelap padahal masih siang. Mungkin tirai tertutup atau sensor cahayaku terhalang." : "Ruangan terasa gelap. Nyalakan lampu bila kamu ingin membaca atau belajar.";
+    if (tk === "redup") return "Cahaya agak redup. Untuk membaca atau belajar, tambah pencahayaan agar mata tidak cepat lelah.";
+    if (tk === "terang") return "Cahaya ruangan terang dan cukup untuk beraktivitas.";
+    return "Cahaya sangat terang. Hindari menatap layar di bawah sinar langsung agar mata tidak silau.";
+  }
+
+  /* ---------- PEMBACAAN SENSOR ---------- */
+  let antre = Promise.resolve();
+  async function kirimBaca(kode, ms) {
+    const k = state.connection;
+    if (k.mode === "wifi") {
+      const base = (k.wifiBase || "").replace(/\/+$/, ""); if (!base) return null;
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || C.tungguWifi);
+      try {
+        const r = await fetch(`${base}/cmd?name=${encodeURIComponent(kode)}`, { mode: "cors", cache: "no-store", signal: ctl.signal });
+        if (!r.ok) return null; return (await r.text()).trim();
+      } catch (_) { return null; } finally { clearTimeout(tm); }
+    }
+    if (k.mode === "bt") {
+      if (!btChar) return null;
+      try {
+        const tunggu = waitBtReply(ms || C.tungguBle);
+        await btChar.writeValue(new TextEncoder().encode(kode + "\n"));
+        const r = await tunggu; return r === "timeout" ? null : r;
+      } catch (_) { return null; }
+    }
+    return null;
+  }
+  const baca = (kode, ms) => { const p = antre.then(() => kirimBaca(kode, ms)); antre = p.catch(() => {}); return p; };
+  const ANGKA = "(-?\\d+(?:[.,]\\d+)?)";
+  const num = s => parseFloat(String(s).replace(",", "."));
+  function urai(kind, txt) {
+    if (typeof txt !== "string" || !txt || /\b(nan|gagal|error|eror|invalid|timeout)\b/i.test(txt)) return null;
+    if (kind === "T") {
+      const m = txt.match(new RegExp("(?:suhu|temperatur|temp)\\D{0,15}" + ANGKA, "i")) || (!/lembap|lembab|humid/i.test(txt) && txt.match(new RegExp(ANGKA)));
+      const v = m ? num(m[1]) : NaN; return Number.isFinite(v) && v > -40 && v < 90 ? v : null;
+    }
+    if (kind === "H") {
+      const m = txt.match(new RegExp("(?:lembap|lembab|kelembapan|kelembaban|humidity|humid|rh)\\D{0,15}" + ANGKA, "i")) || (!/suhu|temperatur|temp/i.test(txt) && txt.match(new RegExp(ANGKA)));
+      const v = m ? num(m[1]) : NaN; return Number.isFinite(v) && v >= 0 && v <= 100 ? v : null;
+    }
+    /* cahaya: kata dulu, lalu persen. Angka lebih dari 100 dianggap nilai mentah dan tidak ditafsirkan. */
+    const w = txt.toLowerCase();
+    if (/sangat terang|silau|menyilaukan/.test(w)) return { tk: "sangat terang" };
+    if (/terang|cerah/.test(w)) return { tk: "terang" };
+    if (/redup|remang|temaram|sedang/.test(w)) return { tk: "redup" };
+    if (/gelap/.test(w)) return { tk: "gelap" };
+    const m = txt.match(new RegExp(ANGKA)); if (!m) return null;
+    const v = num(m[1]);
+    if (v >= 0 && v <= 100) return { tk: tingkatCahaya(v), p: v };
+    return { mentah: v };
+  }
+  const tersambung = () => typeof isConnected === "function" && isConnected();
+  const segar = (t, ms) => t && Date.now() - t < (ms || C.segarMs);
+
+  /* Membaca sensor yang diminta. Hasil: {T,H,L, gagal:[...], offline:bool} */
+  async function bacaSemua(butuh, ms) {
+    const h = { T: null, H: null, L: null, gagal: [], offline: false };
+    if (!tersambung()) { h.offline = true; return h; }
+    const peta = { T: ["SUHU", "suhu"], H: ["HUMIDITY", "kelembapan"], L: ["CAHAYA", "cahaya"] };
+    for (const k of butuh) {
+      const raw = await baca(peta[k][0], ms);
+      const v = urai(k, raw);
+      if (v === null) { h.gagal.push(k); continue; }
+      h[k] = v; S[k] = v; S["t" + k] = Date.now();
+    }
+    return h;
+  }
+  /* Untuk sapaan dan kabar: pakai cache, bila basi coba sekali dengan cepat. */
+  async function suhuRingan() {
+    if (segar(S.tT) && S.T !== null) return S.T;
+    if (!tersambung() || Date.now() - (S.gagalAt || 0) < 60000) return null;   // jangan menunda sapaan bila robot sedang tidak membalas
+    const h = await bacaSemua(["T"], 1500);
+    if (h.T === null) S.gagalAt = Date.now();
+    return h.T;
+  }
+
+  const PESAN_GAGAL = {
+    T: "Aku gagal membaca sensor suhu. Periksa kabel data dan catu daya DHT11, lalu coba lagi.",
+    H: "Aku gagal membaca sensor kelembapan. Periksa kabel data dan catu daya DHT11, lalu coba lagi.",
+    L: "Aku gagal membaca sensor cahaya. Periksa kabel LDR dan nomor pinnya, lalu coba lagi."
+  };
+  const PESAN_OFFLINE = "Robot belum tersambung, jadi aku belum bisa membaca sensor. Buka tab Setelan, lalu sambungkan WiFi atau Bluetooth.";
+  const info = judul => { try { showFeedback("success", judul, " ", null); } catch (_) {} };
+  const bicara = (emo, teks, cue) => say(emo, teks, cue || "8,60");
+  const gagalSemua = h => bicara("bingung", h.offline ? PESAN_OFFLINE : PESAN_GAGAL[h.gagal[0]], "4,3");
+
+  /* ---------- PEMBENTUK JAWABAN (fungsi murni, mudah diuji) ---------- */
+  function jawabSuhu(t) { const tk = tingkatSuhu(t), a = T_SUHU[tk]; return { emo: EMO_SUHU[tk], teks: pilih("suhu" + tk, a)(fmt(t)), tk }; }
+  function jawabLembap(hh) { const tk = tingkatLembap(hh), a = T_LEMBAP[tk]; return { emo: tk === "nyaman" ? "senang" : "berpikir", teks: pilih("lembap" + tk, a)(fmt(hh)), tk }; }
+  function jawabCahaya(l, d) {
+    if (l.mentah !== undefined) return { emo: "berpikir", teks: `Nilai cahaya terbaca ${fmt(l.mentah)}, tetapi satuannya belum kutafsirkan. Atur ambang cahaya di KOND_CFG atau buat firmware mengirim persen atau kata terang dan gelap.` };
+    return { emo: l.tk === "gelap" || l.tk === "sangat terang" ? "berpikir" : "senang", teks: kalimatCahaya(l.tk, d) };
+  }
+  function jawabGabungan(T, H, L, d) {
+    const parts = []; let emo = "senang";
+    if (T !== null && H !== null) {
+      const t = Math.round(T), h = Math.round(H), s = `Suhu ${fmt(T)} derajat dan kelembapan ${fmt(H)} persen.`;
+      if (t >= 32 && h > 65) { parts.push(s + " Ruangan terasa gerah, jadi sebaiknya buka ventilasi atau nyalakan kipas."); emo = "berpikir"; }
+      else if (t >= 32 && h < 40) { parts.push(s + " Panas tetapi kering, jadi perbanyak minum air."); emo = "berpikir"; }
+      else if (t >= 32) { parts.push(s + " Ruangan terasa panas, jadi pastikan ada sirkulasi udara."); emo = "berpikir"; }
+      else if (t <= 22 && h > 65) parts.push(s + " Sejuk tetapi agak lembap, mungkin cuaca sedang mendung atau hujan.");
+      else if (t <= 22 && h < 40) parts.push(s + " Sejuk dan cukup kering, nyaman untuk beraktivitas.");
+      else if (t >= 23 && t <= 28 && h >= 40 && h <= 60) parts.push(s + " Kondisi ruangan sangat nyaman.");
+      else if (t >= 29 && h > 60) { parts.push(s + " Agak hangat dan lembap, jadi udara terasa lengket. Buka ventilasi bila bisa."); emo = "berpikir"; }
+      else if (t >= 29) { parts.push(s + " Agak hangat, jadi pastikan udara bergerak lewat ventilasi atau kipas."); emo = "berpikir"; }
+      else parts.push(s + " Kondisinya cukup normal.");
+    } else if (T !== null) parts.push(`Suhu ${fmt(T)} derajat Celsius. ` + (tingkatSuhu(T) === "nyaman" ? "Itu nyaman." : `Tingkatnya ${tingkatSuhu(T)}.`));
+    else if (H !== null) parts.push(`Kelembapan ${fmt(H)} persen. Tingkatnya ${tingkatLembap(H)}.`);
+    if (L) parts.push(L.mentah !== undefined ? `Nilai cahaya terbaca ${fmt(L.mentah)}.` : `Cahaya ruangan ${L.tk}.`);
+    return { emo, teks: parts.join(" ") };
+  }
+  function jawabKeluhPanas(T, H) {
+    const t = Math.round(T);
+    if (t >= 32) return pilih("kp32", [`Benar, sensorku membaca ${fmt(T)} derajat Celsius. Coba nyalakan kipas dan minum air.`, `Aku setuju, sekarang ${fmt(T)} derajat Celsius. Istirahatlah sejenak di tempat yang lebih sejuk.`]);
+    if (t >= 29) return `Sensorku membaca ${fmt(T)} derajat Celsius, agak hangat.` + (H !== null && H > 65 ? " Udara juga lembap, jadi terasa lebih gerah. Coba buka ventilasi." : " Mungkin terasa gerah karena udara kurang bergerak, jadi coba buka ventilasi.");
+    return `Menurut sensorku suhunya hanya ${fmt(T)} derajat Celsius. Mungkin kamu baru banyak bergerak, jadi coba duduk sebentar dan minum air.`;
+  }
+  function jawabKeluhDingin(T) {
+    const t = Math.round(T);
+    if (t >= 32) return `Sensorku membaca ${fmt(T)} derajat Celsius, justru panas. Kalau kamu tetap merasa dingin, mungkin tubuhmu sedang lelah. Istirahatlah, dan beri tahu orang dewasa bila tidak membaik.`;
+    if (t <= 24) return `Sensorku membaca ${fmt(T)} derajat Celsius, memang sejuk. Pakai jaket atau selimut agar lebih nyaman.`;
+    if (t <= 28) return `Sensorku membaca ${fmt(T)} derajat Celsius, suhu ruangan sebenarnya nyaman. Mungkin kamu terkena hembusan angin atau pendingin, jadi coba menjauh atau pakai kain tipis.`;
+    return `Sensorku membaca ${fmt(T)} derajat Celsius, cukup hangat. Kalau kamu tetap merasa dingin, mungkin tubuhmu sedang lelah. Istirahatlah, dan beri tahu orang dewasa bila tidak membaik.`;
+  }
+  function jawabRobotPanas(T) {
+    const t = Math.round(T);
+    if (t >= 38) return `Suhu terbaca ${fmt(T)} derajat Celsius, di luar kewajaran. Tolong periksa letak sensor dan pastikan ESP32 tidak terlalu panas.`;
+    if (t >= 32) return `Sedikit, kalau diukur dari bacaan sensor. Sekarang ${fmt(T)} derajat Celsius, dan aku bekerja lebih nyaman di suhu yang lebih sejuk.`;
+    return `Tidak, suhu sekitar ${fmt(T)} derajat Celsius dan sistemku berjalan normal.`;
+  }
+  function jawabRobotDingin(T) {
+    const t = Math.round(T);
+    return t <= 22 ? `Tidak masalah. Suhu sekitar ${fmt(T)} derajat Celsius, dan komponenku aman bekerja di suhu sejuk. Kamu sendiri nyaman?`
+                   : `Tidak, suhu sekitar ${fmt(T)} derajat Celsius dan sistemku berjalan normal.`;
+  }
+  const TIPS_PANAS = "Minum air yang cukup, kenakan pakaian tipis, dan buka ventilasi atau nyalakan kipas. Hindari aktivitas berat di tempat yang panas.";
+  function jawabTipsPanas(T) {
+    if (T === null) return TIPS_PANAS;
+    return TIPS_PANAS + (Math.round(T) < 29 ? ` Sekarang suhunya ${fmt(T)} derajat Celsius, masih nyaman.` : ` Sekarang ${fmt(T)} derajat Celsius, jadi tips ini cocok untuk saat ini.`);
+  }
+  function jawabMinum(T, H) {
+    if (T !== null && Math.round(T) >= 32) return `Suhu sekarang ${fmt(T)} derajat Celsius, jadi tubuhmu lebih cepat kehilangan cairan. Minumlah lebih sering.`;
+    if (T !== null && Math.round(T) >= 29) return `Suhu ${fmt(T)} derajat Celsius, agak hangat. Jaga minum agar cairan tubuhmu tetap cukup.`;
+    if (H !== null && H < C.lembap.kering) return "Udara sedang kering, jadi kulit dan tenggorokan mudah kering. Minum air yang cukup membantu badan tetap segar.";
+    return "Tubuh sebagian besar terdiri dari air. Minum cukup membantu badan tetap segar dan mudah fokus.";
+  }
+  function jawabKipas(T, H) {
+    const t = Math.round(T);
+    if (t >= 32) return `Ya, sebaiknya nyalakan kipas atau pendingin dan buka ventilasi, karena suhunya ${fmt(T)} derajat Celsius.`;
+    if (t >= 29) return `Boleh menyalakan kipas bila terasa gerah. Suhunya ${fmt(T)} derajat Celsius.`;
+    if (H !== null && H > C.lembap.lembap) return `Suhunya ${fmt(T)} derajat Celsius, tetapi kelembapan ${fmt(H)} persen cukup tinggi. Kipas pelan atau ventilasi akan membantu sirkulasi udara.`;
+    return `Tidak perlu, suhu ${fmt(T)} derajat Celsius ${t <= 22 ? "terasa sejuk" : "masih nyaman"}.`;
+  }
+  function jawabPakaian(T) {
+    const t = Math.round(T);
+    if (t <= 22) return `Suhu ruangan ${fmt(T)} derajat Celsius, sejuk. Pakai jaket atau baju lengan panjang.`;
+    if (t <= 28) return `Suhu ruangan ${fmt(T)} derajat Celsius, nyaman. Pakaian biasa sudah cukup.`;
+    if (t <= 31) return `Suhu ruangan ${fmt(T)} derajat Celsius, agak hangat. Pilih baju tipis yang menyerap keringat.`;
+    return `Suhu ruangan ${fmt(T)} derajat Celsius, panas. Pakai baju tipis dan longgar, dan jangan lupa minum.`;
+  }
+  function jawabBelajar(T, L, d) {
+    const catatan = []; let baik = 0, total = 0;
+    if (T !== null) { total++; const tk = tingkatSuhu(T); if (tk === "nyaman" || tk === "sejuk") baik++; else catatan.push(tk === "hangat" ? "buka ventilasi karena udara agak hangat" : "nyalakan kipas dulu karena cukup panas"); }
+    if (L && L.tk) { total++; if (L.tk === "terang") baik++; else if (L.tk === "gelap" || L.tk === "redup") catatan.push("nyalakan lampu karena cahaya kurang"); else { baik += 0.5; catatan.push("hindari silau pada layar karena cahaya sangat terang"); } }
+    const lr = larut(d);
+    if (lr) catatan.push("jangan memaksa kalau mata sudah lelah karena sudah larut");
+    const data = [T !== null ? `suhu ${fmt(T)} derajat Celsius` : "", L && L.tk ? `cahaya ${L.tk}` : ""].filter(Boolean).join(" dan ");
+    if (!total) return lr ? "Sekarang sudah larut. Belajar sebentar boleh, tetapi istirahat cukup tetap lebih penting." : "Aku belum bisa membaca kondisi sekitar. Meski begitu, belajar dua puluh lima menit lalu istirahat lima menit selalu cara yang baik.";
+    const awal = baik >= total && !lr ? `Cocok sekali. Dengan ${data}, ruangan nyaman untuk belajar.` : baik >= total ? `Dengan ${data}, kondisi ruangan baik untuk belajar.` : `Dengan ${data}, kondisinya belum ideal.`;
+    return awal + (catatan.length ? " Saranku: " + catatan.slice(0, 2).join(", lalu ") + "." : "") + " Coba mode belajar dua puluh lima menit.";
+  }
+  const KEGIATAN_FASE = {
+    pagi: ["merapikan meja belajar", "membaca buku sepuluh halaman", "menulis tiga hal yang ingin kamu capai hari ini"],
+    siang: ["membaca atau menggambar di tempat teduh", "belajar satu topik singkat lalu istirahat", "membereskan tugas yang paling dekat tenggatnya"],
+    sore: ["jalan santai sepuluh menit", "menelepon teman atau keluarga", "meregangkan badan sambil mendengarkan musik"],
+    malam: ["membaca ringan", "menyiapkan tas dan keperluan untuk besok", "menulis catatan singkat tentang hari ini"]
+  };
+  function jawabSaran(T, d) {
+    if (larut(d)) return "Sudah larut. Sebaiknya istirahat supaya besok segar. Kalau belum mengantuk, membaca ringan di bawah lampu redup boleh juga.";
+    const f = fase(d), k = pilih("saran" + f, KEGIATAN_FASE[f]);
+    let a = `Bagaimana kalau ${k}?`;
+    if (T !== null && Math.round(T) >= 32) a += ` Suhunya ${fmt(T)} derajat Celsius, jadi pilih tempat yang teduh dan minum air.`;
+    else a += " Atau ajak aku main game.";
+    return a;
+  }
+  function jawabWaktuTidur(d) {
+    const j = jamTeks(d), f = fase(d);
+    if (larut(d)) return `Sekarang pukul ${j}. Sudah larut, sebaiknya istirahat supaya besok segar.`;
+    if (f === "malam") return `Sekarang pukul ${j}, belum terlalu larut. Selesaikan yang penting, lalu bersiaplah istirahat.`;
+    return `Sekarang pukul ${j}, masih ${f} hari, belum waktunya tidur malam. Bila kamu mengantuk, istirahat sebentar saja.`;
+  }
+  function jawabKabar(T, d) {
+    const nm = typeof nama === "function" && nama() ? ", " + nama() : "";
+    if (T !== null && Math.round(T) >= 32) return pilih("kabarP", [`Sistemku berjalan normal, hanya saja ruangan terasa panas, sekitar ${fmt(T)} derajat Celsius. Kamu baik-baik saja${nm}?`, `Aku baik, tetapi ruangan terasa panas, ${fmt(T)} derajat Celsius. Jangan lupa minum ya. Kamu bagaimana?`]);
+    if (T !== null && Math.round(T) <= 22) return pilih("kabarS", [`Sistemku normal, dan ruangan terasa sejuk, sekitar ${fmt(T)} derajat Celsius. Kamu bagaimana${nm}?`, `Kabarku baik, dan suasananya sejuk, ${fmt(T)} derajat Celsius. Kamu sendiri bagaimana?`]);
+    if (larut(d)) return `Kabarku baik, sistemku berjalan normal. Sudah larut, apakah kamu belum istirahat${nm}?`;
+    return pilih("kabarN", [`Kabarku baik, sistemku berjalan normal. Kamu sendiri bagaimana hari ini${nm}?`, "Aku baik dan siap membantu. Bagaimana kabarmu?", "Semua sistemku normal dan aku siap diajak ngobrol. Kamu sendiri bagaimana?"]);
+  }
+  function jawabSapa(kata, T, d) {
+    const f = fase(d), nm = typeof nama === "function" && nama() ? ", " + nama() : "";
+    const salam = "Selamat " + f;
+    const tamu = { pagi: "Aku siap membantu hari ini.", siang: "Ada yang bisa kubantu?", sore: "Ada yang ingin ditanyakan?", malam: larut(d) ? "Sudah larut, tetapi aku masih siap membantu." : "Aku masih siap membantu." };
+    let s;
+    if (/^(pagi|siang|sore|malam)$/.test(kata) && kata !== f && !(kata === "malam" && larut(d) && f === "malam")) {
+      s = `Sekarang sudah ${f}, tetapi selamat ${kata} juga${nm}. Ada yang bisa kubantu?`;
+    } else s = `${salam}${nm}. ${tamu[f]}`;
+    if (kata === "halo") s = `Halo${nm}! ${salam}. ${f === "pagi" ? "Aku siap membantu hari ini." : "Ada yang bisa kubantu?"}`;
+    if (T !== null && Math.round(T) >= 35) s += ` Oh ya, ruangan sedang sangat panas, ${fmt(T)} derajat Celsius.`;
+    return s;
+  }
+  function jawabTerimaKasih(T, d) {
+    if (larut(d)) return "Sama-sama. Selamat beristirahat.";
+    if (T !== null && Math.round(T) >= 32) return "Sama-sama. Jangan lupa minum air.";
+    return pilih("tk", ["Sama-sama. Panggil aku kapan saja.", "Dengan senang hati. Ada lagi yang bisa kubantu?", "Sama-sama, senang bisa membantu."]);
+  }
+  function jawabPamit(T, d) {
+    if (larut(d)) return "Sampai jumpa. Selamat beristirahat.";
+    if (T !== null && Math.round(T) >= 32) return "Sampai jumpa. Jangan lupa minum air.";
+    return pilih("pamit", ["Sampai jumpa. Aku di sini kalau kamu butuh.", "Sampai jumpa, hati-hati ya.", "Dadah. Panggil aku kapan saja."]);
+  }
+
+  /* ---------- PENGENDALI: kode dari kolom jawaban TALK yang berawalan @ ---------- */
+  async function kondisiJawab(kode, opsi) {
+    opsi = opsi || {}; const d = new Date();
+    const perlu = { suhu: ["T"], lembap: ["H"], cahaya: ["L"], keluhpanas: ["T", "H"], keluhdingin: ["T"], robotpanas: ["T"], robotdingin: ["T"],
+      kipas: ["T", "H"], pakaian: ["T"], belajar: ["T", "L"], diagnosa: ["T", "H", "L"] }[kode];
+    /* topik yang tetap bisa dijawab tanpa sensor */
+    const lunak = { tipspanas: ["T"], minum: ["T", "H"], saran: ["T"], kabar: ["T"], terimakasih: ["T"], pamit: ["T"], sapa: ["T"], waktutidur: [] }[kode];
+
+    if (kode === "ruangan" || kode === "komfort") {
+      const pakai = (opsi.pakai || ["SUHU", "HUMIDITY", "CAHAYA"]).map(x => ({ SUHU: "T", HUMIDITY: "H", CAHAYA: "L" }[x])).filter(Boolean);
+      info("🏠 Membaca kondisi sekitar…");
+      const h = await bacaSemua(pakai);
+      if (h.offline || h.gagal.length === pakai.length) return gagalSemua(h);
+      const g = jawabGabungan(h.T, h.H, h.L, d);
+      const ket = h.gagal.length ? " " + h.gagal.map(k => ({ T: "Suhu", H: "Kelembapan", L: "Cahaya" }[k])).join(" dan ") + " belum terbaca, jadi periksa sensornya." : "";
+      return bicara(g.emo, g.teks + ket);
+    }
+    if (perlu) {
+      if (kode === "diagnosa") {
+        info("🩺 Memeriksa sensor…");
+        const h = await bacaSemua(perlu);
+        if (h.offline) return gagalSemua(h);
+        const ok = [], bad = [];
+        if (h.T !== null) ok.push(`suhu ${fmt(h.T)} derajat Celsius`); else bad.push("suhu");
+        if (h.H !== null) ok.push(`kelembapan ${fmt(h.H)} persen`); else bad.push("kelembapan");
+        if (h.L) ok.push(h.L.tk ? `cahaya ${h.L.tk}` : "cahaya terbaca"); else bad.push("cahaya");
+        const a = ok.length ? `Terbaca normal: ${ok.join(", ")}.` : "";
+        const b = bad.length ? ` Belum merespons: ${bad.join(", ")}. Periksa kabel data dan catu dayanya.` : " Semua sensor merespons dengan baik.";
+        return bicara(bad.length ? "bingung" : "senang", (a + b).trim(), bad.length ? "4,3" : "8,60");
+      }
+      info("🔎 Membaca sensor…");
+      const h = await bacaSemua(perlu);
+      if (h.offline) return gagalSemua(h);
+      if (kode === "suhu") { if (h.T === null) return gagalSemua(h); const j = jawabSuhu(h.T); return bicara(j.emo, j.teks); }
+      if (kode === "lembap") { if (h.H === null) return gagalSemua({ gagal: ["H"] }); const j = jawabLembap(h.H); return bicara(j.emo, j.teks); }
+      if (kode === "cahaya") { if (h.L === null) return gagalSemua({ gagal: ["L"] }); const j = jawabCahaya(h.L, d); return bicara(j.emo, j.teks); }
+      if (h.T === null && kode !== "belajar") return gagalSemua({ gagal: ["T"] });
+      if (kode === "keluhpanas") return bicara("berpikir", jawabKeluhPanas(h.T, h.H));
+      if (kode === "keluhdingin") return bicara("berpikir", jawabKeluhDingin(h.T));
+      if (kode === "robotpanas") return bicara("berpikir", jawabRobotPanas(h.T));
+      if (kode === "robotdingin") return bicara("senang", jawabRobotDingin(h.T));
+      if (kode === "kipas") return bicara("berpikir", jawabKipas(h.T, h.H));
+      if (kode === "pakaian") return bicara("senang", jawabPakaian(h.T));
+      if (kode === "belajar") return bicara("semangat", jawabBelajar(h.T, h.L, d), "8,50");
+    }
+    /* topik yang selalu bisa dijawab; sensor hanya menambah ketepatan */
+    let T = null, H = null;
+    if (lunak && lunak.length) {
+      if (kode === "kabar" || kode === "terimakasih" || kode === "pamit" || kode === "sapa") T = await suhuRingan();
+      else { const h = await bacaSemua(lunak); T = h.T; H = h.H; }
+    }
+    if (kode === "tipspanas") return bicara("semangat", jawabTipsPanas(T), "8,50");
+    if (kode === "minum") return bicara("senang", jawabMinum(T, H));
+    if (kode === "saran") return bicara("senang", jawabSaran(T, d));
+    if (kode === "waktutidur") return bicara("senang", jawabWaktuTidur(d));
+    if (kode === "kabar") return bicara("senang", jawabKabar(T, d), "3,4");
+    if (kode === "terimakasih") return bicara("senang", jawabTerimaKasih(T, d), "3,6");
+    if (kode === "pamit") return bicara("senang", jawabPamit(T, d), "3,7");
+    if (kode === "sapa") return bicara("senang", jawabSapa(opsi.kata || "halo", T, d), "3,1");
+    return bicara("bingung", "Aku belum punya jawaban untuk itu.", "4,3");
+  }
+
+  const API = { kondisiJawab, tingkatSuhu, tingkatLembap, tingkatCahaya, jawabSuhu, jawabLembap, jawabCahaya, jawabGabungan, jawabKeluhPanas, jawabKeluhDingin,
+    jawabRobotPanas, jawabRobotDingin, jawabTipsPanas, jawabMinum, jawabKipas, jawabPakaian, jawabBelajar, jawabSaran, jawabWaktuTidur, jawabKabar, jawabSapa,
+    jawabTerimaKasih, jawabPamit, urai, fase, larut, T_SUHU, T_LEMBAP, TIPS_PANAS };
+  if (typeof window !== "undefined") { window.KONDISI = API; window.kondisiJawab = kondisiJawab; }
+  if (typeof module !== "undefined") module.exports = API;
+})();
+
+/* ---------- Jawaban TALK berawalan @ dan perluasan INTERAKSI ---------- */
+function jawabTalk(cmd) {
+  const r = String(cmd.reply || "");
+  if (r.charAt(0) === "@") { kondisiJawab(r.slice(1)); return true; }
+  return say("senang", pick(r.split("~")), "8,60");
+}
+(function () {
+  const F = "( (robot|mochi|robovox|dong|ya|semuanya|kak|hari ini))*$";
+  INTERAKSI.unshift(
+    [new RegExp("^(halo|hallo|hai|hei|hi|hey|permisi)" + F), n => kondisiJawab("sapa", { kata: "halo" })],
+    [new RegExp("^selamat (pagi|siang|sore|malam)" + F), (n, m) => kondisiJawab("sapa", { kata: m[1] })],
+    [new RegExp("^(apa kabar|apa kabarmu|bagaimana kabarmu|gimana kabarmu|kamu apa kabar|kabarmu bagaimana)" + F), () => kondisiJawab("kabar")],
+    [new RegExp("^(terima kasih|terimakasih|makasih|thanks)( (banyak|ya|robot|mochi|robovox|dong|atas bantuannya))*$"), () => kondisiJawab("terimakasih")],
+    [new RegExp("^(sampai jumpa|sampai nanti|dadah|daah|selamat tinggal|bye)( (lagi|ya|robot|mochi|robovox|dong))*$"), () => kondisiJawab("pamit")]
+  );
+  /* Pertanyaan tujuan dan perkenalan untuk juri didahulukan dari INTENT lama (siapa kamu / kamu dibuat) */
+  const dariTalk = label => () => { const c = state.commands.find(x => x.label === label); return c ? jawabTalk(c) : false; };
+  const JURI = "juri|presentasi|panitia|penilai|lomba|pameran|kompetisi|kontes|demo";
+  INTENTS.unshift(
+    [new RegExp("\\b(perkenal\\w+|kenalkan)\\b.*\\b(" + JURI + ")\\b|\\b(" + JURI + ")\\b.*\\b(perkenal\\w+|kenalkan)\\b"), dariTalk("Perkenalan untuk juri")],
+    [/\b(untuk apa|buat apa|apa tujuan(mu)?|apa gunamu)\b.*\b(dibuat|dirakit|diciptakan|ada)\b|\buntuk apa kamu\b/, dariTalk("Tujuan dibuat")]
+  );
+  /* INTENT lama "saran kegiatan" diganti topik TALK adaptif */
+  for (let i = INTENTS.length - 1; i >= 0; i--) if (/saran kegiatan/.test(INTENTS[i][0].source)) INTENTS.splice(i, 1);
+  PHRASES.push(
+    ["🤖 Kenali robot (baru)", ["arti namamu", "kelebihanmu apa", "kekuranganmu apa", "komponenmu apa saja", "kamu punya perasaan", "robot aman tidak", "cara menyambungkan", "privasi suara", "tanpa internet", "kamu AI bukan"]],
+    ["🌡️ Kondisi sekitar (menyesuaikan sensor)", ["cek suhu", "kondisi sekitar bagaimana", "aku kepanasan", "aku kedinginan", "kamu kepanasan", "perlu kipas tidak", "pakai jaket tidak", "ruangan gelap tidak", "cocok belajar sekarang", "cek sistem", "tips saat panas", "perlu minum berapa"]]
+  );
+})();
+
 </script>
 </body>
 </html>
