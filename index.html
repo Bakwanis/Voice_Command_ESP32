@@ -7934,6 +7934,17 @@ html[data-ji-isi="sedikit"] .ji-stars i:nth-child(n+7),html[data-ji-isi="sedang"
 .v2-lbl,.v2-ic span,.v2-chip{line-height:1.5}
 .v2-big,.btn{line-height:1.4}
 .v2-big>span,.btn>span{line-height:1}
+
+/* --- Putaran 5: susunan cepat, skala, mode hemat --- */
+.ji-pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ji-pre button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:12px 6px;border-radius:14px;border:1px solid var(--border);background:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--text);text-align:center;min-height:96px}
+.ji-pre button span{display:grid;place-items:center;height:1.6em;font-size:1.4rem;line-height:1;margin-bottom:4px}
+.ji-pre button b{font-size:.92rem;line-height:1.3}
+.ji-pre button small{font-size:.68rem;line-height:1.3;color:var(--text-dim)}
+.ji-pre button.on,.ji-pre button:active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+html[data-ji-skala="kecil"] #tab-jam,html[data-ji-skala="kecil"] #tab-info{zoom:.9}
+html[data-ji-skala="besar"] #tab-jam,html[data-ji-skala="besar"] #tab-info{zoom:1.1}
+html[data-ji-hemat="1"] .v2-deco{display:none!important}
 @media (max-width:360px){
   .v2-top .v2-row .v2-chip{padding:6px 9px}
   .v2-acts button{font-size:.72rem}
@@ -7944,9 +7955,14 @@ html[data-ji-isi="sedikit"] .ji-stars i:nth-child(n+7),html[data-ji-isi="sedang"
 <script>
 (function () {
   const KEY = "robovox_ji", $ = id => document.getElementById(id), H = document.documentElement;
-  const DEF = { ukuran: "normal", awan: "sedang", isi: "sedang", sapa: 1, chip: 1, tgl: 1, prog: 1, acts: 1, sync: 1, segwajah: 0, deko: 1, alat: 1, dunia: 1, kal: 1, cd: 1, ucap: 1, hero: 1, ringkas: 1, cari: 1, chipinfo: 1 };
+  const DEF = { ukuran: "normal", skala: "normal", hemat: 0, awan: "sedang", isi: "sedang", sapa: 1, chip: 1, tgl: 1, prog: 1, acts: 1, sync: 1, segwajah: 0, deko: 1, alat: 1, dunia: 1, kal: 1, cd: 1, ucap: 1, hero: 1, ringkas: 1, cari: 1, chipinfo: 1 };
   let s = Object.assign({}, DEF);
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const PRE = {
+    ringkas: { sapa: 1, chip: 0, tgl: 1, prog: 0, acts: 0, sync: 0, segwajah: 0, deko: 0, alat: 0, dunia: 0, kal: 0, cd: 0, ucap: 0, hero: 1, ringkas: 1, cari: 0, chipinfo: 0 },
+    seimbang: { sapa: 1, chip: 1, tgl: 1, prog: 1, acts: 1, sync: 1, segwajah: 0, deko: 1, alat: 1, dunia: 1, kal: 1, cd: 1, ucap: 0, hero: 1, ringkas: 1, cari: 1, chipinfo: 1 },
+    lengkap: { sapa: 1, chip: 1, tgl: 1, prog: 1, acts: 1, sync: 1, segwajah: 1, deko: 1, alat: 1, dunia: 1, kal: 1, cd: 1, ucap: 1, hero: 1, ringkas: 1, cari: 1, chipinfo: 1 }
+  };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
   function terap() {
     Object.keys(DEF).forEach(k => H.setAttribute("data-ji-" + k, String(s[k])));
@@ -7975,6 +7991,17 @@ html[data-ji-isi="sedikit"] .ji-stars i:nth-child(n+7),html[data-ji-isi="sedang"
   const sw = (id, kunci, judul, ket, extra) => `<label class="v2-line"><span><b>${judul}</b><span class="v2-sub">${ket}</span></span><span class="sw2"><input type="checkbox" ${id ? `id="${id}"` : ""} ${kunci ? `data-jt="${kunci}"` : ""} ${extra || ""}><i></i></span></label>`;
   const sh = document.createElement("section"); sh.className = "sheet"; sh.id = "jiSheet"; sh.setAttribute("aria-label", "Jam dan Info");
   sh.innerHTML = `<header><button type="button" aria-label="Kembali">‹</button><h2>🕐 Jam &amp; Info</h2></header><div class="isi">
+  <div class="card ji-sec"><h3>Susunan cepat</h3>
+    <div class="v2-lbl">⚡ Susunan cepat</div>
+    <div class="ji-pre">
+      <button type="button" data-jpreset="ringkas"><span>🧘</span><b>Ringkas</b><small>Jam dan tanggal saja</small></button>
+      <button type="button" data-jpreset="seimbang"><span>⚖️</span><b>Seimbang</b><small>Bawaan, tanpa contoh ucapan</small></button>
+      <button type="button" data-jpreset="lengkap"><span>🧰</span><b>Lengkap</b><small>Semua fitur tampil</small></button>
+    </div>
+    ${seg("skala", "Ukuran tampilan Jam &amp; Info", [["kecil", "Kecil"], ["normal", "Normal"], ["besar", "Besar"]])}
+    ${sw("", "hemat", "Mode hemat", "Matikan awan, bintang, dan matahari untuk baterai")}
+    <div class="ji-note">Fitur yang disembunyikan tidak dihapus dan tetap bisa dinyalakan lagi.</div>
+  </div>
   <div class="card ji-sec"><h3>Jam utama</h3>
     <div class="v2-lbl">🕐 Jam utama</div>
     ${seg("wajah", "Gaya jam", [["analog", "Analog"], ["digital", "Digital"], ["dua", "Keduanya"]])}
@@ -8035,6 +8062,8 @@ html[data-ji-isi="sedikit"] .ji-stars i:nth-child(n+7),html[data-ji-isi="sedang"
   sh.addEventListener("click", e => {
     const k = e.target.closest("[data-jk]");
     if (k) { s[k.dataset.jk] = k.dataset.jv; if (k.dataset.jk === "wajah") { const t = document.querySelector('.seg button[data-k="wajah"][data-v="' + k.dataset.jv + '"]'); if (t) t.click(); } save(); terap(); return; }
+    const pr = e.target.closest("[data-jpreset]");
+    if (pr) { Object.assign(s, PRE[pr.dataset.jpreset]); save(); terap(); pr.classList.add("on"); setTimeout(() => pr.classList.remove("on"), 900); return; }
     if (e.target.id === "jiReset") { s = Object.assign({}, DEF); save(); terap(); const t = document.querySelector('.seg button[data-k="wajah"][data-v="dua"]'); if (t) t.click(); }
   });
   sh.addEventListener("change", e => {
