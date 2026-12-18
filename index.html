@@ -484,7 +484,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
     <!-- ===== TAB: UTAMA ===== -->
     <section id="tab-utama" class="tab-panel">
 
-      <div id="noConnBanner" class="banner hidden" onclick="switchTab('setelan')">
+      <div id="noConnBanner" class="banner hidden" onclick="bukaSetelan('koneksi')">
         <span class="b-ico">⚠️</span>
         <span class="b-text">Koneksi ESP32 belum diatur. <b>Ketuk di sini</b> untuk mengatur.</span>
       </div>
@@ -711,7 +711,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <span>Jam</span>
     </button>
     <button class="tab-btn" data-tab="info" onclick="switchTab('info');renderInfo()">
-      <span class="ico">🌤️</span>
+      <span class="ico">ℹ️</span>
       <span>Info</span>
     </button>
     <button class="tab-btn" data-tab="setelan" onclick="switchTab('setelan')">
@@ -6711,5 +6711,1358 @@ html[data-wajah="analog"] .clock{display:none}html[data-wajah="digital"] .dial{d
   terap();
 })();
 </script>
+<style>
+.mn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mn button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px;border-radius:var(--r);border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 70%,transparent);transition:transform .15s,border-color .2s;color:var(--text)}
+.mn button:hover,.mn button:focus-visible{border-color:var(--accent);transform:translateY(-2px)}.mn button:active{transform:scale(.97)}
+.mn .ik{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.35rem;background:var(--accent-soft)}
+.mn b{font-size:1rem}.mn small{color:var(--text-dim);font-size:.78rem;line-height:1.35}
+.mn .lebar{grid-column:1/-1;flex-direction:row;align-items:center}
+.sheet{position:absolute;left:0;right:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;transform:translateX(104%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;box-shadow:-12px 0 30px rgba(0,0,0,.35)}
+.sheet.buka{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.sheet header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.sheet header button{width:40px;height:40px;border-radius:50%;background:var(--surface-3);color:var(--text);font-size:1.3rem}
+.sheet header h2{font-size:1.15rem;margin:0}
+.sheet .isi{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.sheet .isi>.card>h3:first-child{display:none}
+html[data-anim="mati"] .sheet{transition:none!important}
+</style>
+<script>
+(function () {
+  const tab = document.getElementById("tab-setelan"), app = document.getElementById("app");
+  const HALAMAN = [
+    ["koneksi", "📶", "Koneksi", "Bluetooth, WiFi, dan alamat ESP32", /Koneksi ESP32/],
+    ["suara", "🔊", "Suara & bahasa", "Bahasa, suara robot, jeda mic", /Suara & Bahasa/],
+    ["tampilan", "🎨", "Tampilan", "Tema, font, latar, dan gaya", /Studio tampilan/],
+    ["profil", "👤", "Profil", "Nama panggilan dan warna", /Tampilan dan profil/],
+    ["tes", "🧪", "Tes komponen", "Cek sensor, layar, dan suara", /Tes komponen/],
+    ["data", "💾", "Data", "Cadangan dan atur ulang", /Data/],
+    ["aktivitas", "📝", "Aktivitas", "Catatan kejadian terbaru", /Log Aktivitas/],
+    ["tentang", "📱", "Tentang", "Versi dan informasi aplikasi", /Tentang/]
+  ];
+  const kartu = [...tab.children], sheets = {};
+  const judul = c => ((c.querySelector("h3") || {}).textContent || "");
+  const menu = document.createElement("div"); menu.className = "mn";
+  app.style.position = "relative";
+  HALAMAN.forEach(([id, ik, nama, ket, re], i) => {
+    const c = kartu.find(k => re.test(judul(k))); if (!c) return;
+    const h = c.querySelector("h3"); if (id === "profil" && h) h.textContent = "Profil";
+    const sh = document.createElement("section"); sh.className = "sheet"; sh.setAttribute("aria-label", nama);
+    sh.innerHTML = `<header><button type="button" aria-label="Kembali">‹</button><h2>${ik} ${nama}</h2></header><div class="isi"></div>`;
+    sh.querySelector(".isi").appendChild(c); app.appendChild(sh); sheets[id] = sh;
+    sh.querySelector("button").onclick = () => history.back();
+    const b = document.createElement("button"); b.type = "button"; 
+    b.innerHTML = `<span class="ik">${ik}</span><span><b>${nama}</b><br><small>${ket}</small></span>`;
+    b.onclick = () => buka(id); menu.appendChild(b);
+  });
+  tab.innerHTML = ""; tab.appendChild(menu);
+  let aktif = null;
+  function ukur(sh) {
+    const a = document.getElementById("topbar").getBoundingClientRect(), n = document.getElementById("bottombar").getBoundingClientRect();
+    sh.style.top = a.height + "px"; sh.style.bottom = (app.getBoundingClientRect().height - n.top + app.getBoundingClientRect().top) + "px";
+  }
+  function buka(id) { if (aktif) return; aktif = sheets[id]; ukur(aktif); aktif.querySelector(".isi").scrollTop = 0; aktif.classList.add("buka"); history.pushState({ sheet: id }, ""); }
+  function tutup() { if (aktif) { aktif.classList.remove("buka"); aktif = null; } }
+  window.addEventListener("popstate", tutup);
+  window.addEventListener("resize", () => aktif && ukur(aktif));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && aktif) history.back(); });
+  new MutationObserver(() => { if (tab.classList.contains("hidden") && aktif) { tutup(); history.back(); } }).observe(tab, { attributes: true, attributeFilter: ["class"] });
+  /* pintasan dari bagian lain, misalnya tombol “atur koneksi” */
+  window.bukaSetelan = id => { if (typeof switchTab === "function") switchTab("setelan"); setTimeout(() => buka(id), 50); };
+})();
+</script>
+<style>
+/* ===== V19: Setelan interaktif ===== */
+.hs{position:relative;display:flex;align-items:center;gap:14px;padding:16px;border-radius:calc(var(--r) + 6px);margin-bottom:12px;overflow:hidden;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--surface)),var(--surface) 70%);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border))}
+.hs::before{content:"";position:absolute;inset:-60% -20% auto auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 45%,transparent),transparent 65%);animation:melayang 7s ease-in-out infinite alternate}
+@keyframes melayang{to{transform:translate(-30px,24px) scale(1.2)}}
+.rob{position:relative;flex:0 0 66px;height:58px;border-radius:18px;background:var(--surface-3);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 45%,transparent);animation:goyang 4s ease-in-out infinite}
+.rob i{width:11px;height:17px;border-radius:6px;background:var(--accent);animation:kedip 4.5s infinite;transform-origin:center}
+@keyframes kedip{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes goyang{50%{transform:translateY(-4px) rotate(-2deg)}}
+.hs h2{margin:0 0 6px;font-size:1.25rem;position:relative}
+.hs .cp{display:flex;flex-wrap:wrap;gap:6px;position:relative}
+.hs .cp span{font-size:.74rem;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--border)}
+.cari{width:100%;margin-bottom:12px;padding:12px 14px 12px 40px;border-radius:99px;border:1px solid var(--border);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238a93b8' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 14px center;color:var(--text)}
+.mn button{position:relative;overflow:hidden;--h:180;border-color:hsl(var(--h) 70% 55% / .35);background:linear-gradient(160deg,hsl(var(--h) 80% 55% / .16),color-mix(in srgb,var(--surface) 75%,transparent) 65%);
+  animation:muncul .5s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--n)*60ms);transform-style:preserve-3d;will-change:transform}
+@keyframes muncul{from{opacity:0;transform:translateY(22px) scale(.92)}}
+.mn button:hover{border-color:hsl(var(--h) 80% 60%);box-shadow:0 8px 24px hsl(var(--h) 80% 50% / .28)}
+.mn .ik{background:linear-gradient(135deg,hsl(var(--h) 85% 58%),hsl(calc(var(--h) + 40) 85% 50%));box-shadow:0 4px 14px hsl(var(--h) 85% 50% / .45);transition:transform .3s}
+.mn button:hover .ik{transform:rotate(-8deg) scale(1.12)}
+.mn br{display:none}
+.mn button>span:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.mn .lencana{margin-top:2px;font-size:.68rem;padding:2px 8px;border-radius:99px;background:hsl(var(--h) 80% 55% / .22);color:var(--text);white-space:nowrap}
+.mn .riak{position:absolute;border-radius:50%;background:hsl(var(--h) 90% 70% / .45);transform:scale(0);animation:riak .6s ease-out forwards;pointer-events:none}
+@keyframes riak{to{transform:scale(1);opacity:0}}
+.mn button.sembunyi{display:none}
+.sheet.buka .isi>*{animation:naik .45s cubic-bezier(.2,.9,.3,1) both}.sheet.buka .isi>*:nth-child(2){animation-delay:.08s}
+@keyframes naik{from{opacity:0;transform:translateY(18px)}}
+.sheet.buka header h2{animation:naik .4s both}
+.sheet header{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent),transparent)}
+.kosong{text-align:center;color:var(--text-dim);padding:20px;display:none}
+</style>
+<script>
+(function () {
+  const tab = document.getElementById("tab-setelan"), menu = tab.querySelector(".mn"), $ = id => document.getElementById(id);
+  const hue = [175, 285, 45, 330, 140, 215, 20, 255];
+  [...menu.children].forEach((b, i) => { b.style.setProperty("--h", hue[i % hue.length]); b.style.setProperty("--n", i); });
+  tab.insertAdjacentHTML("afterbegin", `<div class="hs"><div class="rob" aria-hidden="true"><i></i><i></i></div><div><h2 id="heroNama">Setelan</h2><div class="cp" id="heroChip"></div></div></div>
+    <input class="cari" id="cariSet" type="search" placeholder="Cari pengaturan…" aria-label="Cari pengaturan"><div class="kosong" id="kosongSet">Tidak ada pengaturan yang cocok.</div>`);
+  menu.insertAdjacentElement("afterend", $("kosongSet"));
+  const TEMA = { malam: "Malam", terang: "Terang", amoled: "Hitam", senja: "Senja", hutan: "Hutan" };
+  function segarkan() {
+    const nama = (state.settings.userName || "").trim(), conn = ($("pillConn") || {}).textContent || "—";
+    const bhs = $("langSelect") && $("langSelect").selectedOptions[0] ? $("langSelect").selectedOptions[0].textContent.replace(/^\S+\s/, "") : "";
+    const tema = TEMA[document.documentElement.dataset.tema] || "Malam", log = $("logBox") ? $("logBox").children.length : 0;
+    $("heroNama").textContent = nama ? `Halo, ${nama}!` : "Pusat setelan";
+    $("heroChip").innerHTML = [conn, tema, bhs].filter(Boolean).map(t => `<span>${t}</span>`).join("");
+    const L = { Koneksi: conn, "Suara & bahasa": bhs, Tampilan: tema, Profil: nama || "Belum diisi", Aktivitas: log + " catatan" };
+    [...menu.children].forEach(b => {
+      const n = b.querySelector("b").textContent, t = L[n]; let l = b.querySelector(".lencana");
+      if (t) { if (!l) { l = document.createElement("span"); l.className = "lencana"; b.lastElementChild.appendChild(l); } l.textContent = t; }
+    });
+  }
+  segarkan();
+  new MutationObserver(segarkan).observe(tab, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("click", e => { if (e.target.closest(".sheet header button, .seg button")) setTimeout(segarkan, 50); });
+  setInterval(() => { if (!tab.classList.contains("hidden")) segarkan(); }, 2000);
+
+  /* riak sentuh dan miring 3D */
+  menu.addEventListener("pointerdown", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement("span");
+    s.className = "riak"; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(s); setTimeout(() => s.remove(), 650);
+  });
+  menu.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    const b = e.target.closest("button"); if (!b) return;
+    const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    b.style.transform = `perspective(500px) rotateX(${-y * 8}deg) rotateY(${x * 8}deg) translateY(-2px)`;
+  });
+  menu.addEventListener("pointerout", e => { const b = e.target.closest("button"); if (b) b.style.transform = ""; });
+
+  /* pencarian */
+  $("cariSet").addEventListener("input", e => {
+    const q = e.target.value.toLowerCase().trim(); let ada = 0;
+    [...menu.children].forEach(b => { const ok = !q || b.textContent.toLowerCase().includes(q); b.classList.toggle("sembunyi", !ok); ada += ok; });
+    $("kosongSet").style.display = ada ? "none" : "block";
+  });
+})();
+</script>
+<style id="v20css">
+/* ===== V20: Jam & Info interaktif ===== */
+.v2old{display:none!important}
+.v2-chip{flex:none;white-space:nowrap;padding:6px 12px;border-radius:99px;font-size:.78rem;border:1px solid var(--border);background:color-mix(in srgb,var(--surface-2) 80%,transparent);color:var(--text-dim);transition:all .2s}
+.v2-chip.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.v2-chip:active{transform:scale(.94)}
+.v2-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.v2-grow{flex:1}
+.v2-sub{font-size:.76rem;color:var(--text-dim)}
+.v2-lbl{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dimmer);font-weight:700;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+/* langit */
+.v2-sky{--fa:#4a5fc1;--fb:#7a4fa3;position:relative;overflow:hidden;border-radius:calc(var(--r) + 8px);padding:16px 14px 14px;border:1px solid color-mix(in srgb,var(--fa) 55%,var(--border));background:linear-gradient(155deg,color-mix(in srgb,var(--fa) 46%,var(--surface)),color-mix(in srgb,var(--fb) 30%,var(--surface)) 78%);box-shadow:var(--shadow)}
+.v2-sky[data-fase=subuh]{--fa:#6a4c93;--fb:#f4a261}.v2-sky[data-fase=pagi]{--fa:#ffb347;--fb:#4fc3f7}.v2-sky[data-fase=siang]{--fa:#29b6f6;--fb:#81d4fa}
+.v2-sky[data-fase=sore]{--fa:#ff9a56;--fb:#ff6f91}.v2-sky[data-fase=senja]{--fa:#ff6f61;--fb:#6a4c93}.v2-sky[data-fase=malam]{--fa:#1c2a6b;--fb:#3b2a73}
+.v2-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.v2-orb{position:absolute;font-size:34px;line-height:1;transform:translate(-50%,-50%);filter:drop-shadow(0 0 16px rgba(255,214,102,.7));transition:left 1s linear,top 1s linear}
+.v2-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:v2tw 3s infinite}
+.v2-sky[data-fase=malam] .v2-star,.v2-sky[data-fase=subuh] .v2-star{opacity:.8}
+@keyframes v2tw{50%{opacity:.15;transform:scale(.6)}}
+.v2-cloud{position:absolute;font-size:30px;opacity:.5;animation:v2dr 40s linear infinite}
+.v2-sky[data-fase=malam] .v2-cloud{opacity:.12}
+@keyframes v2dr{from{transform:translateX(-60px)}to{transform:translateX(calc(100vw))}}
+.v2-in{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px}
+.v2-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.v2-sapa{font-weight:700;font-size:.95rem}
+.v2-digi{display:flex;align-items:baseline;justify-content:center;gap:2px;font-variant-numeric:tabular-nums;line-height:1.15;padding:4px 0}
+.v2-digi span{font-size:clamp(2.6rem,15vw,4.6rem);background:linear-gradient(180deg,var(--text),color-mix(in srgb,var(--accent) 70%,var(--text)));-webkit-background-clip:text;background-clip:text;color:transparent;min-width:1.15ch;text-align:center}
+.v2-digi .kol{font-size:clamp(2rem,11vw,3.4rem);color:var(--accent);animation:v2kol 1s steps(1) infinite;font-style:normal}
+@keyframes v2kol{50%{opacity:.15}}
+.v2-digi small{font-size:.8rem;font-weight:700;color:var(--amber);align-self:flex-start;margin:.6em 0 0 6px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--bg) 40%,transparent)}
+.v2-digi.nodetik .ds{display:none}
+.v2-dw{display:flex;justify-content:center}
+.v2-dw .dial{margin:0;width:min(210px,62vw);filter:drop-shadow(0 8px 18px rgba(0,0,0,.3))}
+.v2-dw .dial .bg{fill:color-mix(in srgb,var(--bg) 55%,transparent)}
+.v2-dw text{fill:var(--text-dim);font-size:7px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+html[data-wajah="analog"] .v2-digi{display:none}html[data-wajah="digital"] .v2-dw{display:none}
+.v2-tgl{text-align:center;line-height:1.35}
+.v2-tgl .clk-period{display:inline-block;margin:0 0 4px;padding:2px 12px;border-radius:99px;background:color-mix(in srgb,var(--bg) 45%,transparent);font-size:.78rem;text-transform:capitalize}
+.v2-tgl .clk-date{font-size:1.05rem;font-weight:700}
+.v2-prog{height:8px;border-radius:99px;background:color-mix(in srgb,var(--bg) 50%,transparent);position:relative;overflow:visible}
+.v2-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--amber),var(--accent));transition:width 1s linear}
+.v2-prog b{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:15px;transition:left 1s linear}
+.v2-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v2-acts button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:var(--r);background:color-mix(in srgb,var(--bg) 45%,transparent);border:1px solid color-mix(in srgb,var(--text) 14%,transparent);font-size:.74rem;font-weight:600}
+.v2-acts button span{font-size:1.3rem}.v2-acts button:active{transform:scale(.94)}
+/* tab alat */
+.v2-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface-3);padding:4px;border-radius:var(--r);margin-bottom:12px}
+.v2-tabs button{padding:8px 2px;border-radius:calc(var(--r) - 4px);font-size:.74rem;color:var(--text-dim);display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .2s}
+.v2-tabs button span{font-size:1.15rem}
+.v2-tabs button.on{background:var(--accent);color:var(--bg);font-weight:700;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+.v2-pane{display:none;flex-direction:column;gap:12px;animation:masuk .3s ease both}.v2-pane.on{display:flex}
+.rg{--c:var(--accent);--v:0;--sz:188px;width:min(var(--sz),66vw);aspect-ratio:1;border-radius:50%;margin:2px auto;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--surface-3) 0);display:grid;place-items:center;box-shadow:0 0 28px color-mix(in srgb,var(--c) 28%,transparent)}
+.rg .ri{width:86%;aspect-ratio:1;border-radius:50%;background:var(--surface);display:grid;place-content:center;text-align:center;gap:2px}
+.rg .ri b{font-size:clamp(1.8rem,9vw,2.5rem);font-variant-numeric:tabular-nums;line-height:1.1}
+.rg .ri small{color:var(--text-dim);font-size:.78rem}
+.rg.kecil{--sz:92px}.rg.kecil .ri b{font-size:1.05rem}
+.v2-btns{display:flex;gap:8px}.v2-btns>*{flex:1}
+.v2-big{padding:14px;font-size:1rem;border-radius:var(--r)}
+.v2-step{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:4px}
+.v2-step button{width:38px;height:38px;border-radius:calc(var(--r-sm) - 2px);background:var(--surface-3);font-size:1.2rem;font-weight:700}
+.v2-step button:active{transform:scale(.9)}
+.v2-step b{min-width:3ch;text-align:center;font-variant-numeric:tabular-nums}
+.v2-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.v2-laps{max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.v2-laps div{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:var(--surface-2);font-size:.85rem;font-variant-numeric:tabular-nums}
+.v2-laps .best{color:var(--success)}.v2-laps .worst{color:var(--danger)}
+.sw2{position:relative;display:inline-block;width:46px;height:26px;flex:none}
+.sw2 input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw2 i{position:absolute;inset:0;border-radius:99px;background:var(--surface-3);border:1px solid var(--border);transition:background .2s}
+.sw2 i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--text-dim);transition:transform .2s,background .2s}
+.sw2 input:checked+i{background:color-mix(in srgb,var(--accent) 35%,var(--surface-3));border-color:var(--accent)}
+.sw2 input:checked+i::after{transform:translateX(20px);background:var(--accent)}
+.v2-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border)}
+.v2-line b{display:block;font-size:.9rem}
+.v2-time{width:100%;text-align:center;font-size:2.2rem;padding:8px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border);color:var(--text);font-variant-numeric:tabular-nums}
+.v2-days{display:flex;gap:5px}.v2-days button{flex:1;padding:8px 0;border-radius:10px;font-size:.72rem;background:var(--surface-2);border:1px solid var(--border);color:var(--text-dim)}
+.v2-days button.on{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.v2-al{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border);transition:opacity .2s}
+.v2-al.off{opacity:.5}.v2-al .t{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.v2-x{width:32px;height:32px;border-radius:50%;background:var(--surface-3);color:var(--text-dim);flex:none}
+.v2-x:hover{background:var(--danger-soft);color:var(--danger)}
+.v2-in2{width:100%;padding:11px 12px;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border);color:var(--text)}
+.v2-in2:focus{outline:none;border-color:var(--accent)}
+.v2-dots{display:flex;gap:6px;justify-content:center}.v2-dots i{width:10px;height:10px;border-radius:50%;background:var(--surface-3)}.v2-dots i.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+/* dunia */
+.v2-wc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border)}
+.v2-wc .f{font-size:1.4rem}.v2-wc .t{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;margin-left:auto;text-align:right}
+.v2-wc small{display:block;color:var(--text-dim);font-size:.72rem}
+input[type=range].v2-rg{width:100%;accent-color:var(--accent);height:30px}
+/* kalender */
+.v2-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.v2-cal b{font-size:.7rem;color:var(--text-dimmer);padding:4px 0}
+.v2-cal button{aspect-ratio:1;border-radius:12px;font-size:.88rem;position:relative;background:var(--surface-2);border:1px solid transparent;transition:transform .12s}
+.v2-cal button:active{transform:scale(.88)}
+.v2-cal button.min{color:var(--danger)}.v2-cal button.kini{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.v2-cal button.sel{background:var(--accent);color:var(--bg);font-weight:700;box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 45%,transparent)}
+.v2-cal button.ada::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--amber)}
+.v2-cal i{visibility:hidden}
+.v2-cn{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.v2-cn h4{font-size:1rem;text-transform:capitalize}
+.v2-nav{width:36px;height:36px;border-radius:50%;background:var(--surface-3);font-size:1.2rem}
+.v2-det{margin-top:12px;padding:12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.v2-cd{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border)}
+.v2-cd .n{font-size:1.7rem;font-weight:700;min-width:3.2ch;text-align:center;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1}
+.v2-cd .n small{display:block;font-size:.62rem;color:var(--text-dim);font-weight:400}
+.v2-sug{display:flex;gap:6px;flex-wrap:wrap}
+/* overlay */
+.v2-ov{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(5,8,25,.88);backdrop-filter:blur(10px)}
+.v2-ov.on{display:flex;animation:masuk .3s ease both}
+.v2-ovc{width:min(360px,100%);text-align:center;display:flex;flex-direction:column;gap:14px;padding:26px 20px;border-radius:calc(var(--r) + 8px);background:var(--surface);border:1px solid var(--accent);box-shadow:0 0 60px color-mix(in srgb,var(--accent) 40%,transparent)}
+.v2-bell{font-size:4rem;animation:v2sh .6s infinite}
+@keyframes v2sh{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+#v2desk{flex-direction:column;gap:10px;cursor:pointer;background:#000;text-align:center;color:#fff}
+#v2desk.redup{filter:brightness(.4)}
+#v2desk .dt{font-size:clamp(4rem,24vw,12rem);line-height:1;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+#v2desk .dd{font-size:clamp(1rem,4vw,1.6rem);color:#cbd5e1}
+#v2desk .dh{position:absolute;bottom:22px;font-size:.78rem;color:#64748b}
+#v2desk .dc{position:absolute;top:18px;right:18px;display:flex;gap:8px}
+/* ===== info ===== */
+.v2-ih{position:relative;overflow:hidden;padding:16px;border-radius:calc(var(--r) + 8px);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,var(--surface)),color-mix(in srgb,var(--amber) 12%,var(--surface)) 90%);display:flex;flex-direction:column;gap:12px}
+.v2-ih::before{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 45%,transparent),transparent 70%);animation:melayang 9s ease-in-out infinite alternate;pointer-events:none}
+.v2-ihl{position:relative;display:flex;align-items:center;gap:12px}
+.v2-ihl h2{font-size:1.2rem;margin:0}
+.v2-round{width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--bg) 50%,transparent);border:1px solid var(--border);font-size:1.2rem;margin-left:auto;flex:none}
+.v2-round.putar{animation:v2spin 1s linear infinite}@keyframes v2spin{to{transform:rotate(360deg)}}
+.v2-ic{position:relative;display:flex;flex-wrap:wrap;gap:6px}
+.v2-ic span{font-size:.76rem;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--border)}
+.v2-stats{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;margin:0 -2px}
+.v2-stats button{flex:0 0 auto;scroll-snap-align:start;min-width:104px;text-align:left;padding:10px 12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:2px;transition:transform .15s,border-color .2s}
+.v2-stats button:hover{border-color:var(--accent);transform:translateY(-2px)}.v2-stats button:active{transform:scale(.95)}
+.v2-stats .e{font-size:1.2rem}.v2-stats b{font-size:1.1rem}.v2-stats small{color:var(--text-dim);font-size:.7rem}
+.v2-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
+.v2-wbig{display:flex;align-items:center;gap:14px}
+.v2-wbig .e{font-size:3.6rem;line-height:1;animation:goyang 5s ease-in-out infinite}
+.v2-wbig b{font-size:2.6rem;line-height:1}.v2-wbig small{display:block;color:var(--text-dim)}
+.v2-hr{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.v2-hr div{flex:0 0 58px;text-align:center;padding:8px 4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);font-size:.75rem;display:flex;flex-direction:column;gap:3px}
+.v2-hr .e{font-size:1.3rem}.v2-hr small{color:var(--accent)}
+.v2-m3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v2-m3>div{padding:10px 6px;border-radius:14px;background:var(--surface-2);text-align:center;font-size:.72rem;color:var(--text-dim)}
+.v2-m3 b{display:block;font-size:1.05rem;color:var(--text)}
+.v2-bar{height:6px;border-radius:99px;background:var(--surface-3);margin-top:5px;overflow:hidden}.v2-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.v2-dy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v2-dy>div{padding:10px;border-radius:14px;background:var(--surface-2);text-align:center;font-size:.76rem}
+.v2-dy .e{font-size:1.4rem;display:block}
+.v2-saran{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--surface-2);font-size:.86rem}
+.v2-saran span{font-size:1.3rem}
+.v2-ab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v2-ab button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border);font-size:.74rem;transition:transform .15s,border-color .2s}
+.v2-ab button span{font-size:1.6rem;transition:transform .3s}.v2-ab button:hover{border-color:var(--accent)}.v2-ab button:hover span{transform:scale(1.2) rotate(-6deg)}.v2-ab button:active{transform:scale(.93)}
+.v2-face{font-size:2.6rem;line-height:1}
+.v2-gm{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.v2-gm button{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--border);text-align:left;font-size:.84rem;font-weight:600;transition:transform .15s,border-color .2s}
+.v2-gm button span{font-size:1.6rem}.v2-gm button:hover{border-color:var(--accent);transform:translateY(-2px)}.v2-gm button:active{transform:scale(.95)}
+.v2-ph{display:flex;flex-wrap:wrap;gap:6px}
+.v2-ph button{padding:7px 12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);font-size:.8rem;transition:all .15s}
+.v2-ph button:hover{border-color:var(--accent);color:var(--accent)}.v2-ph button:active{transform:scale(.93)}
+.v2-fact{padding:16px;border-radius:var(--r);background:linear-gradient(135deg,var(--accent-soft),transparent);border:1px solid var(--border);min-height:84px;font-size:1rem;line-height:1.55;animation:masuk .35s ease both}
+.v2-dice{display:flex;gap:10px;justify-content:center;font-size:3.4rem;line-height:1;min-height:3.8rem}
+.v2-dice.roll span{animation:v2roll .4s linear infinite}@keyframes v2roll{to{transform:rotate(360deg)}}
+.v2-coin{width:92px;height:92px;margin:4px auto;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;font-weight:700;color:#4b3500;background:radial-gradient(circle at 30% 30%,#ffe68a,#e0a82e);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 -4px 8px rgba(0,0,0,.2)}
+.v2-coin.flip{animation:v2flip .9s ease-in-out}@keyframes v2flip{to{transform:rotateY(1440deg)}}
+.v2-pick{padding:6px 12px;border-radius:99px;background:var(--surface-3);font-size:.85rem}.v2-pick.on{background:var(--accent);color:var(--bg);font-weight:700}
+.v2-empty{text-align:center;color:var(--text-dim);padding:14px;font-size:.86rem}
+.v2-qa{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scroll-snap-type:x proximity}
+.v2-qa button{flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:74px;padding:10px 8px;border-radius:var(--r);font-size:.72rem;font-weight:600;border:1px solid hsl(var(--h) 70% 55%/.4);background:linear-gradient(160deg,hsl(var(--h) 80% 55%/.2),color-mix(in srgb,var(--surface) 80%,transparent));transition:transform .15s}
+.v2-qa button span{font-size:1.5rem}.v2-qa button:active{transform:scale(.92)}.v2-qa button:hover{transform:translateY(-2px)}
+.v2-sheet header h2{display:flex;align-items:center;gap:8px}
+html[data-anim="mati"] .v2-orb,html[data-anim="mati"] .v2-cloud{animation:none!important}
+
+.v2-sheet .card>h3:first-child{display:none}
+
+</style>
+<script>
+(function () {
+"use strict";
+/* ===== V20 bagian 1: dasar + tab Jam ===== */
+const $ = id => document.getElementById(id), Q = (s, r) => (r || document).querySelector(s), QA = (s, r) => [...(r || document).querySelectorAll(s)];
+const LS = { g(k, d) { try { const v = localStorage.getItem("rv20_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, s(k, v) { try { localStorage.setItem("rv20_" + k, JSON.stringify(v)); } catch (e) {} } };
+const p2 = n => String(n).padStart(2, "0"), E = s => esc(String(s));
+const aktif = () => { try { return activeTab; } catch (e) { return ""; } };
+const bilang = (t, emo) => { try { say(emo || "senang", t); } catch (e) {} };
+const toastV = (m, t) => { try { toast(m, t || "info"); } catch (e) {} };
+const getrik = p => { try { vibrate(p); } catch (e) {} };
+const dur = ms => { ms = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(ms / 3600), m = Math.floor(ms % 3600 / 60), s = ms % 60; return (h ? h + ":" + p2(m) : p2(m)) + ":" + p2(s); };
+const dstr = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const HR = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const PAS = ["Legi", "Pahing", "Pon", "Wage", "Kliwon"];
+const pasaran = (y, m, d) => PAS[(((3 + Math.floor(Date.UTC(y, m, d) / 864e5)) % 5) + 5) % 5];
+const dayNo = d => Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
+const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+
+/* ---- suara ---- */
+let AC = null;
+function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; }
+document.addEventListener("pointerdown", ac, { once: true });
+function bunyi(n, f) {
+  const c = ac(); if (!c) return;
+  for (let i = 0; i < (n || 3); i++) {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .26;
+    o.type = "sine"; o.frequency.value = f || 880;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .25);
+  }
+}
+
+/* ---- overlay alarm ---- */
+document.body.insertAdjacentHTML("beforeend", `
+<div id="v2ring" class="v2-ov" role="alertdialog" aria-live="assertive"><div class="v2-ovc"><div class="v2-bell">🔔</div><h2 id="v2RingT">Alarm</h2><p id="v2RingS" class="v2-sub"></p>
+ <div class="v2-btns"><button class="btn btn-ghost" data-do="tunda">😴 Tunda 5 menit</button><button class="btn btn-primary" data-do="stopring">Matikan</button></div></div></div>
+<div id="v2desk" class="v2-ov" aria-label="Jam meja"><div class="dc"><button class="btn btn-ghost btn-sm" data-do="redup" style="color:#fff">🌙 Redup</button><button class="btn btn-ghost btn-sm" data-do="tutupdesk" style="color:#fff">✕ Tutup</button></div>
+ <div class="dt" id="dkT">00:00</div><div class="dd" id="dkZ"></div><div class="dd" id="dkD"></div><div class="dd" id="dkN"></div><div class="dh">Ketuk di mana saja untuk menutup · layar dijaga tetap menyala</div></div>`);
+let ringIv = null, ringOn = null, wake = null;
+function dering(judul, sub, tunda) {
+  $("v2RingT").textContent = judul; $("v2RingS").textContent = sub || ""; ringOn = { tunda };
+  $("v2ring").classList.add("on"); clearInterval(ringIv); let n = 0;
+  const go = () => { bunyi(3, n % 2 ? 740 : 988); getrik([300, 150, 300]); if (++n > 40) stopRing(); };
+  go(); ringIv = setInterval(go, 1500);
+  bilang((judul + ". " + (sub || "")).trim(), "semangat");
+}
+function stopRing() { clearInterval(ringIv); ringIv = null; ringOn = null; $("v2ring").classList.remove("on"); }
+$("v2ring").addEventListener("click", e => {
+  const a = e.target.closest("[data-do]"); if (!a) return;
+  if (a.dataset.do === "tunda" && ringOn && ringOn.tunda) { ringOn.tunda(); toastV("😴 Ditunda 5 menit"); }
+  stopRing();
+});
+
+/* ---- jam meja ---- */
+async function bukaDesk() {
+  $("v2desk").classList.add("on");
+  try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+  try { const el = document.documentElement; if (el.requestFullscreen) await el.requestFullscreen(); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
+}
+function tutupDesk() {
+  $("v2desk").classList.remove("on", "redup");
+  try { if (wake) wake.release(); wake = null; } catch (e) {}
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+}
+$("v2desk").addEventListener("click", e => {
+  const a = e.target.closest("[data-do]");
+  if (a && a.dataset.do === "redup") { $("v2desk").classList.toggle("redup"); e.stopPropagation(); return; }
+  tutupDesk();
+});
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && $("v2desk").classList.contains("on")) tutupDesk(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("v2desk").classList.contains("on")) tutupDesk(); if ($("v2ring").classList.contains("on")) stopRing(); } });
+
+/* =================== TAB JAM =================== */
+const jam = $("tab-jam");
+const oldDial = Q(".dial", jam), oldClock = Q(".clock", jam), oldTip = Q(".tip", jam), oldCards = QA(":scope > .card", jam);
+const tipHTML = oldTip ? oldTip.innerHTML : "";
+const stash = document.createElement("div"); stash.className = "v2old";
+[oldClock, ...oldCards].filter(Boolean).forEach(n => stash.appendChild(n));
+const fmt = Object.assign({ h12: false, detik: true }, LS.g("fmt", {}));
+const WAJAH = document.documentElement.dataset.wajah || "dua";
+const ZONA = [["Asia/Jakarta", "Jakarta", "WIB", "🇮🇩"], ["Asia/Makassar", "Makassar", "WITA", "🇮🇩"], ["Asia/Jayapura", "Jayapura", "WIT", "🇮🇩"], ["Asia/Singapore", "Singapura", "", "🇸🇬"], ["Asia/Tokyo", "Tokyo", "", "🇯🇵"], ["Asia/Seoul", "Seoul", "", "🇰🇷"], ["Asia/Dubai", "Dubai", "", "🇦🇪"], ["Asia/Riyadh", "Mekkah", "", "🇸🇦"], ["Europe/London", "London", "", "🇬🇧"], ["Europe/Paris", "Paris", "", "🇫🇷"], ["America/New_York", "New York", "", "🇺🇸"], ["America/Los_Angeles", "Los Angeles", "", "🇺🇸"], ["Australia/Sydney", "Sydney", "", "🇦🇺"]];
+const myTZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return "Asia/Jakarta"; } })();
+const tzAbbr = { "Asia/Jakarta": "WIB", "Asia/Makassar": "WITA", "Asia/Jayapura": "WIT", "Asia/Pontianak": "WIB" };
+const tzLabel = () => tzAbbr[myTZ] || (() => { try { return new Intl.DateTimeFormat("id-ID", { timeZoneName: "short" }).formatToParts(new Date()).find(p => p.type === "timeZoneName").value; } catch (e) { return ""; } })();
+
+jam.innerHTML = `
+<div class="v2-sky" id="v2Sky" data-fase="siang">
+  <div class="v2-deco"><span class="v2-orb" id="v2Orb">☀️</span>
+    ${[[12, 14], [30, 8], [52, 18], [72, 10], [88, 22], [20, 30], [64, 34]].map(([x, y], i) => `<i class="v2-star" style="left:${x}%;top:${y}%;animation-delay:${i * .4}s"></i>`).join("")}
+    <span class="v2-cloud" style="top:18%;animation-duration:46s">☁️</span><span class="v2-cloud" style="top:44%;animation-duration:70s;animation-delay:-30s;font-size:22px">☁️</span></div>
+  <div class="v2-in">
+    <div class="v2-top"><span class="v2-sapa" id="v2Sapa"></span>
+      <div class="v2-row"><button class="v2-chip" data-do="h12" id="cH12">AM/PM</button><button class="v2-chip" data-do="detik" id="cDet">Detik</button></div></div>
+    <div class="v2-digi" id="v2Digi"><span id="v2H">--</span><i class="kol">:</i><span id="v2M">--</span><i class="kol ds">:</i><span id="v2S" class="ds">--</span><small id="v2AP"></small></div>
+    <div class="v2-dw" id="v2Dw"></div>
+    <div class="v2-tgl" id="v2Tgl"></div>
+    <div class="v2-prog"><i id="v2Pr" style="width:0"></i><b id="v2PrM" style="left:0">🏃</b></div>
+    <div class="v2-sub" id="v2PrT" style="text-align:center"></div>
+    <div class="seg" style="margin:2px 0 0"><button data-k="wajah" data-v="digital" class="${WAJAH === "digital" ? "on" : ""}">🔢 Digital</button><button data-k="wajah" data-v="analog" class="${WAJAH === "analog" ? "on" : ""}">🕐 Analog</button><button data-k="wajah" data-v="dua" class="${WAJAH === "dua" ? "on" : ""}">✨ Keduanya</button></div>
+    <div class="v2-acts"><button data-do="bacakan"><span>🔊</span>Bacakan jam</button><button data-do="desk"><span>🕰️</span>Jam meja</button><button data-do="rtc"><span>🤖</span>Sinkron robot</button></div>
+    <div class="v2-sub" id="v2Sync" style="text-align:center"></div>
+  </div>
+</div>
+
+<div class="card" id="v2Tools">
+  <div class="v2-tabs" role="tablist"><button class="on" data-pane="sw"><span>⏱️</span>Stopwatch</button><button data-pane="tm"><span>⏳</span>Timer</button><button data-pane="al"><span>⏰</span>Alarm</button><button data-pane="po"><span>🍅</span>Pomodoro</button></div>
+
+  <div class="v2-pane on" data-p="sw">
+    <div class="rg" id="swRg"><div class="ri"><b id="swT">00:00.00</b><small id="swS">Siap</small></div></div>
+    <div class="v2-btns"><button class="btn btn-primary v2-big" data-do="swgo" id="swGo">▶️ Mulai</button><button class="btn v2-big" data-do="swlap" id="swLap">🚩 Putaran</button><button class="btn btn-ghost v2-big" data-do="swreset">↺</button></div>
+    <div class="v2-laps" id="swLaps"></div>
+  </div>
+
+  <div class="v2-pane" data-p="tm">
+    <div class="rg" id="tmRg" style="--c:var(--amber)"><div class="ri"><b id="tmT">05:00</b><small id="tmS">Atur durasi</small></div></div>
+    <div class="v2-sug" style="justify-content:center">${[1, 3, 5, 10, 15, 30].map(m => `<button class="v2-chip" data-do="tmset" data-m="${m}">${m} mnt</button>`).join("")}</div>
+    <div class="v2-2"><div><div class="v2-lbl">Menit</div><div class="v2-step"><button data-do="tmstep" data-k="m" data-d="-1">−</button><b id="tmM">5</b><button data-do="tmstep" data-k="m" data-d="1">+</button></div></div>
+      <div><div class="v2-lbl">Detik</div><div class="v2-step"><button data-do="tmstep" data-k="s" data-d="-15">−</button><b id="tmSd">00</b><button data-do="tmstep" data-k="s" data-d="15">+</button></div></div></div>
+    <div class="v2-btns"><button class="btn btn-primary v2-big" data-do="tmgo" id="tmGo">▶️ Mulai</button><button class="btn btn-ghost v2-big" data-do="tmplus">+1 mnt</button><button class="btn btn-ghost v2-big" data-do="tmreset">↺</button></div>
+    <label class="v2-line"><span><b>Kirim ke layar robot</b><span class="v2-sub">Timer juga muncul di OLED bila terhubung</span></span><span class="sw2"><input type="checkbox" id="tmRobot"><i></i></span></label>
+  </div>
+
+  <div class="v2-pane" data-p="al">
+    <div class="v2-sub" id="alNext">Belum ada alarm.</div>
+    <input type="time" id="alT" class="v2-time" value="07:00" aria-label="Jam alarm">
+    <input type="text" id="alL" class="v2-in2" maxlength="30" placeholder="Nama alarm, misalnya Bangun pagi">
+    <div><div class="v2-lbl">Ulangi (kosong = sekali)</div><div class="v2-days" id="alD">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button data-do="alday" data-i="${i}">${HR[i]}</button>`).join("")}</div></div>
+    <button class="btn btn-primary v2-big" data-do="aladd">＋ Tambah alarm</button>
+    <div id="alList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+
+  <div class="v2-pane" data-p="po">
+    <div class="v2-sug" style="justify-content:center" id="poMode">${[["fokus", "🍅 Fokus"], ["rehat", "☕ Rehat"], ["panjang", "🌴 Panjang"]].map(([k, t]) => `<button class="v2-chip" data-do="pomode" data-k="${k}">${t}</button>`).join("")}</div>
+    <div class="rg" id="poRg"><div class="ri"><b id="poT">25:00</b><small id="poS">Fokus</small></div></div>
+    <div class="v2-dots" id="poDots"></div>
+    <div class="v2-btns"><button class="btn btn-primary v2-big" data-do="pogo" id="poGo">▶️ Mulai</button><button class="btn btn-ghost v2-big" data-do="poskip">⏭ Lewati</button><button class="btn btn-ghost v2-big" data-do="poreset">↺</button></div>
+    <div class="v2-2"><div><div class="v2-lbl">Fokus (mnt)</div><div class="v2-step"><button data-do="podur" data-k="fokus" data-d="-5">−</button><b id="pdF">25</b><button data-do="podur" data-k="fokus" data-d="5">+</button></div></div>
+      <div><div class="v2-lbl">Rehat (mnt)</div><div class="v2-step"><button data-do="podur" data-k="rehat" data-d="-1">−</button><b id="pdR">5</b><button data-do="podur" data-k="rehat" data-d="1">+</button></div></div></div>
+    <label class="v2-line"><span><b>Mulai otomatis</b><span class="v2-sub">Lanjut ke sesi berikutnya tanpa mengetuk</span></span><span class="sw2"><input type="checkbox" id="poAuto"><i></i></span></label>
+  </div>
+</div>
+
+<div class="card"><div class="v2-lbl">🌍 Jam dunia</div><div id="wcList" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="v2-lbl" style="margin-top:6px">Geser waktu: <b id="wcOff" style="color:var(--accent)">sekarang</b></div>
+  <input type="range" class="v2-rg" id="wcRg" min="-12" max="12" step="1" value="0" aria-label="Geser waktu dalam jam">
+  <div class="v2-sug" id="wcSug"></div></div>
+
+<div class="card"><div class="v2-cn"><button class="v2-nav" data-do="calprev" aria-label="Bulan sebelumnya">‹</button><h4 id="calT"></h4><button class="v2-nav" data-do="calnext" aria-label="Bulan berikutnya">›</button></div>
+  <div class="v2-cal" id="cal"></div>
+  <div class="v2-row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" data-do="caltoday">📍 Hari ini</button></div>
+  <div class="v2-det" id="calDet"></div></div>
+
+<div class="card"><div class="v2-lbl">🎯 Hitung mundur</div><div id="cdList" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="v2-2" style="margin-top:6px"><input type="text" id="cdN" class="v2-in2" maxlength="24" placeholder="Nama acara"><input type="date" id="cdD" class="v2-in2"></div>
+  <button class="btn btn-ghost" data-do="cdadd">＋ Tambah hitung mundur</button></div>
+
+<div class="card"><div class="v2-lbl">🗣️ Coba ucapkan</div>
+  <div class="v2-ph">${["jam berapa", "menit berapa", "jam lengkap", "tanggal berapa", "hari apa", "besok hari apa", "bulan apa", "timer 5 menit"].map(t => `<button data-do="say" data-t="${t}">“${t}”</button>`).join("")}</div>
+  <details style="margin-top:10px"><summary class="v2-sub" style="cursor:pointer">Semua kalimat suara untuk jam</summary><div class="v2-sub" style="margin-top:8px;line-height:1.6">${tipHTML}</div></details></div>`;
+jam.appendChild(stash);
+/* pindahkan jam analog + teks tanggal asli */
+if (oldDial) { $("v2Dw").appendChild(oldDial); [[0, -34, "12"], [34, 0, "3"], [0, 34, "6"], [-34, 0, "9"]].forEach(([x, y, t]) => { const n = document.createElementNS("http://www.w3.org/2000/svg", "text"); n.setAttribute("x", x); n.setAttribute("y", y); n.textContent = t; oldDial.insertBefore(n, oldDial.querySelector("#jJam")); }); }
+const tgl = $("v2Tgl"); ["clkPeriod", "clkDate", "clkWeek"].forEach(id => { const n = $(id); if (n) tgl.appendChild(n); });
+$("cH12").classList.toggle("on", fmt.h12); $("cDet").classList.toggle("on", fmt.detik);
+
+/* ---------- Stopwatch ---------- */
+const sw = { run: false, t0: 0, acc: 0, laps: [], raf: 0 };
+const swMs = () => sw.acc + (sw.run ? performance.now() - sw.t0 : 0);
+const swFmt = ms => `${p2(Math.floor(ms / 60000))}:${p2(Math.floor(ms % 60000 / 1000))}.${p2(Math.floor(ms % 1000 / 10))}`;
+function swRender() {
+  const ms = swMs(); $("swT").textContent = swFmt(ms); $("swRg").style.setProperty("--v", (ms % 60000) / 600);
+  $("swS").textContent = sw.run ? "Berjalan" : ms ? "Dijeda" : "Siap";
+  $("swGo").textContent = sw.run ? "⏸️ Jeda" : ms ? "▶️ Lanjut" : "▶️ Mulai";
+}
+function swLoop() { if (!sw.run) return; swRender(); sw.raf = requestAnimationFrame(swLoop); }
+function swLaps() {
+  const L = sw.laps, d = L.map((x, i) => x - (L[i - 1] || 0)), mn = Math.min(...d), mx = Math.max(...d);
+  $("swLaps").innerHTML = d.map((x, i) => `<div class="${d.length > 2 ? (x === mn ? "best" : x === mx ? "worst" : "") : ""}"><span>Putaran ${i + 1}</span><span>+${swFmt(x)}</span><span>${swFmt(L[i])}</span></div>`).reverse().join("");
+}
+/* ---------- Timer ---------- */
+const tm = Object.assign({ total: 300000, endAt: 0, left: 300000, run: false, robot: false }, LS.g("tm", {}));
+const tmSave = () => LS.s("tm", tm);
+function tmLeft() { return tm.run ? Math.max(0, tm.endAt - Date.now()) : tm.left; }
+function tmRender() {
+  const l = tmLeft(); $("tmT").textContent = dur(l); $("tmRg").style.setProperty("--v", tm.total ? l / tm.total * 100 : 0);
+  $("tmS").textContent = tm.run ? "Menghitung mundur" : l < tm.total && l > 0 ? "Dijeda" : "Atur durasi";
+  $("tmGo").textContent = tm.run ? "⏸️ Jeda" : l < tm.total && l > 0 ? "▶️ Lanjut" : "▶️ Mulai";
+  const t = Math.round(tm.total / 1000); $("tmM").textContent = Math.floor(t / 60); $("tmSd").textContent = p2(t % 60);
+  $("tmRobot").checked = !!tm.robot;
+}
+function tmSet(ms) { tm.run = false; tm.total = Math.max(5000, Math.min(ms, 6 * 3600e3)); tm.left = tm.total; tmSave(); tmRender(); }
+/* ---------- Alarm ---------- */
+let alarms = LS.g("alarms", []), alDays = [];
+const alSave = () => LS.s("alarms", alarms);
+function alNextTime(a, from) {
+  const [h, m] = a.t.split(":").map(Number);
+  for (let i = 0; i < 8; i++) { const d = new Date(from); d.setDate(d.getDate() + i); d.setHours(h, m, 0, 0); if (d > from && (!a.days.length || a.days.includes(d.getDay()))) return d; }
+  return null;
+}
+function alRender() {
+  $("alList").innerHTML = alarms.length ? alarms.map(a => `<div class="v2-al ${a.on ? "" : "off"}"><div><div class="t">${a.t}</div><div class="v2-sub">${E(a.label || "Alarm")} · ${a.days.length ? (a.days.length === 7 ? "Setiap hari" : [1, 2, 3, 4, 5, 6, 0].filter(i => a.days.includes(i)).map(i => HR[i]).join(" ")) : "Sekali"}</div></div>
+    <span class="sw2" style="margin-left:auto"><input type="checkbox" data-do="altog" data-id="${a.id}" ${a.on ? "checked" : ""} aria-label="Aktifkan alarm"><i></i></span><button class="v2-x" data-do="aldel" data-id="${a.id}" aria-label="Hapus alarm">✕</button></div>`).join("") : `<div class="v2-empty">Belum ada alarm. Atur jam di atas lalu ketuk Tambah.</div>`;
+  alNextRender();
+}
+function alNextRender() {
+  const now = new Date(), c = alarms.filter(a => a.on).map(a => [a, alNextTime(a, now)]).filter(x => x[1]).sort((x, y) => x[1] - y[1])[0];
+  $("alNext").innerHTML = c ? `⏰ Alarm berikutnya <b style="color:var(--accent)">${c[0].t}</b> — ${dur(c[1] - now).replace(/^(\d\d):(\d\d)$/, "$1:$2")} lagi` : "Belum ada alarm aktif.";
+}
+function alCek(d) {
+  if (d.getSeconds() > 5) return;
+  const hm = p2(d.getHours()) + ":" + p2(d.getMinutes()), key = dstr(d) + " " + hm;
+  alarms.forEach(a => {
+    if (!a.on || a.t !== hm || a.last === key || (a.days.length && !a.days.includes(d.getDay()))) return;
+    a.last = key; if (!a.days.length) a.on = false; alSave(); alRender();
+    dering(a.label || "Alarm", `Pukul ${hm}`, () => { const x = new Date(Date.now() + 300000); alarms.push({ id: Date.now(), t: p2(x.getHours()) + ":" + p2(x.getMinutes()), label: (a.label || "Alarm") + " (tunda)", days: [], on: true }); alSave(); alRender(); });
+  });
+}
+/* ---------- Pomodoro ---------- */
+const po = Object.assign({ mode: "fokus", dur: { fokus: 25, rehat: 5, panjang: 15 }, endAt: 0, left: 25 * 60000, run: false, sesi: 0, auto: false }, LS.g("po", {}));
+const poSave = () => LS.s("po", po);
+const poTot = () => po.dur[po.mode] * 60000;
+const poLeft = () => po.run ? Math.max(0, po.endAt - Date.now()) : po.left;
+const poName = { fokus: "Fokus", rehat: "Rehat", panjang: "Rehat panjang" }, poCol = { fokus: "var(--danger)", rehat: "var(--success)", panjang: "var(--accent)" };
+function poRender() {
+  const l = poLeft(); $("poT").textContent = dur(l); $("poRg").style.setProperty("--v", poTot() ? l / poTot() * 100 : 0); $("poRg").style.setProperty("--c", poCol[po.mode]);
+  $("poS").textContent = poName[po.mode] + (po.run ? "" : l < poTot() ? " · dijeda" : "");
+  $("poGo").textContent = po.run ? "⏸️ Jeda" : l < poTot() ? "▶️ Lanjut" : "▶️ Mulai";
+  QA("#poMode .v2-chip").forEach(b => b.classList.toggle("on", b.dataset.k === po.mode));
+  $("poDots").innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < po.sesi % 4 || (po.sesi && po.sesi % 4 === 0 && po.mode === "panjang") ? "on" : ""}"></i>`).join("");
+  $("pdF").textContent = po.dur.fokus; $("pdR").textContent = po.dur.rehat; $("poAuto").checked = !!po.auto;
+}
+function poSwitch(mode, start) { po.mode = mode; po.left = poTot(); po.run = false; if (start) { po.endAt = Date.now() + po.left; po.run = true; } poSave(); poRender(); }
+function poSelesai() {
+  bunyi(4, 660); getrik([250, 100, 250]);
+  if (po.mode === "fokus") { po.sesi++; const pj = po.sesi % 4 === 0; toastV(`🍅 Sesi fokus ke-${po.sesi} selesai!`); bilang(pj ? "Hebat! Empat sesi selesai. Istirahat panjang dulu, ya." : "Sesi fokus selesai. Saatnya rehat sebentar.", "semangat"); poSwitch(pj ? "panjang" : "rehat", po.auto); }
+  else { toastV("⏰ Rehat selesai, ayo fokus lagi!"); bilang("Rehat selesai. Ayo kembali fokus!", "semangat"); poSwitch("fokus", po.auto); }
+}
+/* ---------- Dunia ---------- */
+let wcSel = LS.g("zona", ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Tokyo", "Europe/London", "America/New_York"]), wcOff = 0;
+const fmtCache = {};
+function zonaParts(tz, d) {
+  const f = fmtCache[tz] = fmtCache[tz] || new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const o = {}; f.formatToParts(d).forEach(p => o[p.type] = p.value); return o;
+}
+function wcRender() {
+  const now = new Date(Date.now() + wcOff * 3600e3), me = zonaParts(myTZ, now), ymd = o => +(o.year + o.month + o.day);
+  $("wcList").innerHTML = wcSel.map(tz => {
+    const z = ZONA.find(x => x[0] === tz); if (!z) return "";
+    let o; try { o = zonaParts(tz, now); } catch (e) { return ""; }
+    const hh = +o.hour, dd = ymd(o) - ymd(me), ik = hh >= 6 && hh < 18 ? "☀️" : "🌙";
+    return `<div class="v2-wc"><span class="f">${z[3]}</span><div><b>${z[1]}</b><small>${z[2] || tz.split("/")[0]} ${ik}${tz === myTZ ? " · lokasimu" : ""}</small></div><div class="t">${o.hour}:${o.minute}<small>${dd > 0 ? "Besok" : dd < 0 ? "Kemarin" : "Hari ini"}</small></div></div>`;
+  }).join("");
+  $("wcOff").textContent = wcOff === 0 ? "sekarang" : (wcOff > 0 ? "+" : "") + wcOff + " jam";
+  $("wcSug").innerHTML = ZONA.map(z => `<button class="v2-chip ${wcSel.includes(z[0]) ? "on" : ""}" data-do="wctog" data-tz="${z[0]}">${z[3]} ${z[1]}</button>`).join("") + (wcOff ? `<button class="v2-chip" data-do="wcreset">↺ Reset</button>` : "");
+}
+/* ---------- Kalender ---------- */
+const cal = { y: 0, m: 0, sel: dstr(new Date()) };
+{ const n = new Date(); cal.y = n.getFullYear(); cal.m = n.getMonth(); }
+let catatan = LS.g("catatan", {});
+function calRender() {
+  const first = new Date(cal.y, cal.m, 1), n = new Date(cal.y, cal.m + 1, 0).getDate(), today = dstr(new Date());
+  $("calT").textContent = first.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  $("cal").innerHTML = HR.map(x => `<b>${x}</b>`).join("") + "<i></i>".repeat(first.getDay()) + [...Array(n)].map((_, i) => {
+    const ds = `${cal.y}-${p2(cal.m + 1)}-${p2(i + 1)}`, dow = new Date(cal.y, cal.m, i + 1).getDay();
+    return `<button data-do="calsel" data-d="${ds}" class="${[ds === today ? "kini" : "", ds === cal.sel ? "sel" : "", catatan[ds] ? "ada" : "", dow === 0 ? "min" : ""].join(" ")}">${i + 1}</button>`;
+  }).join("");
+  const d = parseD(cal.sel), sel = daysBetween(new Date(), d);
+  $("calDet").innerHTML = `<div style="font-weight:700">${HARI[d.getDay()]} ${pasaran(d.getFullYear(), d.getMonth(), d.getDate())}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}</div>
+    <div class="v2-sub">Hari ke-${dayNo(d)} tahun ini · pekan ke-${weekOfYear(d)} · ${sel === 0 ? "hari ini" : sel > 0 ? sel + " hari lagi" : -sel + " hari yang lalu"}</div>
+    <textarea id="calNote" class="v2-in2" rows="2" maxlength="200" placeholder="Catatan untuk tanggal ini…">${E(catatan[cal.sel] || "")}</textarea><div class="v2-sub" id="calSv"> </div>`;
+}
+/* ---------- Hitung mundur ---------- */
+let cds = LS.g("cd", null);
+if (!cds) { const y = new Date().getFullYear() + 1; cds = [{ id: 1, n: "Tahun Baru " + y, d: y + "-01-01" }]; LS.s("cd", cds); }
+function cdRender() {
+  const now = new Date(), L = [...cds].sort((a, b) => a.d.localeCompare(b.d));
+  $("cdList").innerHTML = L.length ? L.map(c => { const n = daysBetween(now, parseD(c.d)); return `<div class="v2-cd"><div class="n">${n === 0 ? "🎉" : Math.abs(n)}<small>${n === 0 ? "hari ini" : n > 0 ? "hari lagi" : "hari lalu"}</small></div><div><b>${E(c.n)}</b><div class="v2-sub">${parseD(c.d).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}${n > 6 ? " · ±" + Math.round(n / 7) + " pekan" : ""}</div></div><button class="v2-x" style="margin-left:auto" data-do="cddel" data-id="${c.id}" aria-label="Hapus">✕</button></div>`; }).join("") : `<div class="v2-empty">Belum ada hitung mundur.</div>`;
+}
+
+/* ---------- Hero tick ---------- */
+function heroTick(d) {
+  const H = d.getHours(), M = d.getMinutes(), S = d.getSeconds(), per = periode(d), sky = $("v2Sky");
+  sky.dataset.fase = per;
+  const ik = { subuh: "🌄", pagi: "🌅", siang: "☀️", sore: "🌇", senja: "🌆", malam: "🌙" }[per] || "🕐";
+  let nm = ""; try { nm = nama(); } catch (e) {}
+  $("v2Sapa").textContent = `${(salam() + ", " + (nm || "Joko") + "!").toUpperCase()}`;
+  const h = fmt.h12 ? (H % 12 || 12) : H;
+  $("v2H").textContent = p2(h); $("v2M").textContent = p2(M); $("v2S").textContent = p2(S);
+  $("v2AP").textContent = fmt.h12 ? (H < 12 ? "AM" : "PM") : tzLabel();
+  $("v2Digi").classList.toggle("nodetik", !fmt.detik);
+  const mins = H * 60 + M + S / 60, day = mins >= 360 && mins < 1080, p = day ? (mins - 360) / 720 : (((mins - 1080) + 1440) % 1440) / 720;
+  const o = $("v2Orb"); o.textContent = day ? "☀️" : "🌙"; o.style.left = (8 + p * 84) + "%"; o.style.top = (36 - 28 * Math.sin(Math.PI * Math.min(1, p))) + "%";
+  const pct = (H * 3600 + M * 60 + S) / 864; $("v2Pr").style.width = pct + "%"; $("v2PrM").style.left = Math.min(97, Math.max(3, pct)) + "%";
+  const sisa = 86400 - (H * 3600 + M * 60 + S); $("v2PrT").textContent = `Hari ini sudah ${Math.floor(pct)}% berlalu · sisa ${Math.floor(sisa / 3600)} jam ${Math.floor(sisa % 3600 / 60)} menit`;
+  if ($("v2desk").classList.contains("on")) {
+    $("dkT").textContent = `${p2(h)}:${p2(M)}` + (fmt.detik ? ":" + p2(S) : ""); $("dkD").textContent = fullDate(d); $("dkZ").textContent = fmt.h12 ? (H < 12 ? "AM" : "PM") + " · " + tzLabel() : tzLabel();
+    const nx = alarms.filter(a => a.on).map(a => alNextTime(a, d)).filter(Boolean).sort((a, b) => a - b)[0];
+    $("dkN").textContent = nx ? "⏰ Alarm berikutnya " + p2(nx.getHours()) + ":" + p2(nx.getMinutes()) : "";
+  }
+}
+/* ---------- Tick utama ---------- */
+let lastSec = -1;
+setInterval(() => {
+  const d = new Date(), s = d.getSeconds();
+  if (tm.run && tmLeft() <= 0) { tm.run = false; tm.left = 0; tmSave(); tmRender(); dering("⏳ Timer selesai", `${dur(tm.total)} sudah berlalu`, () => { tm.total = 300000; tm.left = 300000; tm.endAt = Date.now() + 300000; tm.run = true; tmSave(); }); setTimeout(() => { if (!tm.run) { tm.left = tm.total; tmSave(); tmRender(); } }, 300); }
+  if (po.run && poLeft() <= 0) poSelesai();
+  if (s !== lastSec) { lastSec = s; alCek(d); }
+  const t = aktif(); if (t !== "jam" && !$("v2desk").classList.contains("on")) return;
+  heroTick(d);
+  if (tm.run) tmRender(); if (po.run) poRender();
+  if (s !== (tick.s)) { tick.s = s; wcRender(); alNextRender(); }
+}, 250);
+const tick = { s: -1 };
+
+/* ---------- Klik Jam ---------- */
+function sendRobotTimer(m) { try { if (isConnected()) sendCommand({ id: "timer", label: "Timer", payload: "TIMER:" + m }); else toastV("Robot belum terhubung, timer tetap jalan di layar ini."); } catch (e) {} }
+jam.addEventListener("click", e => {
+  const pn = e.target.closest("[data-pane]");
+  if (pn) { QA("#v2Tools .v2-tabs button").forEach(b => b.classList.toggle("on", b === pn)); QA("#v2Tools .v2-pane").forEach(p => p.classList.toggle("on", p.dataset.p === pn.dataset.pane)); return; }
+  const b = e.target.closest("[data-do]"); if (!b) return; const a = b.dataset.do, ds = b.dataset;
+  switch (a) {
+    case "h12": fmt.h12 = !fmt.h12; LS.s("fmt", fmt); $("cH12").classList.toggle("on", fmt.h12); heroTick(new Date()); break;
+    case "detik": fmt.detik = !fmt.detik; LS.s("fmt", fmt); $("cDet").classList.toggle("on", fmt.detik); heroTick(new Date()); break;
+    case "bacakan": try { processUtterance("jam berapa"); } catch (x) {} break;
+    case "desk": bukaDesk(); break;
+    case "rtc": {
+      let ok = false; try { ok = isConnected(); } catch (x) {}
+      if (!ok) { toastV("⚠️ Robot belum terhubung. Atur koneksi dulu.", "warn"); try { bukaSetelan("koneksi"); } catch (x) {} break; }
+      try { syncRTC(); LS.s("sync", Date.now()); toastV("🔄 Jam robot disamakan dengan HP", "success"); } catch (x) { toastV("Gagal menyinkronkan jam", "error"); } syncInfo(); break;
+    }
+    case "say": try { processUtterance(ds.t); } catch (x) {} break;
+    /* stopwatch */
+    case "swgo": ac(); if (sw.run) { sw.acc += performance.now() - sw.t0; sw.run = false; } else { sw.t0 = performance.now(); sw.run = true; swLoop(); } swRender(); break;
+    case "swlap": if (sw.run) { sw.laps.push(swMs()); swLaps(); getrik(30); } break;
+    case "swreset": sw.run = false; sw.acc = 0; sw.laps = []; swRender(); swLaps(); break;
+    /* timer */
+    case "tmset": tmSet(+ds.m * 60000); break;
+    case "tmstep": { const t = Math.round(tm.total / 1000); let m = Math.floor(t / 60), s = t % 60; if (ds.k === "m") m = Math.max(0, Math.min(360, m + +ds.d)); else { s += +ds.d; if (s >= 60) { s = 0; m++; } if (s < 0) { if (m > 0) { m--; s = 45; } else s = 0; } } tmSet((m * 60 + s) * 1000); break; }
+    case "tmgo": ac(); if (tm.run) { tm.left = tmLeft(); tm.run = false; } else { if (tm.left <= 0) tm.left = tm.total; tm.endAt = Date.now() + tm.left; tm.run = true; if (tm.robot) sendRobotTimer(Math.max(1, Math.round(tm.left / 60000))); } tmSave(); tmRender(); break;
+    case "tmplus": if (tm.run) { tm.endAt += 60000; tm.total += 60000; } else { tm.total += 60000; tm.left = tm.total; } tmSave(); tmRender(); break;
+    case "tmreset": tm.run = false; tm.left = tm.total; tmSave(); tmRender(); break;
+    /* alarm */
+    case "alday": { const i = +ds.i; alDays = alDays.includes(i) ? alDays.filter(x => x !== i) : [...alDays, i]; b.classList.toggle("on", alDays.includes(i)); break; }
+    case "aladd": { const t = $("alT").value; if (!t) { toastV("Pilih jam alarm dulu", "warn"); break; } ac(); alarms.push({ id: Date.now(), t, label: $("alL").value.trim(), days: [...alDays], on: true }); alSave(); alRender(); toastV("⏰ Alarm " + t + " ditambahkan", "success"); $("alL").value = ""; break; }
+    case "aldel": alarms = alarms.filter(x => x.id !== +ds.id); alSave(); alRender(); break;
+    /* pomodoro */
+    case "pogo": ac(); if (po.run) { po.left = poLeft(); po.run = false; } else { if (po.left <= 0) po.left = poTot(); po.endAt = Date.now() + po.left; po.run = true; } poSave(); poRender(); break;
+    case "poskip": po.run = false; poSelesai(); break;
+    case "poreset": po.run = false; po.sesi = 0; po.mode = "fokus"; po.left = poTot(); poSave(); poRender(); break;
+    case "pomode": poSwitch(ds.k, false); break;
+    case "podur": po.dur[ds.k] = Math.max(1, Math.min(120, po.dur[ds.k] + +ds.d)); if (!po.run && ds.k === po.mode) po.left = poTot(); poSave(); poRender(); break;
+    /* dunia */
+    case "wctog": wcSel = wcSel.includes(ds.tz) ? wcSel.filter(x => x !== ds.tz) : [...wcSel, ds.tz]; LS.s("zona", wcSel); wcRender(); break;
+    case "wcreset": wcOff = 0; $("wcRg").value = 0; wcRender(); break;
+    /* kalender */
+    case "calprev": cal.m--; if (cal.m < 0) { cal.m = 11; cal.y--; } calRender(); break;
+    case "calnext": cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } calRender(); break;
+    case "caltoday": { const n = new Date(); cal.y = n.getFullYear(); cal.m = n.getMonth(); cal.sel = dstr(n); calRender(); break; }
+    case "calsel": cal.sel = ds.d; calRender(); break;
+    case "cdadd": { const n = $("cdN").value.trim(), d = $("cdD").value; if (!n || !d) { toastV("Isi nama acara dan tanggalnya", "warn"); break; } cds.push({ id: Date.now(), n, d }); LS.s("cd", cds); $("cdN").value = ""; $("cdD").value = ""; cdRender(); toastV("🎯 Hitung mundur ditambahkan", "success"); break; }
+    case "cddel": cds = cds.filter(x => x.id !== +ds.id); LS.s("cd", cds); cdRender(); break;
+  }
+});
+jam.addEventListener("change", e => {
+  if (e.target.id === "tmRobot") { tm.robot = e.target.checked; tmSave(); }
+  if (e.target.id === "poAuto") { po.auto = e.target.checked; poSave(); }
+  if (e.target.dataset && e.target.dataset.do === "altog") { const a = alarms.find(x => x.id === +e.target.dataset.id); if (a) { a.on = e.target.checked; a.last = ""; alSave(); alRender(); } }
+});
+jam.addEventListener("input", e => {
+  if (e.target.id === "wcRg") { wcOff = +e.target.value; wcRender(); }
+  if (e.target.id === "calNote") { clearTimeout(calNoteT); calNoteT = setTimeout(() => { const v = e.target.value.trim(); if (v) catatan[cal.sel] = v; else delete catatan[cal.sel]; LS.s("catatan", catatan); const sv = $("calSv"); if (sv) sv.textContent = "✓ Tersimpan"; QA("#cal button.sel").forEach(x => x.classList.toggle("ada", !!v)); }, 400); }
+});
+let calNoteT = 0;
+function syncInfo() { const t = LS.g("sync", 0); const el = $("v2Sync"); if (el) el.textContent = t ? "Terakhir disinkronkan " + new Date(t).toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) : "Belum pernah disinkronkan ke robot"; }
+/* init Jam */
+syncInfo(); swRender(); tmRender(); alRender(); poRender(); wcRender(); calRender(); cdRender(); heroTick(new Date());
+if (tm.run && tm.endAt < Date.now() - 60000) { tm.run = false; tm.left = tm.total; tmSave(); tmRender(); }
+window.__v20 = { dering, bunyi, LS, ac, p2, E, dstr, pasaran, dayNo, daysBetween, parseD, dur, toastV, bilang, getrik, aktif, Q, QA, $ };
+})();
+
+</script>
+<script>
+(function () {
+"use strict";
+/* ===== V20 bagian 2: tab Info + aksi cepat Utama ===== */
+const { LS, p2, E, dur, dayNo, daysBetween, pasaran, toastV, bilang, getrik, aktif, Q, QA, $, bunyi, ac } = window.__v20;
+const tab = $("tab-info"), app = $("app");
+
+/* ---------- ambil kartu sensor V16 lalu kosongkan tab ---------- */
+const kartuRuang = Array.from(tab.children).find(c => /Ruangan sekarang/.test(c.textContent));
+const sheets = {}; let aktifSheet = null;
+
+tab.innerHTML = `
+<div class="v2-ih"><div class="v2-ihl"><div class="rob" aria-hidden="true"><i></i><i></i></div><div><h2 id="iSapa">Info</h2><div class="v2-sub" id="iDate"></div></div>
+  <button class="v2-round" id="iRef" data-do="refresh" aria-label="Segarkan semua info">⟳</button></div>
+  <div class="v2-ic" id="iChips"></div>
+  <div class="v2-row"><button class="btn btn-primary btn-sm" data-do="ringkas">🔊 Bacakan ringkasan</button><button class="btn btn-ghost btn-sm" data-do="acak">🎁 Kejutkan aku</button></div></div>
+<div class="v2-stats" id="iStats"></div>
+<input class="cari" id="cariInfo" type="search" placeholder="Cari fitur info…" aria-label="Cari fitur info">
+<div class="mn" id="iMenu"></div><div class="kosong" id="kosongInfo">Tidak ada fitur yang cocok.</div>`;
+
+/* ---------- sheet ---------- */
+function ukur(sh) {
+  const a = $("topbar").getBoundingClientRect(), n = $("bottombar").getBoundingClientRect(), r = app.getBoundingClientRect();
+  sh.style.top = a.height + "px"; sh.style.bottom = (r.height - n.top + r.top) + "px";
+}
+function mk(id, ik, nama, isi) {
+  const sh = document.createElement("section"); sh.className = "sheet v2-sheet"; sh.setAttribute("aria-label", nama);
+  sh.innerHTML = `<header><button type="button" aria-label="Kembali">‹</button><h2>${ik} ${nama}</h2></header><div class="isi"></div>`;
+  const body = sh.querySelector(".isi"); if (typeof isi === "string") body.innerHTML = isi; else body.appendChild(isi);
+  sh.querySelector("button").onclick = () => history.back();
+  app.appendChild(sh); sheets[id] = sh; return body;
+}
+function buka(id) {
+  if (aktifSheet) return; const sh = sheets[id]; if (!sh) return; aktifSheet = { id, el: sh };
+  ukur(sh); sh.querySelector(".isi").scrollTop = 0; sh.classList.add("buka"); history.pushState({ v2: id }, "");
+  const f = sheetOpen[id]; if (f) f();
+}
+function tutup() { if (aktifSheet) { aktifSheet.el.classList.remove("buka"); aktifSheet = null; } }
+window.addEventListener("popstate", tutup);
+window.addEventListener("resize", () => aktifSheet && ukur(aktifSheet.el));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && aktifSheet) history.back(); });
+new MutationObserver(() => { if (tab.classList.contains("hidden") && aktifSheet) { tutup(); history.back(); } }).observe(tab, { attributes: true, attributeFilter: ["class"] });
+const sheetOpen = {};
+window.bukaInfo = id => { try { switchTab("info"); } catch (e) {} setTimeout(() => buka(id), 60); };
+
+/* ---------- data bantu ---------- */
+const WE = [["badai", "⛈️"], ["hujan", "🌧️"], ["gerimis", "🌦️"], ["kabut", "🌫️"], ["mendung", "☁️"], ["cerah berawan", "🌤️"], ["berawan", "⛅"], ["cerah", "☀️"], ["salju", "❄️"]];
+const emo = (w, malam) => { const x = (WE.find(k => String(w).includes(k[0])) || [0, "⛅"])[1]; return malam && x === "☀️" ? "🌙" : x === "🌤️" && malam ? "☁️" : x; };
+const WMOX = Object.assign({}, typeof WMO !== "undefined" ? WMO : {}, { 71: "salju", 73: "salju", 75: "salju", 77: "salju" });
+const hari = () => { const d = new Date(); return d.getHours() >= 6 && d.getHours() < 18; };
+const conn = () => { try { return isConnected(); } catch (e) { return false; } };
+const nm = () => { try { return nama(); } catch (e) { return ""; } };
+
+/* ================= CUACA ================= */
+let wxX = LS.g("wxx", null), lok = LS.g("lok", null), satuan = LS.g("satuan", "C"), wxState = "kosong", wxMsg = "";
+const tC = t => satuan === "F" ? Math.round(t * 9 / 5 + 32) : Math.round(t), uSat = () => "°" + satuan;
+async function ambilCuaca(lat, lon, label) {
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${(+lat).toFixed(2)}&longitude=${(+lon).toFixed(2)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=3`;
+  const r = await fetch(u); if (!r.ok) throw new Error("http"); const j = await r.json(), d = j.daily, c = j.current;
+  const w = code => WMOX[code] || "berawan";
+  const i0 = Math.max(0, j.hourly.time.findIndex(t => t >= c.time.slice(0, 13) + ":00"));
+  wx = { t: Math.round(c.temperature_2m), h: c.relative_humidity_2m, w: w(c.weather_code), wind: Math.round(c.wind_speed_10m), max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]), rain: d.precipitation_probability_max[0], w2: w(d.weather_code[1]), max2: Math.round(d.temperature_2m_max[1]), rain2: d.precipitation_probability_max[1] };
+  wxX = { label, feel: Math.round(c.apparent_temperature), day: !!c.is_day, upd: Date.now(),
+    hours: Array.from({ length: 12 }, (_, k) => i0 + k).filter(k => k < j.hourly.time.length).map(k => ({ j: +j.hourly.time[k].slice(11, 13), t: Math.round(j.hourly.temperature_2m[k]), r: j.hourly.precipitation_probability[k], w: w(j.hourly.weather_code[k]) })),
+    days: d.time.map((t, k) => ({ t, max: Math.round(d.temperature_2m_max[k]), min: Math.round(d.temperature_2m_min[k]), r: d.precipitation_probability_max[k], w: w(d.weather_code[k]) })) };
+  LS.s("wxx", { wx, wxX }); return wx;
+}
+if (wxX && wxX.wx) { try { wx = wxX.wx; wxX = wxX.wxX; } catch (e) {} } else wxX = null;
+async function cuacaGPS() {
+  return new Promise(res => {
+    if (!navigator.geolocation) { wxState = "galat"; wxMsg = "Perangkat ini tidak mendukung lokasi. Cari nama kota saja."; renderWx(); return res(null); }
+    wxState = "muat"; renderWx();
+    navigator.geolocation.getCurrentPosition(async p => {
+      try { lok = { lat: p.coords.latitude, lon: p.coords.longitude, label: "Lokasi perangkat", mode: "gps" }; LS.s("lok", lok); await ambilCuaca(lok.lat, lok.lon, lok.label); wxState = "ok"; } catch (e) { wxState = "galat"; wxMsg = "Gagal memuat cuaca. Periksa koneksi internet."; }
+      renderWx(); renderAll(); res(wxState === "ok" ? wx : null);
+    }, () => { wxState = "galat"; wxMsg = "Izin lokasi ditolak. Cari nama kota di bawah, atau izinkan lokasi di pengaturan browser."; renderWx(); res(null); }, { timeout: 10000 });
+  });
+}
+async function cuacaKota(nama) {
+  wxState = "muat"; renderWx();
+  try {
+    const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nama)}&count=1&language=id`)).json();
+    if (!r.results || !r.results.length) { wxState = "galat"; wxMsg = `Kota “${nama}” tidak ditemukan. Coba ejaan lain.`; renderWx(); return null; }
+    const k = r.results[0]; lok = { lat: k.latitude, lon: k.longitude, label: k.name + (k.admin1 ? ", " + k.admin1 : ""), mode: "kota" }; LS.s("lok", lok);
+    await ambilCuaca(lok.lat, lok.lon, lok.label); wxState = "ok";
+  } catch (e) { wxState = "galat"; wxMsg = "Gagal memuat cuaca. Periksa koneksi internet."; }
+  renderWx(); renderAll(); return wxState === "ok" ? wx : null;
+}
+/* gantikan loadWeather bawaan agar suara memakai kota pilihan */
+window.loadWeather = function () {
+  if (lok && lok.mode === "kota") return ambilCuaca(lok.lat, lok.lon, lok.label).then(w => { wxState = "ok"; renderWx(); renderAll(); return w; }).catch(() => { wxState = "galat"; wxMsg = "Gagal memuat cuaca."; renderWx(); return null; });
+  return cuacaGPS();
+};
+const saran = () => {
+  const a = [], r = wx.rain;
+  if (r >= 60) a.push(["☂️", "Bawa payung, peluang hujan " + r + "%"]); else if (r >= 30) a.push(["🌂", "Mungkin gerimis, siapkan jas hujan"]);
+  if (wx.t >= 32) a.push(["💧", "Panas, perbanyak minum air putih"]); else if (wx.t <= 22) a.push(["🧥", "Cukup sejuk, pakai jaket tipis"]);
+  if (wx.wind >= 25) a.push(["💨", "Angin kencang, hati-hati di luar"]);
+  if (!a.length) a.push(["😎", "Cuaca nyaman untuk beraktivitas"]); return a;
+};
+function renderWx() {
+  const el = $("v2Wx"); if (!el) return;
+  let h = "";
+  if (wxState === "muat") h = `<div class="v2-empty">⏳ Memuat cuaca…</div>`;
+  else if (wx && wxX) {
+    const mal = !wxX.day;
+    h = `<div class="v2-wbig"><span class="e">${emo(wx.w, mal)}</span><div><b>${tC(wx.t)}${uSat()}</b><small>${E(cap(wx.w))} · terasa ${tC(wxX.feel)}${uSat()}</small><small>📍 ${E(wxX.label)}</small></div></div>
+    <div class="v2-m3"><div>💧 Lembap<b>${wx.h}%</b><div class="v2-bar"><i style="width:${wx.h}%"></i></div></div><div>💨 Angin<b>${wx.wind} km/j</b><div class="v2-bar"><i style="width:${Math.min(100, wx.wind * 2)}%"></i></div></div><div>☔ Hujan<b>${wx.rain}%</b><div class="v2-bar"><i style="width:${wx.rain}%"></i></div></div></div>
+    <div class="v2-lbl">Per jam</div><div class="v2-hr">${wxX.hours.map(x => `<div><span>${p2(x.j)}:00</span><span class="e">${emo(x.w, x.j < 6 || x.j >= 18)}</span><b>${tC(x.t)}°</b><small>${x.r}%</small></div>`).join("")}</div>
+    <div class="v2-lbl">3 hari</div><div class="v2-dy">${wxX.days.map((x, i) => `<div><span class="e">${emo(x.w)}</span><b>${i === 0 ? "Hari ini" : i === 1 ? "Besok" : HARI[new Date(x.t).getDay()]}</b><div>${tC(x.min)}–${tC(x.max)}°</div><small style="color:var(--accent)">☔ ${x.r}%</small></div>`).join("")}</div>
+    <div class="v2-lbl">Saran</div>${saran().map(s => `<div class="v2-saran"><span>${s[0]}</span>${E(s[1])}</div>`).join("")}
+    <div class="v2-sub">Diperbarui ${new Date(wxX.upd).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</div>`;
+  } else h = `<div class="v2-empty">${wxState === "galat" ? "⚠️ " + E(wxMsg) : "Belum ada data cuaca. Pakai lokasimu atau cari nama kota."}</div>`;
+  el.innerHTML = h;
+  const u = $("v2Unit"); if (u) QA("button", u).forEach(b => b.classList.toggle("on", b.dataset.u === satuan));
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ================= RUANGAN ================= */
+let ruangT = null;
+function ruangStatus() {
+  const t = parseFloat(($("vT") || {}).textContent), h = parseFloat(($("vH") || {}).textContent), l = parseFloat(($("vL") || {}).textContent);
+  return { t: isNaN(t) ? null : t, h: isNaN(h) ? null : h, l: isNaN(l) ? null : l };
+}
+function ruangKet() {
+  const r = ruangStatus(); if (r.t === null && r.h === null) return null; const a = [];
+  if (r.t !== null) a.push(r.t >= 31 ? "🥵 Ruangan panas, buka ventilasi atau nyalakan kipas" : r.t <= 20 ? "🥶 Ruangan dingin" : "😊 Suhu ruangan nyaman");
+  if (r.h !== null) a.push(r.h >= 75 ? "💦 Udara lembap, sirkulasi perlu ditingkatkan" : r.h <= 30 ? "🏜️ Udara kering, minum lebih banyak" : "🌿 Kelembapan pas");
+  if (r.l !== null) a.push(r.l < 20 ? "🌑 Cahaya redup, nyalakan lampu agar mata tidak lelah" : "💡 Cahaya cukup");
+  return a;
+}
+function ruangAuto(v) {
+  clearInterval(ruangT); ruangT = null; LS.s("ruangAuto", v); if (!+v) return;
+  ruangT = setInterval(() => { if (aktifSheet && aktifSheet.id === "ruang") { const b = Q('[data-a="ukur"]'); if (b) b.click(); setTimeout(renderRuang, 1500); } }, +v * 1000);
+}
+function renderRuang() {
+  const k = $("v2RuangKet"); if (!k) return; const a = ruangKet();
+  k.innerHTML = a ? a.map(x => `<div class="v2-saran">${E(x)}</div>`).join("") : `<div class="v2-empty">Ketuk Perbarui untuk membaca sensor di robot.</div>`;
+  QA("#v2RuangAuto button").forEach(b => b.classList.toggle("on", b.dataset.v === String(LS.g("ruangAuto", 0))));
+}
+
+/* ================= ROBOT ================= */
+function renderRobot() {
+  const el = $("v2Robot"); if (!el) return; const m = mood.senang, em = m > 60 ? "😄" : m > 30 ? "🙂" : "🥱", c = m > 60 ? "var(--success)" : m > 30 ? "var(--amber)" : "var(--danger)";
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:14px"><div class="rg kecil" style="--v:${m};--c:${c}"><div class="ri"><span class="v2-face">${em}</span></div></div>
+    <div><b style="font-size:1.1rem">${m > 60 ? "Senang" : m > 30 ? "Biasa saja" : "Bosan"} · ${m}%</b><div class="v2-sub">💬 ${talkCount} obrolan sesi ini</div><div class="v2-sub">${conn() ? "🟢 Terhubung ke robot" : "🔴 Belum terhubung"}</div></div></div>`;
+  const ps = $("v2Pill"); if (ps) ps.textContent = ($("pillMic") || {}).textContent || "";
+}
+/* ================= HARI INI ================= */
+let faktaI = LS.g("faktaI", null), favs = LS.g("fav", []);
+const fk = () => FAKTA[((faktaI ?? dayNo(new Date())) % FAKTA.length + FAKTA.length) % FAKTA.length];
+function renderHari() {
+  const el = $("v2Hari"); if (!el) return; const d = new Date(), y = d.getFullYear(), tahun = (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) / 864e5, th = dayNo(d) / tahun * 100;
+  const bln = d.getDate() / new Date(y, d.getMonth() + 1, 0).getDate() * 100, pk = ((d.getDay() + 6) % 7 + (d.getHours() / 24)) / 7 * 100;
+  const R = (v, t, e, c) => `<div><div class="rg kecil" style="--v:${v};--c:${c}"><div class="ri"><b>${Math.round(v)}%</b></div></div><div style="margin-top:6px">${e} ${t}</div></div>`;
+  el.innerHTML = `<div><div style="font-size:1.25rem;font-weight:700">${HARI[d.getDay()]} ${pasaran(y, d.getMonth(), d.getDate())}</div><div class="v2-sub">${d.getDate()} ${BULAN[d.getMonth()]} ${y} · hari ke-${dayNo(d)} · pekan ke-${weekOfYear(d)}</div></div>
+    <div class="v2-dy" style="text-align:center">${R(th, "Tahun", "📈", "var(--accent)")}${R(bln, "Bulan", "🗓️", "var(--amber)")}${R(pk, "Pekan", "📆", "var(--success)")}</div>
+    <div class="v2-sub" style="text-align:center">🎆 ${Math.ceil((new Date(y + 1, 0, 1) - d) / 864e5)} hari lagi menuju tahun baru ${y + 1}</div>`;
+  const f = fk(); $("v2Fakta").textContent = f; $("v2Fav").textContent = favs.includes(f) ? "⭐ Tersimpan" : "☆ Simpan";
+  $("v2Motiv").textContent = "✨ " + MOTIV[(dayNo(d) + (faktaI || 0)) % MOTIV.length];
+  $("v2FavList").innerHTML = favs.length ? favs.map((x, i) => `<div class="v2-line"><span style="font-size:.85rem">${E(x)}</span><button class="v2-x" data-do="favdel" data-i="${i}" aria-label="Hapus favorit">✕</button></div>`).join("") : `<div class="v2-empty">Belum ada fakta favorit.</div>`;
+}
+/* ================= GAME ================= */
+function renderGame() {
+  $("v2Gm").innerHTML = GAMES.map(([k, l]) => { const g = GAME[k] || {}; return `<button data-do="game" data-k="${k}"><span>${g.icon || "🎮"}</span>${E((g.name || l).replace(/^\S*\p{Extended_Pictographic}\S*\s/u, ""))}</button>`; }).join("");
+}
+/* ================= PERINTAH ================= */
+let phCat = "Semua";
+function renderPh() {
+  const q = ($("v2PhQ").value || "").toLowerCase().trim();
+  $("v2PhCat").innerHTML = ["Semua", ...PHRASES.map(p => p[0])].map(c => `<button class="v2-chip ${c === phCat ? "on" : ""}" data-do="phcat" data-c="${E(c)}">${E(c)}</button>`).join("");
+  let n = 0; const h = PHRASES.filter(p => phCat === "Semua" || p[0] === phCat).map(([g, l]) => { const f = l.filter(x => !q || x.toLowerCase().includes(q) || g.toLowerCase().includes(q)); n += f.length; return f.length ? `<div class="v2-card"><div class="v2-lbl">${E(g)}</div><div class="v2-ph">${f.map(x => `<button data-do="ph" data-t="${E(x)}">“${E(x)}”</button>`).join("")}</div></div>` : ""; }).join("");
+  $("v2PhList").innerHTML = h || `<div class="v2-empty">Tidak ada kalimat yang cocok.</div>`;
+  $("v2PhN").textContent = `${n} kalimat · total ${state.commands.length + INTENTS.length} perintah`;
+}
+/* ================= PENGINGAT ================= */
+let rmP = [["💧 Minum air", 30, true], ["👀 Istirahat mata", 20, true], ["🧘 Peregangan", 45, true], ["🍚 Makan", 120, false]];
+let rmMin = 15;
+function renderRm() {
+  const el = $("v2RmList"); if (!el) return;
+  el.innerHTML = reminders.length ? reminders.map(r => { const sisa = r.repeat ? null : Math.max(0, (r.start || 0) + (r.ms || 0) - Date.now()); return `<div class="v2-al"><span style="font-size:1.5rem">${r.repeat ? "🔁" : "⏰"}</span><div><b>${E(r.what)}</b><div class="v2-sub">${r.repeat ? "Tiap " + Math.round((r.ms || 0) / 60000) + " menit" : r.ms ? "Sisa " + dur(sisa) : "Aktif"}</div></div><button class="v2-x" style="margin-left:auto" data-do="rmdel" data-id="${r.id}" aria-label="Hapus pengingat">✕</button></div>`; }).join("") : `<div class="v2-empty">Belum ada pengingat aktif.</div>`;
+  $("rmMin").textContent = rmMin;
+}
+function tambahRm(what, min, rep) {
+  what = (what || "").trim(); if (!what) return toastV("Tulis dulu apa yang diingatkan", "warn");
+  const n = reminders.length; addReminder(what, min * 60000, rep);
+  if (reminders.length > n) { const r = reminders[reminders.length - 1]; r.ms = min * 60000; r.start = Date.now(); }
+  toastV(`⏰ Pengingat “${what}” ${rep ? "tiap " : "dalam "}${min} menit`, "success"); renderRm(); renderAll();
+}
+/* ================= HIBURAN ================= */
+const DADU = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"]; let nDadu = 1, rolling = false;
+function lempar() {
+  if (rolling) return; rolling = true; ac(); const el = $("v2Dice"); el.classList.add("roll"); let k = 0;
+  const iv = setInterval(() => { el.innerHTML = Array.from({ length: nDadu }, () => `<span>${DADU[Math.floor(Math.random() * 6)]}</span>`).join(""); if (++k > 8) { clearInterval(iv); const v = Array.from({ length: nDadu }, () => 1 + Math.floor(Math.random() * 6)); el.classList.remove("roll"); el.innerHTML = v.map(x => `<span>${DADU[x - 1]}</span>`).join(""); $("v2DiceR").textContent = nDadu > 1 ? `Jumlah ${v.reduce((a, b) => a + b)} (${v.join(" + ")})` : `Dapat ${v[0]}`; bunyi(1, 520); getrik(40); rolling = false; } }, 70);
+}
+function koin() { const c = $("v2Coin"); c.classList.remove("flip"); void c.offsetWidth; c.classList.add("flip"); ac(); const k = Math.random() < .5; setTimeout(() => { c.textContent = k ? "🙂" : "🔢"; $("v2CoinR").textContent = k ? "Gambar!" : "Angka!"; bunyi(1, 700); }, 450); $("v2CoinR").textContent = "…"; }
+function pilihAcak() {
+  const o = $("v2Opt").value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean); if (o.length < 2) return toastV("Isi minimal dua pilihan, pisahkan dengan koma", "warn");
+  const box = $("v2PickR"); box.innerHTML = o.map(x => `<span class="v2-pick">${E(x)}</span>`).join(" "); const sp = QA(".v2-pick", box), w = Math.floor(Math.random() * o.length); let k = 0, i = 0;
+  const iv = setInterval(() => { sp.forEach(s => s.classList.remove("on")); sp[i % o.length].classList.add("on"); i++; if (++k > 14 + w) { clearInterval(iv); sp.forEach(s => s.classList.remove("on")); sp[w].classList.add("on"); bunyi(2, 800); bilang("Pilihanku: " + o[w], "senang"); } }, 90);
+}
+
+/* ================= BANGUN SHEET ================= */
+const seg = (k, arr, cur) => `<div class="v2-row">${arr.map(([v, t]) => `<button class="v2-chip ${cur === v ? "on" : ""}" data-do="${k}" data-v="${v}">${t}</button>`).join("")}</div>`;
+mk("cuaca", "🌤️", "Cuaca", `<div class="v2-card"><div class="v2-row"><button class="btn btn-primary btn-sm" data-do="gps">📍 Pakai lokasiku</button><button class="btn btn-ghost btn-sm" data-do="wxbaca">🔊 Bacakan</button>
+  <span class="v2-grow"></span><span id="v2Unit" class="v2-row"><button class="v2-chip" data-do="unit" data-u="C">°C</button><button class="v2-chip" data-do="unit" data-u="F">°F</button></span></div>
+  <div class="v2-row" style="flex-wrap:nowrap"><input id="v2Kota" class="v2-in2" type="search" placeholder="Cari kota, mis. Bandung" aria-label="Cari kota"><button class="btn btn-ghost" data-do="kota">Cari</button></div></div>
+  <div class="v2-card" id="v2Wx"></div>`);
+mk("ruang", "🏠", "Ruangan", (() => { const w = document.createElement("div"); w.style.cssText = "display:flex;flex-direction:column;gap:14px"; if (kartuRuang) w.appendChild(kartuRuang);
+  w.insertAdjacentHTML("beforeend", `<div class="v2-card"><div class="v2-lbl">⚡ Baca otomatis</div><div class="v2-row" id="v2RuangAuto">${[[0, "Mati"], [10, "10 detik"], [30, "30 detik"], [60, "1 menit"]].map(([v, t]) => `<button class="v2-chip" data-do="rauto" data-v="${v}">${t}</button>`).join("")}</div>
+  <div class="v2-lbl" style="margin-top:6px">Penilaian</div><div id="v2RuangKet"></div><button class="btn btn-ghost btn-sm" data-do="ruangsay">🔊 Bacakan kondisi ruangan</button></div>`); return w; })());
+mk("robot", "🤖", "Robot", `<div class="v2-card" id="v2Robot"></div>
+  <div class="v2-card"><div class="v2-lbl">Ajak berinteraksi</div><div class="v2-ab">${[["🤗", "Elus", "aku sayang kamu"], ["😂", "Bercanda", "hibur aku"], ["💃", "Menari", "menari"], ["😴", "Tidur", "robot tidur"], ["🎵", "Musik", "putar musik"], ["😮", "Kaget", "ekspresi kaget"], ["🙈", "Malu", "wajah malu"], ["😎", "Keren", "pakai kacamata"], ["🎆", "Kembang api", "kembang api"]].map(([e, t, u]) => `<button data-do="ph" data-t="${u}"><span>${e}</span>${t}</button>`).join("")}</div></div>
+  <div class="v2-card"><div class="v2-lbl">Pengaturan cepat</div>
+   <div class="v2-line"><span><b>Nama panggilanmu</b></span><input id="v2Nama" class="v2-in2" style="max-width:160px" maxlength="20" placeholder="Budi"></div>
+   <div class="v2-line"><span><b>Bahasa mic &amp; suara</b></span><span class="v2-row"><button class="v2-chip" data-do="lang" data-l="id-ID">🇮🇩 ID</button><button class="v2-chip" data-do="lang" data-l="en-US">🇬🇧 EN</button></span></div>
+   <div class="v2-line"><span><b>Suara robot</b></span><span class="sw2"><input type="checkbox" id="v2Tts" aria-label="Suara robot"><i></i></span></div>
+   <div class="v2-row"><button class="btn btn-ghost btn-sm" data-do="tesconn">🔌 Tes koneksi</button><button class="btn btn-ghost btn-sm" data-do="setkon">⚙️ Atur koneksi</button><button class="btn btn-ghost btn-sm" data-do="tesvoice">🔊 Tes suara</button></div></div>`);
+mk("hari", "📅", "Hari ini", `<div class="v2-card" id="v2Hari"></div>
+  <div class="v2-card"><div class="v2-lbl">🧠 Tahukah kamu?</div><div class="v2-fact" id="v2Fakta"></div>
+   <div class="v2-row"><button class="btn btn-ghost btn-sm" data-do="fprev">‹ Sebelumnya</button><button class="btn btn-primary btn-sm" data-do="fnext">Fakta lain ›</button><button class="btn btn-ghost btn-sm" data-do="fbaca">🔊</button><button class="btn btn-ghost btn-sm" data-do="ffav" id="v2Fav">☆ Simpan</button></div>
+   <div class="v2-saran" id="v2Motiv"></div></div>
+  <div class="v2-card"><div class="v2-lbl">⭐ Fakta favorit</div><div id="v2FavList" style="display:flex;flex-direction:column;gap:8px"></div></div>`);
+mk("game", "🎮", "Game suara", `<div class="v2-card"><div class="v2-row"><span class="v2-sub v2-grow">Ketuk untuk bermain. Setelah itu kendalikan dengan suara.</span><button class="btn btn-primary btn-sm" data-do="gameacak">🎲 Acak</button></div><div class="v2-gm" id="v2Gm"></div></div>`);
+mk("suara", "💬", "Perintah suara", `<input class="cari" id="v2PhQ" type="search" placeholder="Cari kalimat…" aria-label="Cari kalimat" style="margin-bottom:0"><div class="v2-sub" id="v2PhN"></div><div class="v2-row" id="v2PhCat" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px"></div><div id="v2PhList" style="display:flex;flex-direction:column;gap:12px"></div>`);
+mk("ingat", "🔔", "Pengingat", `<div class="v2-card"><div class="v2-lbl">Pengingat aktif</div><div id="v2RmList" style="display:flex;flex-direction:column;gap:8px"></div><button class="btn btn-danger btn-sm" data-do="rmclear">Hapus semua</button></div>
+  <div class="v2-card"><div class="v2-lbl">Buat pengingat</div><input id="v2RmW" class="v2-in2" maxlength="40" placeholder="Ingatkan aku untuk…">
+   <div class="v2-line"><b>Dalam (menit)</b><div class="v2-step" style="width:150px"><button data-do="rmstep" data-d="-5">−</button><b id="rmMin">15</b><button data-do="rmstep" data-d="5">+</button></div></div>
+   <label class="v2-line"><b>Ulangi terus</b><span class="sw2"><input type="checkbox" id="v2RmRep"><i></i></span></label>
+   <button class="btn btn-primary" data-do="rmadd">＋ Buat pengingat</button>
+   <div class="v2-lbl" style="margin-top:6px">Cepat</div><div class="v2-ph">${rmP.map(([t, m, r], i) => `<button data-do="rmquick" data-i="${i}">${t} · ${m}m${r ? " 🔁" : ""}</button>`).join("")}</div></div>`);
+mk("hibur", "🎉", "Hiburan", `<div class="v2-card"><div class="v2-lbl">🎲 Dadu</div><div class="v2-dice" id="v2Dice"><span>⚀</span></div><div class="v2-sub" id="v2DiceR" style="text-align:center">Ketuk Lempar</div>
+   <div class="v2-row" style="justify-content:center">${[1, 2, 3].map(n => `<button class="v2-chip ${n === 1 ? "on" : ""}" data-do="ndadu" data-n="${n}">${n} dadu</button>`).join("")}<button class="btn btn-primary btn-sm" data-do="dadu">Lempar</button></div></div>
+  <div class="v2-card"><div class="v2-lbl">🪙 Koin</div><div class="v2-coin" id="v2Coin">🪙</div><div class="v2-sub" id="v2CoinR" style="text-align:center">Ketuk Lempar</div><button class="btn btn-primary btn-sm" data-do="koin">Lempar koin</button></div>
+  <div class="v2-card"><div class="v2-lbl">🔢 Angka acak</div><div class="v2-2"><input id="v2Min" class="v2-in2" type="number" value="1" aria-label="Minimum"><input id="v2Max" class="v2-in2" type="number" value="100" aria-label="Maksimum"></div><div class="v2-sub" id="v2NumR" style="text-align:center;font-size:1.6rem;color:var(--accent);font-weight:700">?</div><button class="btn btn-primary btn-sm" data-do="angka">Acak angka</button></div>
+  <div class="v2-card"><div class="v2-lbl">🎯 Bantu aku memilih</div><textarea id="v2Opt" class="v2-in2" rows="2" placeholder="Pisahkan dengan koma: nasi goreng, mie, sate"></textarea><div id="v2PickR" class="v2-row" style="justify-content:center;min-height:34px"></div><button class="btn btn-primary btn-sm" data-do="pilih">Pilih untukku</button></div>
+  <div class="v2-card"><div class="v2-lbl">😂 Lelucon &amp; pantun</div><div class="v2-fact" id="v2Joke">Ketuk tombol di bawah.</div><div class="v2-row"><button class="btn btn-primary btn-sm" data-do="joke">😂 Lelucon</button><button class="btn btn-ghost btn-sm" data-do="pantun">📜 Pantun</button><button class="btn btn-ghost btn-sm" data-do="jokesay">🔊 Bacakan</button></div></div>`);
+
+sheetOpen.cuaca = () => { renderWx(); if (!wx && lok && lok.mode === "kota") cuacaKota(lok.label.split(",")[0]); };
+sheetOpen.ruang = () => { ruangAuto(LS.g("ruangAuto", 0)); renderRuang(); const b = Q('[data-a="ukur"]'); if (b) { b.click(); setTimeout(renderRuang, 1500); } };
+sheetOpen.robot = () => { renderRobot(); $("v2Nama").value = nm(); $("v2Tts").checked = state.settings.tts !== false; QA('[data-do="lang"]').forEach(b => b.classList.toggle("on", b.dataset.l === (state.settings.lang || "id-ID"))); };
+sheetOpen.hari = renderHari; sheetOpen.game = renderGame; sheetOpen.suara = () => { renderPh(); }; sheetOpen.ingat = renderRm; sheetOpen.hibur = () => {};
+
+/* ---------- menu ubin ---------- */
+const TILE = [["cuaca", "🌤️", "Cuaca", "Per jam, 3 hari, cari kota", 200, "lebar"], ["ruang", "🏠", "Ruangan", "Suhu, lembap, cahaya", 150], ["robot", "🤖", "Robot", "Suasana hati & interaksi", 285], ["hari", "💡", "Hari ini", "Tanggal, fakta, favorit", 45], ["game", "🎮", "Game suara", "Mainkan dengan suara", 330], ["suara", "🗣️", "Perintah suara", "Contoh kalimat, bisa dicoba", 175], ["ingat", "⏰", "Pengingat", "Buat & kelola pengingat", 20], ["hibur", "🎲", "Hiburan", "Dadu, koin, undian, lelucon", 255]];
+const menu = $("iMenu");
+TILE.forEach(([id, ik, nama, ket, h, l], i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.sheet = id; b.className = l || ""; b.style.setProperty("--h", h); b.style.setProperty("--n", i);
+  b.innerHTML = `<span class="ik">${ik}</span><span><b>${nama}</b><small>${ket}</small><span class="lencana" data-b="${id}" style="display:none"></span></span>`; menu.appendChild(b); });
+menu.addEventListener("pointerdown", e => { const b = e.target.closest("button"); if (!b) return; const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement("span"); s.className = "riak"; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; b.appendChild(s); setTimeout(() => s.remove(), 650); });
+$("cariInfo").addEventListener("input", e => { const q = e.target.value.toLowerCase().trim(); let n = 0; QA("button", menu).forEach(b => { const ok = !q || b.textContent.toLowerCase().includes(q); b.classList.toggle("sembunyi", !ok); n += ok; }); $("kosongInfo").style.display = n ? "none" : "block"; });
+$("kosongInfo").style.display = "none";
+
+/* ---------- ringkasan, statistik, hero ---------- */
+function badge(id, t) { const b = Q(`[data-b="${id}"]`); if (b) { b.textContent = t; b.style.display = t ? "" : "none"; } }
+function renderAll() {
+  const d = new Date(), r = ruangStatus(), m = mood.senang;
+  $("iSapa").textContent = `${salam()}, ${nm() || "Joko"}!`.toUpperCase(); $("iDate").textContent = fullDate(d) + " · " + pasaran(d.getFullYear(), d.getMonth(), d.getDate());
+  const chips = [];
+  if (wx) chips.push(`${emo(wx.w, !hari())} ${tC(wx.t)}${uSat()} ${cap(wx.w)}`);
+  if (r.t !== null) chips.push(`🌡️ ${Math.round(r.t)}° ruangan`);
+  chips.push(conn() ? "🟢 Robot terhubung" : "🔴 Robot belum terhubung", `${m > 60 ? "😄" : m > 30 ? "🙂" : "🥱"} Suasana ${m}%`);
+  $("iChips").innerHTML = chips.map(c => `<span>${E(c)}</span>`).join("");
+  const S = [["cuaca", wx ? emo(wx.w, !hari()) : "🌤️", wx ? tC(wx.t) + uSat() : "–", "Cuaca"], ["ruang", "🌡️", r.t !== null ? Math.round(r.t) + "°" : "–", "Suhu ruangan"], ["ruang", "💧", r.h !== null ? Math.round(r.h) + "%" : "–", "Kelembapan"], ["robot", m > 60 ? "😄" : m > 30 ? "🙂" : "🥱", m + "%", "Suasana robot"], ["ingat", "🔔", String(reminders.length), "Pengingat"], ["robot", "💬", String(talkCount), "Obrolan"], ["hari", "📅", "Ke-" + dayNo(d), "Hari dalam tahun"]];
+  $("iStats").innerHTML = S.map(([id, e, v, t]) => `<button data-sheet="${id}"><span class="e">${e}</span><b>${v}</b><small>${t}</small></button>`).join("");
+  badge("cuaca", wx ? `${tC(wx.t)}${uSat()} · ${cap(wx.w)}` : "Ketuk untuk muat"); badge("robot", m + "% senang"); badge("ingat", reminders.length + " aktif"); badge("game", GAMES.length + " game"); badge("suara", state.commands.length + INTENTS.length + " perintah");
+  if (aktifSheet) { const i = aktifSheet.id; if (i === "robot") renderRobot(); if (i === "ingat") renderRm(); if (i === "ruang") renderRuang(); }
+}
+window.renderInfo = renderAll;
+setInterval(() => { if (aktif() === "info") renderAll(); }, 2000);
+let ringkasanT;
+function ringkasan() {
+  const d = new Date(), r = ruangStatus(); let t = `${salam()}${nm() ? " " + nm() : ""}. Hari ini ${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}.`;
+  if (wx) t += ` Cuaca ${wx.w}, ${wx.t} derajat, peluang hujan ${wx.rain} persen.`;
+  if (r.t !== null) t += ` Suhu ruangan ${Math.round(r.t)} derajat.`;
+  if (reminders.length) t += ` Ada ${reminders.length} pengingat aktif.`;
+  bilang(t + " " + MOTIV[dayNo(d) % MOTIV.length]);
+}
+
+/* ---------- klik ---------- */
+const GO = { cuaca: 1, ruang: 1, robot: 1, hari: 1, game: 1, suara: 1, ingat: 1, hibur: 1 };
+tab.addEventListener("click", e => {
+  const s = e.target.closest("[data-sheet]"); if (s && GO[s.dataset.sheet]) return buka(s.dataset.sheet);
+  const b = e.target.closest("[data-do]"); if (!b) return;
+  if (b.dataset.do === "refresh") { const x = $("iRef"); x.classList.add("putar"); const k = Q('[data-a="ukur"]'); if (k) k.click(); Promise.resolve(lok ? window.loadWeather() : null).finally(() => setTimeout(() => { x.classList.remove("putar"); renderAll(); toastV("✓ Info diperbarui"); }, 900)); }
+  if (b.dataset.do === "ringkas") ringkasan();
+  if (b.dataset.do === "acak") buka(["hibur", "hari", "game"][Math.floor(Math.random() * 3)]);
+});
+app.addEventListener("click", e => {
+  const sh = e.target.closest(".v2-sheet"); if (!sh) return; const b = e.target.closest("[data-do]"); if (!b) return; const a = b.dataset.do, ds = b.dataset;
+  const leave = fn => { history.back(); setTimeout(() => { try { switchTab("utama"); } catch (x) {} setTimeout(fn, 120); }, 80); };
+  switch (a) {
+    case "gps": cuacaGPS(); break;
+    case "kota": { const v = $("v2Kota").value.trim(); if (v) cuacaKota(v); else toastV("Ketik nama kota dulu", "warn"); break; }
+    case "unit": satuan = ds.u; LS.s("satuan", satuan); renderWx(); renderAll(); break;
+    case "wxbaca": if (!wx) toastV("Muat cuaca dulu", "warn"); else bilang(`Sekarang ${wx.w}, ${wx.t} derajat. Hari ini ${wx.min} sampai ${wx.max} derajat, peluang hujan ${wx.rain} persen.${wx.rain > 50 ? " Jangan lupa bawa payung!" : ""}`); break;
+    case "rauto": ruangAuto(+ds.v); renderRuang(); break;
+    case "ruangsay": leave(() => { try { processUtterance("kondisi ruangan"); } catch (x) {} }); break;
+    case "ph": leave(() => { try { processUtterance(ds.t); } catch (x) {} }); break;
+    case "phcat": phCat = ds.c; renderPh(); break;
+    case "game": leave(() => startGame(ds.k)); break;
+    case "gameacak": leave(() => startGame(GAMES[Math.floor(Math.random() * GAMES.length)][0])); break;
+    case "lang": try { setLang(ds.l); } catch (x) {} QA('[data-do="lang"]').forEach(x => x.classList.toggle("on", x === b)); break;
+    case "tesconn": try { testConn(); } catch (x) { toastV("Atur koneksi dulu", "warn"); } break;
+    case "setkon": history.back(); setTimeout(() => { try { bukaSetelan("koneksi"); } catch (x) {} }, 120); break;
+    case "tesvoice": try { testVoice(); } catch (x) {} break;
+    case "fnext": faktaI = (faktaI ?? dayNo(new Date())) + 1; LS.s("faktaI", faktaI); renderHari(); break;
+    case "fprev": faktaI = (faktaI ?? dayNo(new Date())) - 1; LS.s("faktaI", faktaI); renderHari(); break;
+    case "fbaca": bilang(fk()); break;
+    case "ffav": { const f = fk(); favs = favs.includes(f) ? favs.filter(x => x !== f) : [...favs, f]; LS.s("fav", favs); renderHari(); break; }
+    case "favdel": favs.splice(+ds.i, 1); LS.s("fav", favs); renderHari(); break;
+    case "rmstep": rmMin = Math.max(1, Math.min(600, rmMin + +ds.d)); $("rmMin").textContent = rmMin; break;
+    case "rmadd": tambahRm($("v2RmW").value, rmMin, $("v2RmRep").checked); $("v2RmW").value = ""; break;
+    case "rmquick": { const q = rmP[+ds.i]; tambahRm(q[0].replace(/^\S+\s/, ""), q[1], q[2]); break; }
+    case "rmdel": { const i = reminders.findIndex(r => r.id === +ds.id || String(r.id) === ds.id); if (i >= 0) { clearTimeout(reminders[i].id); clearInterval(reminders[i].id); reminders.splice(i, 1); } renderRm(); renderAll(); break; }
+    case "rmclear": reminders.forEach(r => { clearTimeout(r.id); clearInterval(r.id); }); reminders.length = 0; renderRm(); renderAll(); toastV("Semua pengingat dihapus"); break;
+    case "ndadu": nDadu = +ds.n; QA('[data-do="ndadu"]').forEach(x => x.classList.toggle("on", x === b)); break;
+    case "dadu": lempar(); break;
+    case "koin": koin(); break;
+    case "angka": { let a1 = +$("v2Min").value, b1 = +$("v2Max").value; if (a1 > b1) [a1, b1] = [b1, a1]; const v = a1 + Math.floor(Math.random() * (b1 - a1 + 1)); $("v2NumR").textContent = v; bunyi(1, 600); break; }
+    case "pilih": pilihAcak(); break;
+    case "joke": $("v2Joke").textContent = JOKES[Math.floor(Math.random() * JOKES.length)]; break;
+    case "pantun": $("v2Joke").textContent = PANTUN[Math.floor(Math.random() * PANTUN.length)]; break;
+    case "jokesay": bilang($("v2Joke").textContent); break;
+  }
+});
+app.addEventListener("input", e => {
+  if (e.target.id === "v2PhQ") renderPh();
+  if (e.target.id === "v2Nama") { state.settings.userName = e.target.value.trim(); try { saveState(); } catch (x) {} renderAll(); }
+});
+app.addEventListener("change", e => { if (e.target.id === "v2Tts") { state.settings.tts = e.target.checked; const o = $("ttsOn"); if (o) o.checked = e.target.checked; try { saveState(); } catch (x) {} } });
+$("v2Kota").addEventListener("keydown", e => { if (e.key === "Enter") { const v = e.target.value.trim(); if (v) cuacaKota(v); } });
+
+/* ================= UTAMA: aksi cepat ================= */
+const QA_LIST = [["🕐", "Jam", "jam berapa", 195], ["📅", "Tanggal", "tanggal berapa", 45], ["🌤️", "Cuaca", "cuaca hari ini", 205], ["🌡️", "Suhu", "suhu", 15], ["🎮", "Game", "@game", 330], ["😂", "Lelucon", "hibur aku", 285], ["🎓", "Belajar", "tips belajar", 140], ["🎵", "Musik", "putar musik", 340], ["⏳", "Timer", "@timer", 25]];
+const hero = Q("#tab-utama .hero");
+if (hero) {
+  hero.insertAdjacentHTML("afterend", `<div class="v2-qa" id="v2QA" aria-label="Aksi cepat">${QA_LIST.map(([e, t, u, h]) => `<button style="--h:${h}" data-u="${u}"><span>${e}</span>${t}</button>`).join("")}</div>`);
+  $("v2QA").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const u = b.dataset.u; if (u === "@game") bukaInfo("game"); else if (u === "@timer") { switchTab("jam"); setTimeout(() => { const t = Q('[data-pane="tm"]'); if (t) t.click(); }, 50); } else { try { processUtterance(u); } catch (x) {} } });
+}
+/* init */
+renderAll(); renderWx(); renderRuang(); renderRobot(); renderHari(); renderGame(); renderPh(); renderRm();
+if (wx && wxX) wxState = "ok";
+if (LS.g("ruangAuto", 0)) ruangAuto(LS.g("ruangAuto", 0));
+})();
+
+</script>
+<style id="v21css">
+/* ===== V21: Rapikan Jam & Info + Setelan Jam/Info ===== */
+/* --- Kartu langit (hero jam) --- */
+.v2-sky{padding:14px 14px 16px}
+.v2-in{gap:12px}
+.v2-top{flex-wrap:nowrap;gap:8px}
+.v2-sapa{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92rem}
+.v2-top .v2-row{flex:none;flex-wrap:nowrap;gap:6px}
+.v2-top>.v2-gear{flex:none;width:34px;height:30px;padding:0;display:grid;place-items:center;font-size:.95rem}
+/* matahari/bulan jadi hiasan latar di pojok, tidak menimpa angka */
+.v2-orb{left:auto!important;right:-8px;top:44px!important;transform:none;font-size:92px;opacity:.2;filter:blur(.5px);transition:none}
+.v2-cloud{opacity:.22;font-size:26px}
+/* angka digital: jam:menit besar, detik lebih kecil, zona waktu jadi lencana kecil */
+.v2-digi{flex-wrap:nowrap;gap:0;padding:2px 0 0;align-items:baseline}
+.v2-digi span{font-size:clamp(3rem,17vw,5rem);min-width:0;line-height:1.25;padding:0 .03em}
+.v2-digi .kol{font-size:clamp(2.2rem,12vw,3.6rem);margin:0 .02em;line-height:1.25;padding:0}
+.v2-digi #v2S{font-size:clamp(1.7rem,9vw,2.6rem);opacity:.9}
+.v2-digi .kol.ds{font-size:clamp(1.4rem,7vw,2.1rem)}
+.v2-digi small{align-self:flex-end;margin:0 0 .35em 8px;font-size:.72rem;letter-spacing:.04em}
+html[data-ji-ukuran="kecil"] .v2-digi span{font-size:clamp(2.4rem,13vw,3.8rem)}
+html[data-ji-ukuran="kecil"] .v2-digi .kol{font-size:clamp(1.8rem,9vw,2.8rem)}
+html[data-ji-ukuran="kecil"] .v2-digi #v2S{font-size:clamp(1.4rem,7vw,2.1rem)}
+html[data-ji-ukuran="besar"] .v2-digi span{font-size:clamp(3.4rem,20vw,5.6rem)}
+html[data-ji-ukuran="besar"] .v2-digi .kol{font-size:clamp(2.6rem,14vw,4rem)}
+html[data-ji-ukuran="besar"] .v2-digi #v2S{font-size:clamp(1.9rem,10.5vw,3rem)}
+.v2-dw .dial{width:min(200px,56vw)}
+/* blok tanggal */
+.v2-tgl{display:flex;flex-direction:column;align-items:center;gap:3px}
+.v2-tgl .clk-period{margin:0 0 2px;font-size:.72rem;letter-spacing:.06em}
+.v2-tgl .clk-date{font-size:1.15rem;line-height:1.25}
+.v2-tgl #clkWeek{font-size:.72rem;line-height:1.4;color:var(--text-dim);max-width:30ch;text-wrap:balance}
+/* progres hari */
+.v2-prog{margin-top:2px}
+#v2PrT{font-size:.72rem;margin-top:-4px}
+/* tombol aksi: tinggi sama, ikon & teks sejajar */
+.v2-acts{gap:8px}
+.v2-acts button{min-height:64px;justify-content:center;line-height:1.2;text-align:center}
+#v2Sync{font-size:.7rem;opacity:.85}
+/* kartu alat jam */
+#v2Tools{padding:12px}
+.v2-tabs button{min-height:52px;justify-content:center}
+/* --- Info: tidak perlu geser manual --- */
+.v2-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));overflow:visible;padding:0;margin:0}
+.v2-stats button{min-width:0}
+.v2-stats button:last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row;align-items:center;gap:10px}
+.v2-qa{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));overflow:visible;padding:0;margin:0}
+.v2-qa button{min-width:0}
+.v2-ih .v2-ihl{gap:10px}
+.v2-ih .v2-ihl h2{line-height:1.2}
+.v2-ihl>.v2-gear{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--bg) 50%,transparent);border:1px solid var(--border);font-size:1.05rem}
+.v2-ihl>.v2-gear+.v2-round{margin-left:0}
+#tab-info{display:flex;flex-direction:column;gap:12px}
+#tab-info .cari{margin-bottom:0}
+#tab-jam{display:flex;flex-direction:column;gap:14px}
+/* --- Pengatur tampilan (dari Setelan > Jam & Info) --- */
+html[data-ji-sapa="0"] .v2-sapa{visibility:hidden}
+html[data-ji-chip="0"] .v2-top .v2-row{display:none}
+html[data-ji-tgl="0"] .v2-tgl{display:none}
+html[data-ji-prog="0"] .v2-prog,html[data-ji-prog="0"] #v2PrT{display:none}
+html[data-ji-acts="0"] .v2-acts{display:none}
+html[data-ji-sync="0"] #v2Sync{display:none}
+html[data-ji-segwajah="0"] #v2Sky .seg{display:none}
+html[data-ji-deko="0"] .v2-deco{display:none}
+html[data-ji-alat="0"] #v2Tools{display:none}
+html[data-ji-dunia="0"] .ji-dunia,html[data-ji-kal="0"] .ji-kal,html[data-ji-cd="0"] .ji-cd,html[data-ji-ucap="0"] .ji-ucap{display:none}
+html[data-ji-ringkas="0"] #iStats,html[data-ji-cari="0"] #cariInfo,html[data-ji-chipinfo="0"] #iChips{display:none}
+html[data-ji-hero="0"] .v2-ih{display:none}
+.ji-sec{display:flex;flex-direction:column;gap:8px}
+.ji-sec .v2-line{padding:11px 12px}
+.ji-sec .v2-line .v2-sub{display:block;margin-top:1px}
+.ji-note{font-size:.76rem;color:var(--text-dim);line-height:1.5}
+
+/* --- Putaran 2: teks tidak terpotong, emoji + teks sejajar --- */
+#tab-jam .btn,#tab-info .btn,.sheet .btn{display:inline-flex;align-items:center;justify-content:center;gap:.45em;line-height:1.35;text-align:center}
+.v2-sapa,.v2-ihl h2,.v2-tgl .clk-date,.v2-ihl .v2-sub,.v2-lbl,.v2-line b{line-height:1.45}
+.v2-tgl .clk-period{line-height:1.5;padding:3px 14px}
+.v2-sky{padding:14px 14px 16px}
+/* angka digital: satu baris terpusat, zona waktu di baris sendiri */
+.v2-digi{flex-wrap:wrap;justify-content:center;align-items:center;padding:8px 0 0;row-gap:4px}
+.v2-digi::after{content:"";flex-basis:100%;order:4;height:0}
+.v2-digi span{line-height:1.45;padding:.06em .03em}
+.v2-digi .kol{animation:v2kol2 1s ease-in-out infinite;color:var(--accent);opacity:1;margin:0 .03em;align-self:center;line-height:1.3}
+@keyframes v2kol2{50%{opacity:.35}}
+.v2-digi #v2S{align-self:center}
+.v2-digi small{order:5;align-self:center;margin:0;padding:3px 12px;font-size:.74rem;line-height:1.4}
+.v2-orb{opacity:.1;font-size:76px;top:64px!important}
+/* tombol aksi jam: emoji di atas, teks di bawah, rata tengah */
+.v2-acts button{gap:6px;padding:12px 4px;font-size:.78rem;line-height:1.25;min-height:72px}
+.v2-acts button span{font-size:1.45rem;line-height:1;display:block}
+.v2-tabs button{gap:4px;font-size:.76rem;line-height:1.25;padding:9px 2px}
+.v2-tabs button span{font-size:1.25rem;line-height:1}
+.v2-big{display:inline-flex;align-items:center;justify-content:center;gap:.4em;line-height:1.3;padding:14px 8px}
+/* kartu sapaan Info: teks tidak berdesakan dengan tombol bulat */
+.v2-ihl{align-items:flex-start}
+.v2-ihl>div:not(.rob){flex:1;min-width:0}
+.v2-ihl .rob{flex:0 0 56px;height:50px}
+.v2-ihl h2{font-size:1.15rem}
+.v2-ihl .v2-sub{margin-top:2px}
+.v2-ihl>.v2-gear,.v2-ihl>.v2-round{width:36px;height:36px;font-size:1rem}
+.v2-ihl>.v2-gear{margin-left:0}
+.v2-ih .v2-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v2-ih .v2-row .btn{width:100%;min-height:42px;padding:9px 8px;white-space:normal}
+.v2-ih .v2-row .btn-ghost{background:color-mix(in srgb,var(--bg) 45%,transparent);border-color:color-mix(in srgb,var(--text) 22%,transparent);color:var(--text)}
+.v2-ic span{line-height:1.4;padding:5px 11px}
+/* kartu angka ringkas */
+.v2-stats button{gap:4px;padding:12px}
+.v2-stats b{line-height:1.3;white-space:nowrap}.v2-stats small{line-height:1.3}
+.v2-stats .e{line-height:1}
+
+/* --- Putaran 3 --- */
+html,body{overflow-x:hidden;max-width:100%}
+#app{overflow:hidden;max-width:100vw}
+#main{overflow-x:hidden}
+#tab-jam>*,#tab-info>*{min-width:0;max-width:100%}
+.v2-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.v2-2.ji-stack{grid-template-columns:minmax(0,1fr)!important}
+.v2-in2,input[type=date],input[type=time]{min-width:0;max-width:100%}
+input[type=date].v2-in2{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left}
+.v2-line>span:first-child{min-width:0}
+.ji-stack{gap:10px}.ji-stack+.btn{margin-top:10px;width:100%}
+.v2-line b{overflow-wrap:anywhere}
+/* hitung mundur: angka & teks tidak menumpuk */
+.v2-cd{gap:12px;padding:12px;align-items:center}
+.v2-cd .n{flex:none;min-width:4.8ch;padding:0 2px;font-size:1.8rem;line-height:1.15;text-align:center}
+.v2-cd .n small{margin-top:5px;font-size:.62rem;line-height:1.25;white-space:nowrap;letter-spacing:.03em}
+.v2-cd>div:nth-child(2){flex:1;min-width:0}
+.v2-cd>div:nth-child(2) b{display:block;line-height:1.4;overflow-wrap:anywhere}
+.v2-cd .v2-sub{line-height:1.5;margin-top:2px}
+.v2-cd .v2-x{margin-left:0!important}
+/* sapaan: baris sendiri, tanpa terpotong */
+.v2-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 8px}
+.v2-sapa{grid-column:1;white-space:normal;overflow:visible;text-overflow:clip;font-size:1rem;line-height:1.4;letter-spacing:.01em}
+.v2-top>.v2-gear{grid-column:2;grid-row:1}
+.v2-top .v2-row{grid-column:1/-1;grid-row:2;justify-self:start}
+/* jam digital: detik sejajar di bawah, lencana zona di kanan */
+.v2-digi{flex-wrap:nowrap;justify-content:center;align-items:baseline;padding:4px 0 0}
+.v2-digi::after{display:none}
+.v2-digi .kol,.v2-digi #v2S{align-self:auto}
+.v2-digi small{order:0;align-self:baseline;margin:0 0 0 8px;padding:3px 10px;font-size:.95rem;font-weight:700;line-height:1.35}
+/* hiasan langit */
+.ji-clouds,.ji-stars{position:absolute;inset:0}
+.jc{position:absolute;left:0;opacity:.34;line-height:1;animation:v2dr linear infinite;font-size:calc(var(--aw,1)*var(--s))}
+.v2-sky[data-fase=malam] .v2-cloud.jc,.v2-sky[data-fase=subuh] .v2-cloud.jc{opacity:.2}
+html[data-ji-awan="kecil"]{--aw:.75}html[data-ji-awan="sedang"]{--aw:1}html[data-ji-awan="besar"]{--aw:1.3}
+html[data-ji-isi="sedikit"] .ji-clouds .jc:nth-child(n+7),html[data-ji-isi="sedang"] .ji-clouds .jc:nth-child(n+13){display:none}
+html[data-ji-isi="sedikit"] .ji-stars i:nth-child(n+7),html[data-ji-isi="sedang"] .ji-stars i:nth-child(n+12){display:none}
+.ji-stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:v2tw 3s infinite}
+.v2-sky[data-fase=malam] .ji-stars i,.v2-sky[data-fase=subuh] .ji-stars i{opacity:.85}
+.v2-orb{left:auto!important;right:14px;top:47%!important;transform:translateY(-50%);font-size:76px;opacity:.8;filter:drop-shadow(0 0 14px rgba(255,214,102,.6))}
+
+/* jam meja: selalu lebar (landscape), teks tidak terpotong */
+#v2desk{container-type:size;padding:10px}
+#v2desk{gap:4px}
+#v2desk .dt{font-size:min(26cqw,40cqh);line-height:1.3;padding:.04em .1em;white-space:nowrap}
+#v2desk .dd{font-size:min(4cqw,7cqh);line-height:1.35;text-align:center}
+#v2desk #dkZ{font-size:min(3.4cqw,6cqh);color:var(--amber);font-weight:700}
+#v2desk #dkN:empty{display:none}
+#v2desk .dh{position:static!important;margin-top:6px;font-size:min(2.6cqw,4.2cqh);line-height:1.4;max-width:90cqw;text-align:center}
+#v2desk .dc{top:10px;right:10px}
+@media (orientation:portrait){
+  #v2desk.on{inset:auto;top:0;left:100vw;left:100dvw;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg)}
+}
+
+/* --- Putaran 4: emoji punya kotak sendiri, tidak menyentuh teks --- */
+.v2-acts button span,.v2-tabs button span,.v2-stats .e,.v2-gm button span,.v2-ab button span,.v2-hr .e,.v2-dy .e,.v2-saran span{
+  display:grid;place-items:center;height:1.6em;min-height:1.6em;line-height:1;overflow:visible;margin:0 0 6px;padding:0}
+.v2-acts button{gap:4px;padding:12px 4px 10px;min-height:84px}
+.v2-acts button span{font-size:1.45rem;width:100%}
+.v2-tabs button{gap:4px;min-height:62px;padding:8px 2px}
+.v2-tabs button span{font-size:1.3rem;margin-bottom:4px}
+.v2-stats button{gap:2px;padding:12px 12px 10px}
+.v2-stats .e{justify-items:start;font-size:1.3rem;height:1.5em;min-height:1.5em;margin-bottom:4px}
+.v2-stats b{margin-top:2px}
+.v2-gm button span,.v2-ab button span{margin-bottom:0}
+.mn .ik{line-height:1;padding-bottom:2px}
+.v2-lbl,.v2-ic span,.v2-chip{line-height:1.5}
+.v2-big,.btn{line-height:1.4}
+.v2-big>span,.btn>span{line-height:1}
+@media (max-width:360px){
+  .v2-top .v2-row .v2-chip{padding:6px 9px}
+  .v2-acts button{font-size:.72rem}
+  .v2-stats{grid-template-columns:repeat(2,1fr)}
+  .v2-stats button:last-child:nth-child(odd){grid-column:1/-1}
+}
+</style>
+<script>
+(function () {
+  const KEY = "robovox_ji", $ = id => document.getElementById(id), H = document.documentElement;
+  const DEF = { ukuran: "normal", awan: "sedang", isi: "sedang", sapa: 1, chip: 1, tgl: 1, prog: 1, acts: 1, sync: 1, segwajah: 0, deko: 1, alat: 1, dunia: 1, kal: 1, cd: 1, ucap: 1, hero: 1, ringkas: 1, cari: 1, chipinfo: 1 };
+  let s = Object.assign({}, DEF);
+  try { Object.assign(s, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+  function terap() {
+    Object.keys(DEF).forEach(k => H.setAttribute("data-ji-" + k, String(s[k])));
+    document.querySelectorAll("[data-jk]").forEach(b => b.classList.toggle("on", String(s[b.dataset.jk]) === b.dataset.jv));
+    document.querySelectorAll("#jiSheet input[data-jt]").forEach(i => i.checked = !!s[i.dataset.jt]);
+    const h12 = $("cH12"), det = $("cDet");
+    if ($("jiH12") && h12) $("jiH12").checked = h12.classList.contains("on");
+    if ($("jiDet") && det) $("jiDet").checked = det.classList.contains("on");
+  }
+  /* beri penanda pada kartu Jam supaya bisa disembunyikan */
+  const jam = $("tab-jam");
+  [...jam.children].forEach(c => {
+    if (c.querySelector && c.querySelector("#wcList")) c.classList.add("ji-dunia");
+    else if (c.querySelector && c.querySelector("#calT")) c.classList.add("ji-kal");
+    else if (c.querySelector && c.querySelector("#cdList")) c.classList.add("ji-cd");
+    else if (/Coba ucapkan/i.test(c.textContent) && !c.id) c.classList.add("ji-ucap");
+  });
+  const cdN = $("cdN"); if (cdN && cdN.parentNode) cdN.parentNode.classList.add("ji-stack");
+  /* tombol roda gigi pintasan */
+  const gear = () => { const b = document.createElement("button"); b.type = "button"; b.className = "v2-chip v2-gear"; b.textContent = "⚙️"; b.setAttribute("aria-label", "Atur tampilan Jam dan Info"); b.onclick = () => window.bukaSetelan("jaminfo"); return b; };
+  const top = jam.querySelector(".v2-top"); if (top) top.appendChild(gear());
+  const ref = $("iRef"); if (ref) ref.parentNode.insertBefore(gear(), ref);
+  /* halaman Setelan > Jam & Info */
+  const app = $("app"), tab = $("tab-setelan"), menu = tab.querySelector(".mn");
+  const seg = (k, judul, opsi) => `<div><div class="v2-lbl">${judul}</div><div class="seg" style="margin:0">${opsi.map(([v, t]) => `<button type="button" data-jk="${k}" data-jv="${v}">${t}</button>`).join("")}</div></div>`;
+  const sw = (id, kunci, judul, ket, extra) => `<label class="v2-line"><span><b>${judul}</b><span class="v2-sub">${ket}</span></span><span class="sw2"><input type="checkbox" ${id ? `id="${id}"` : ""} ${kunci ? `data-jt="${kunci}"` : ""} ${extra || ""}><i></i></span></label>`;
+  const sh = document.createElement("section"); sh.className = "sheet"; sh.id = "jiSheet"; sh.setAttribute("aria-label", "Jam dan Info");
+  sh.innerHTML = `<header><button type="button" aria-label="Kembali">‹</button><h2>🕐 Jam &amp; Info</h2></header><div class="isi">
+  <div class="card ji-sec"><h3>Jam utama</h3>
+    <div class="v2-lbl">🕐 Jam utama</div>
+    ${seg("wajah", "Gaya jam", [["analog", "Analog"], ["digital", "Digital"], ["dua", "Keduanya"]])}
+    ${seg("ukuran", "Ukuran angka", [["kecil", "Kecil"], ["normal", "Normal"], ["besar", "Besar"]])}
+    ${sw("jiH12", "", "Format AM/PM", "Mati = 24 jam (13:15), nyala = 1:15 PM")}
+    ${sw("jiDet", "", "Tampilkan detik", "Angka detik di samping menit")}
+  </div>
+  <div class="card ji-sec"><h3>Isi kartu jam</h3>
+    <div class="v2-lbl">🧩 Isi kartu jam</div>
+    ${sw("", "sapa", "Sapaan", "Contoh: Selamat siang, Mochi")}
+    ${sw("", "chip", "Tombol AM/PM &amp; Detik", "Pintasan cepat di pojok kartu")}
+    ${sw("", "tgl", "Tanggal &amp; pekan", "Hari, tanggal, minggu ke-berapa")}
+    ${sw("", "prog", "Progres hari ini", "Bilah persen hari yang sudah berlalu")}
+    ${sw("", "acts", "Tombol bacakan, jam meja, sinkron", "Tiga tombol aksi di bawah jam")}
+    ${sw("", "sync", "Keterangan sinkron robot", "Kapan terakhir disamakan dengan DS1302")}
+    ${sw("", "segwajah", "Pilih gaya jam di kartu", "Tombol Digital/Analog di halaman Jam")}
+    ${sw("", "deko", "Hiasan langit", "Matahari, bulan, bintang, dan awan")}
+    ${seg("awan", "Ukuran awan", [["kecil", "Kecil"], ["sedang", "Sedang"], ["besar", "Besar"]])}
+    ${seg("isi", "Banyak hiasan", [["sedikit", "Sedikit"], ["sedang", "Sedang"], ["banyak", "Banyak"]])}
+  </div>
+  <div class="card ji-sec"><h3>Bagian halaman Jam</h3>
+    <div class="v2-lbl">📚 Bagian halaman Jam</div>
+    ${sw("", "alat", "Stopwatch, timer, alarm, pomodoro", "Kartu alat waktu")}
+    ${sw("", "dunia", "Jam dunia", "Daftar kota dan penggeser waktu")}
+    ${sw("", "kal", "Kalender", "Kalender bulanan dengan catatan")}
+    ${sw("", "cd", "Hitung mundur", "Acara yang ditunggu")}
+    ${sw("", "ucap", "Contoh ucapan", "Kalimat suara untuk menanyakan jam")}
+  </div>
+  <div class="card ji-sec"><h3>Halaman Info</h3>
+    <div class="v2-lbl">🌤️ Halaman Info</div>
+    ${sw("", "hero", "Kartu sapaan Info", "Robot, suasana hati, dan tombol ringkasan")}
+    ${sw("", "ringkas", "Kartu angka ringkas", "Cuaca, suhu, kelembapan, suasana")}
+    ${sw("", "cari", "Kolom cari fitur", "Mencari menu di halaman Info")}
+  </div>
+  <button type="button" class="btn btn-ghost" id="jiReset" style="width:100%">Kembalikan susunan bawaan</button>
+  <div class="ji-note">Semua pilihan tersimpan di perangkat ini dan langsung berlaku. Fitur yang disembunyikan tidak dihapus, tinggal dinyalakan lagi di sini.</div>
+  </div>`;
+  sh.querySelector(".card > h3").remove;
+  sh.querySelectorAll(".card > h3").forEach(h => h.remove());
+  app.appendChild(sh);
+  let buka = false;
+  const ukur = () => { const a = $("topbar").getBoundingClientRect(), n = $("bottombar").getBoundingClientRect(), r = app.getBoundingClientRect(); sh.style.top = a.height + "px"; sh.style.bottom = (r.height - n.top + r.top) + "px"; };
+  function bukaJI() { if (buka) return; buka = true; ukur(); terap(); sh.querySelector(".isi").scrollTop = 0; sh.classList.add("buka"); history.pushState({ sheet: "jaminfo" }, ""); }
+  function tutupJI() { if (!buka) return; buka = false; sh.classList.remove("buka"); }
+  sh.querySelector("header button").onclick = () => history.back();
+  window.addEventListener("popstate", tutupJI);
+  window.addEventListener("resize", () => buka && ukur());
+  new MutationObserver(() => { if (tab.classList.contains("hidden") && buka) { tutupJI(); history.back(); } }).observe(tab, { attributes: true, attributeFilter: ["class"] });
+  const lama = window.bukaSetelan;
+  window.bukaSetelan = id => { if (id === "jaminfo") { if (typeof switchTab === "function") switchTab("setelan"); setTimeout(bukaJI, 60); } else if (lama) lama(id); };
+  /* kartu menu di Setelan */
+  if (menu) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "lebar"; b.style.setProperty("--h", 200); b.style.setProperty("--n", 8);
+    b.innerHTML = `<span class="ik">🕐</span><span><b>Jam &amp; Info</b><br><small>Atur isi kartu jam, awan, dan halaman Info</small></span>`;
+    b.onclick = bukaJI; menu.appendChild(b);
+  }
+  /* interaksi */
+  sh.addEventListener("click", e => {
+    const k = e.target.closest("[data-jk]");
+    if (k) { s[k.dataset.jk] = k.dataset.jv; if (k.dataset.jk === "wajah") { const t = document.querySelector('.seg button[data-k="wajah"][data-v="' + k.dataset.jv + '"]'); if (t) t.click(); } save(); terap(); return; }
+    if (e.target.id === "jiReset") { s = Object.assign({}, DEF); save(); terap(); const t = document.querySelector('.seg button[data-k="wajah"][data-v="dua"]'); if (t) t.click(); }
+  });
+  sh.addEventListener("change", e => {
+    const i = e.target;
+    if (i.dataset.jt) { s[i.dataset.jt] = i.checked ? 1 : 0; save(); terap(); }
+    if (i.id === "jiH12") { const c = $("cH12"); if (c && c.classList.contains("on") !== i.checked) c.click(); }
+    if (i.id === "jiDet") { const c = $("cDet"); if (c && c.classList.contains("on") !== i.checked) c.click(); }
+  });
+  /* sinkronkan tombol “Gaya jam” dengan Studio tampilan */
+  document.addEventListener("click", e => { if (e.target.closest(".seg button") || e.target.closest("#v2Sky .v2-chip")) setTimeout(() => { const w = H.dataset.wajah; if (w) { s.wajah = w; terap(); } }, 30); });
+  s.wajah = H.dataset.wajah || "dua";
+  terap();
+})();
+</script>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id), sky = $("v2Sky"), deco = sky && sky.querySelector(".v2-deco"); if (!deco) return;
+  deco.querySelectorAll(".v2-cloud,.v2-star").forEach(n => n.remove());
+  const C = Array.from({ length: 18 }, (_, i) => [4 + ((i * 53) % 88), 28 + ((i * 17) % 30), 52 + ((i * 29) % 56), -((i * 13) % 90) - 4]);
+  const c = document.createElement("div"); c.className = "ji-clouds";
+  c.innerHTML = C.map(([top, s, dur, del]) => `<span class="v2-cloud jc" style="top:${top}%;--s:${s}px;animation-duration:${dur}s;animation-delay:${del}s">☁️</span>`).join("");
+  const st = document.createElement("div"); st.className = "ji-stars";
+  st.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37 + 9) % 96}%;top:${(i * 23 + 6) % 58}%;animation-delay:${(i % 6) * .5}s"></i>`).join("");
+  deco.append(c, st);
+  const ap = $("cH12"); if (ap) ap.textContent = "AM/PM";
+})();
+</script>
+
 </body>
 </html>
