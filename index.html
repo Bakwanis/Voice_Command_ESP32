@@ -519,7 +519,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
 
       <div class="card" id="tutor">
         <h3>🎓 Tutor Mochi</h3>
-        <div class="tip">🎙️ Ketuk mikrofon <b>sekali</b>, lalu ucapkan: “materi apa saja”, “jelaskan transistor”, “aku belum paham”, “materi selanjutnya”, atau “beri aku soal”. Terhubung dengan ensiklopedia FAQ V7 yang memuat 75 kelompok dan 5.035 entri pertanyaan-jawaban. Jawaban komponen diambil langsung dari isi ensiklopedia, bukan dibuat dari pola kalimat otomatis. Ucapkan misalnya “cara wiring sensor PIR”, “bagaimana cara kerja LDR”, “kenapa LED butuh resistor”, atau “apa itu pull-up”.</div>
+        <div class="tip">🎙️ Ketuk mikrofon <b>sekali</b>, lalu ucapkan: “materi apa saja”, “jelaskan transistor”, “aku belum paham”, “materi selanjutnya”, atau “beri aku soal”. Terhubung dengan ensiklopedia FAQ V7 yang memuat 75 kelompok dan 5.035 entri pertanyaan-jawaban. Jawaban komponen diambil langsung dari isi ensiklopedia, bukan dibuat dari pola kalimat otomatis. Ucapkan misalnya “cara wiring DHT11”, “bagaimana cara kerja IR receiver”, “kenapa LED butuh resistor”, atau “apa itu pull-up”.</div>
         <div id="tA" class="mt-12" style="white-space:pre-line;line-height:1.65">Halo! Aku Mochi. Silakan ajukan pertanyaan lewat mikrofon.</div>
         <pre id="tC" class="log mt-8 hidden"></pre>
       </div>
@@ -685,7 +685,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#1b2070 0%,var(--bg) 60%)}
       <div class="card">
         <h3>ℹ️ Tentang</h3>
         <div class="text-sm text-dim" style="line-height:1.7">
-          <b style="color:var(--text)">RoboVox v9.1 — ESP32 + OLED + DHT11 + LDR + DS1302 + DFPlayer + 5 sensor sentuh</b><br>
+          <b style="color:var(--text)">RoboVox v9.1 — ESP32 + OLED + DHT11 + LDR + DS1302 + DFPlayer + 8 sensor sentuh</b><br>
           Kontrol suara untuk ESP32 via WiFi/BLE.<br>
           Dibangun dengan Web Speech API + Web Bluetooth.
         </div>
@@ -788,7 +788,6 @@ const CMD_TABLE = [
  // ---- SENSOR (DHT11, LDR) ----
  ["Sensor","Cek Suhu","SUHU","suhu ruangan|suhu&berapa|berapa derajat|panas&berapa|temperatur|cek suhu","Cek suhu ruangan"],
  ["Sensor","Cek Kelembapan","HUMIDITY","kelembapan|kelembaban|humidity|lembap&berapa|cek lembap","Cek kelembapan"],
- ["Sensor","Cek Cahaya","CAHAYA","cahaya&berapa|cek cahaya|intensitas cahaya|seberapa terang|terang&berapa|gelap&apakah|cek ldr|ruangan gelap","Cek cahaya ruangan"],
  ["Sensor","Laporan Semua Sensor","SENSOR_ALL","semua sensor|laporan sensor|kondisi ruangan|cek ruangan|keadaan ruangan","Laporan semua sensor"],
  ["Sensor","Indeks Kenyamanan","KOMFORT","nyaman&ruangan|ruangan&gerah|apakah gerah|indeks kenyamanan","Cek kenyamanan ruangan"],
  // ---- WAKTU (DS1302) ----
@@ -910,6 +909,10 @@ const ANIM_ROWS = [
  ["Animasi","Hentikan Animasi","ANIM_STOP",["stop animasi","hentikan animasi","matikan animasi","cukup animasinya","kembali ke wajah","animasi selesai","sudah cukup animasi"].join("|"),"Animasi dihentikan"],
 ];
 CMD_TABLE.push(...ANIM_ROWS);
+CMD_TABLE.push(["Sensor","Tes Komponen","TALK:teskomponen","tes komponen","@teskomponen"]);
+if (!CMD_TABLE.some(r => r[2] === "CAHAYA")) CMD_TABLE.push(["Sensor","Cek Cahaya","CAHAYA","cek cahaya|intensitas cahaya|terang atau gelap","Cek cahaya ruangan"]);
+CMD_TABLE.push(...[["Sekolah & Belajar","Daftar Tugas","daftartugas","daftar tugas"],["Sekolah & Belajar","Mode Fokus","fokus","mode fokus"],["Hiburan","Suit","suit","main suit"],["Hiburan","Latihan Napas","napas","latihan napas"]].map(([g,l,k,kw])=>[g,l,"TALK:"+k,kw,"@"+k]));
+CMD_TABLE.push(...[["Tebak Suhu","tebaksuhu","tebak suhu"],["Cek Jemuran","jemur","jemuran"],["Laporan Harian","laporan","laporan harian"]].map(([l,k,kw])=>["Kondisi Sekitar",l,"TALK:"+k,kw,"@"+k]));
 const CMDS = CMD_TABLE.map(([group,label,payload,kw,reply]) => ({
   id: payload.startsWith("GAME:") ? "game_" + payload.slice(5) : payload.split(":")[0].toLowerCase(), group, label, payload, reply, keywords: kw.split("|")
 }));
@@ -1151,19 +1154,19 @@ Asal robot|berasal, asalmu, buatan, diproduksi, pabrik, dirakit|Aku dirakit send
 Punya saudara|saudara, kembaran, keluarga&kamu, adik&kamu, kakak&kamu|Belum ada robot lain seperti aku di sini. Kalau kamu mau, rakitlah robot sendiri dan belajar bersamaku lewat Tutor Mochi.
 Apakah robot aman|aman&kamu, berbahaya&kamu, bahaya&kamu, galak, jahat|Tenang, aku aman. Aku hanya menjalankan perintah yang sudah diprogram dan tidak punya anggota badan untuk menyakiti siapa pun.
 Menguasai dunia|menguasai, memberontak, pemberontakan, kiamat, menggantikan&manusia, mengambil&pekerjaan|Tenang saja, aku hanya robot kecil yang suka membantu. Aku tidak bisa berbuat apa pun di luar program, dan manusia tetap yang memegang kendali.
-Boleh dipegang|dipegang, disentuh&boleh, boleh&sentuh, boleh&dipeluk, pegang&kamu|Boleh, sentuh saja dengan lembut. Aku punya lima sensor sentuh yang bisa merasakan jarimu, tetapi jangan ditekan keras supaya rangkaianku awet.
+Boleh dipegang|dipegang, disentuh&boleh, boleh&sentuh, boleh&dipeluk, pegang&kamu|Boleh, sentuh saja dengan lembut. Aku punya 8 sensor sentuh yang bisa merasakan jarimu, tetapi jangan ditekan keras supaya rangkaianku awet.
 Cara merawat|merawat, perawatan, bersihkan, membersihkan, debu, awet|Letakkan aku di tempat kering dan teduh, jauhkan dari air dan panas. Cabut daya sebelum menyentuh kabel atau mengubah rangkaian.
 Kena air|basah&kamu, kebasahan, kecipratan, kena&air, tumpah|Segera cabut dayaku, jangan dinyalakan, lalu keringkan di tempat teduh sampai benar-benar kering. Air dan listrik adalah kombinasi yang berbahaya bagi rangkaian.`,
 
 "Dasar Robot": `
-Komponen robot|komponen, rakitan, onderdil, peralatan, perangkat, hardware, isi&robot, bahan&robot, terbuat, tersusun|Aku tersusun dari ESP32 sebagai otak, layar OLED 0,96 inci, sensor DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, jam RTC DS1302, DFPlayer Mini untuk suara, dan lima sensor sentuh.
+Komponen robot|komponen, rakitan, onderdil, peralatan, perangkat, hardware, isi&robot, bahan&robot, terbuat, tersusun|Aku tersusun dari ESP32 sebagai otak, layar OLED 0,96 inci, sensor DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, jam RTC DS1302, DFPlayer Mini untuk suara, dan 8 sensor sentuh.
 Otak robot|otak, otakmu, prosesor, pengendali, pusat&kendali|Otakku adalah ESP32. Ia membaca sensor, mengatur layar dan suara, serta menerima perintah dari HP lewat WiFi atau Bluetooth.
-Indra robot|indra, indera, telinga, panca, hidung&kamu, kulit&kamu|Telingaku adalah mikrofon di HP. Aku merasakan suhu, kelembapan, dan cahaya lewat sensor, serta sentuhan lewat lima sensor sentuh.
+Indra robot|indra, indera, telinga, panca, hidung&kamu, kulit&kamu|Telingaku adalah mikrofon di HP. Aku merasakan suhu, kelembapan, dan cahaya lewat sensor, serta sentuhan lewat 8 sensor sentuh.
 Bisa melihat|kamera, penglihatan, buta, melihat&kamu, kamu&melihat|Aku belum punya kamera, jadi belum bisa melihat benda atau wajah. Yang bisa kurasakan hanyalah suhu, kelembapan, cahaya, dan sentuhan.
 Cara mendengar|mendengar, mikrofon, mikrofonnya, mic, micnya, dengar&suara|Mikrofon di HP menangkap suaramu, lalu browser mengubahnya menjadi teks. Aku sendiri tidak punya mikrofon di badan robot.~Pendengaranku bergantung pada HP: mikrofonnya menangkap suara, browser mengubahnya menjadi teks, lalu aku mencari kata kuncinya.
 Asal suara robot|speaker&robot, speaker&apa, tts, suaramu&dari, suara&berasal, kartu&sd, microsd, mp3, bersuara|Kalimatku dibacakan oleh HP lewat fitur suara bawaan browser. Musik dan efek suara diputar DFPlayer Mini dari kartu SD di dalam robot.
-Sensor yang dimiliki|sensor&apa, sensormu, jenis&sensor, punya&sensor, sensor&berapa, saja&sensor|Aku punya sensor DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, dan lima sensor sentuh. Ada juga jam RTC DS1302 yang waktunya tetap berjalan walau robot dimatikan.
-Jumlah sensor sentuh|sentuh&berapa, titik&sentuh, bagian&sentuh, sentuhan&mana, disentuh&mana|Aku punya lima sensor sentuh TTP223. Aku merespons sentuhan jarimu, dan tiga game di antaranya dimainkan lewat sentuhan.
+Sensor yang dimiliki|sensor&apa, sensormu, jenis&sensor, punya&sensor, sensor&berapa, saja&sensor|Aku punya sensor DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, dan 8 sensor sentuh. Ada juga jam RTC DS1302 yang waktunya tetap berjalan walau robot dimatikan.
+Jumlah sensor sentuh|sentuh&berapa, titik&sentuh, bagian&sentuh, sentuhan&mana, disentuh&mana|Aku punya 8 sensor sentuh TTP223. Aku merespons sentuhan jarimu, dan tiga game di antaranya dimainkan lewat sentuhan.
 Sumber daya|baterai, listrik, daya, adaptor, charger, colokan, powerbank, tegangan&kamu|Aku bekerja dengan daya 5 volt dari kabel USB atau adaptor. Pakai adaptor yang stabil, karena ESP32 bisa restart sendiri saat dayanya kurang.
 Robot IoT|iot&robot, robot&iot, kamu&iot, termasuk&iot|Ya, aku termasuk perangkat IoT. ESP32 menghubungkan sensor dan layarku ke HP lewat WiFi atau Bluetooth, jadi datanya bisa dipantau dan aku bisa diperintah dari aplikasi.
 Cara menyambungkan|sambungkan, menyambungkan, menghubungkan, hubungkan, pairing, konek, koneksi&robot, terhubung&robot|Buka tab Setelan di aplikasi, lalu pilih mode WiFi dan isi alamat ESP32, atau pilih mode Bluetooth lalu sambungkan BLE. Bila memakai WiFi, pastikan HP dan ESP32 berada di jaringan yang sama.
@@ -1658,7 +1661,8 @@ function matchCommands(text) {
 /* =========================================================
    OTAK ASISTEN & SISTEM PERMAINAN SUARA TERPISAH PER GAME
    ========================================================= */
-const pick = a => a[Math.floor(Math.random() * a.length)];
+const pickLalu = new Map();
+const pick = a => { const k = String(a[0]) + a.length; let i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === pickLalu.get(k)) i = (i + 1) % a.length; pickLalu.set(k, i); return a[i]; };
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const mood = { senang: 60, lastTalk: Date.now(), idleWarned: false };
 let game = null;
@@ -3819,7 +3823,7 @@ let tAntre=[],tKode="";
 function tampilTutor(judul,isi,emo){
   isi=dedupKalimat(isi);
   const pct=Number(window.__tutorMatchPct);
-  const confidence=Number.isFinite(pct)&&pct>0?"Kecocokan kata kunci: "+Math.round(pct)+"%\\n":"";
+  const confidence=Number.isFinite(pct)&&pct>0?"Kecocokan kata kunci: "+Math.round(pct)+"%\n":"";
   window.__tutorMatchPct=null;
   $("tA").textContent=judul+"\\n"+confidence+isi; $("tC").classList.add("hidden");
   tAntre=pecahKalimat(isi);if(!tAntre.length)tAntre=[isi];
@@ -4904,7 +4908,7 @@ function bacaSensor(n){
 const REKOM=[
 [/siram|tanaman/,"Penyiram tanaman","Pakai ESP32, sensor kelembapan tanah kapasitif, modul relay, dan pompa mini. Alasannya: sensor membaca tanah, relay menyalakan pompa. Wiring: sensor AOUT ke GPIO34, VCC 3V3; relay IN ke GPIO23. Pompa memakai daya sendiri lewat kontak COM dan NO."],
 [/parkir|ukur jarak|mengukur jarak|tinggi badan/,"Mengukur jarak","Pakai HC-SR04: murah dan cukup teliti. TRIG ke GPIO5. ECHO 5 V harus lewat pembagi tegangan (1 kΩ lalu 2 kΩ ke GND) sebelum ke GPIO18."],
-[/maling|keamanan|deteksi (orang|gerak)|lampu otomatis.*orang/,"Mendeteksi orang","Pakai sensor PIR karena mendeteksi gerakan tubuh. VCC 5 V, GND, OUT ke GPIO27. Tambahkan buzzer untuk alarm."],
+[/maling|keamanan|deteksi (orang|gerak)|lampu otomatis.*orang/,"Mendeteksi orang","Robot ini tidak memakai sensor gerak. Untuk proyek lain, pakai sensor PIR karena mendeteksi gerakan tubuh. VCC 5 V, GND, OUT ke GPIO27. Tambahkan buzzer untuk alarm."],
 [/lampu (otomatis|jalan|taman)|saat gelap|kalau gelap/,"Lampu otomatis","Pakai LDR dan resistor 10 kΩ sebagai pembagi tegangan, titik tengahnya ke GPIO34. Untuk lampu kecil cukup LED dengan resistor 220 Ω. Lampu PLN perlu relay dan teknisi yang kompeten."],
 [/kebocoran gas|deteksi (gas|asap)/,"Mendeteksi gas","Pakai sensor MQ-2 dan buzzer. Bacaan AO bisa 5 V, jadi turunkan dulu sebelum ke ESP32. Ini untuk belajar, bukan pengganti alarm gas bersertifikat."],
 [/(suhu|temperatur).*(air|kolam|akuarium)|akuarium/,"Suhu air","Pakai DS18B20 versi tahan air. DATA ke GPIO4, resistor 4,7 kΩ antara DATA dan 3V3."],
@@ -5716,11 +5720,11 @@ const KOND_CFG = {
     const h = { T: null, H: null, L: null, gagal: [], offline: false };
     if (!tersambung()) { h.offline = true; return h; }
     const peta = { T: ["SUHU", "suhu"], H: ["HUMIDITY", "kelembapan"], L: ["CAHAYA", "cahaya"] };
-    for (const k of butuh) {
+    for (const k of butuh.filter(x => x !== "L")) {
       const raw = await baca(peta[k][0], ms);
       const v = urai(k, raw);
       if (v === null) { h.gagal.push(k); continue; }
-      h[k] = v; S[k] = v; S["t" + k] = Date.now();
+      h[k] = v; S[k] = v; S["t" + k] = Date.now(); if (k === "T" && window.catatSuhu) window.catatSuhu(v);
     }
     return h;
   }
@@ -5880,6 +5884,7 @@ const KOND_CFG = {
 
   /* ---------- PENGENDALI: kode dari kolom jawaban TALK yang berawalan @ ---------- */
   async function kondisiJawab(kode, opsi) {
+    if (window.tawarkan) window.tawarkan(kode);
     opsi = opsi || {}; const d = new Date();
     const perlu = { suhu: ["T"], lembap: ["H"], cahaya: ["L"], keluhpanas: ["T", "H"], keluhdingin: ["T"], robotpanas: ["T"], robotdingin: ["T"],
       kipas: ["T", "H"], pakaian: ["T"], belajar: ["T", "L"], diagnosa: ["T", "H", "L"] }[kode];
@@ -5887,7 +5892,7 @@ const KOND_CFG = {
     const lunak = { tipspanas: ["T"], minum: ["T", "H"], saran: ["T"], kabar: ["T"], terimakasih: ["T"], pamit: ["T"], sapa: ["T"], waktutidur: [] }[kode];
 
     if (kode === "ruangan" || kode === "komfort") {
-      const pakai = (opsi.pakai || ["SUHU", "HUMIDITY", "CAHAYA"]).map(x => ({ SUHU: "T", HUMIDITY: "H", CAHAYA: "L" }[x])).filter(Boolean);
+      const pakai = (opsi.pakai || ["SUHU", "HUMIDITY"]).map(x => ({ SUHU: "T", HUMIDITY: "H", CAHAYA: "L" }[x])).filter(Boolean);
       info("🏠 Membaca kondisi sekitar…");
       const h = await bacaSemua(pakai);
       if (h.offline || h.gagal.length === pakai.length) return gagalSemua(h);
@@ -5903,7 +5908,6 @@ const KOND_CFG = {
         const ok = [], bad = [];
         if (h.T !== null) ok.push(`suhu ${fmt(h.T)} derajat Celsius`); else bad.push("suhu");
         if (h.H !== null) ok.push(`kelembapan ${fmt(h.H)} persen`); else bad.push("kelembapan");
-        if (h.L) ok.push(h.L.tk ? `cahaya ${h.L.tk}` : "cahaya terbaca"); else bad.push("cahaya");
         const a = ok.length ? `Terbaca normal: ${ok.join(", ")}.` : "";
         const b = bad.length ? ` Belum merespons: ${bad.join(", ")}. Periksa kabel data dan catu dayanya.` : " Semua sensor merespons dengan baik.";
         return bicara(bad.length ? "bingung" : "senang", (a + b).trim(), bad.length ? "4,3" : "8,60");
@@ -5940,7 +5944,7 @@ const KOND_CFG = {
     return bicara("bingung", "Aku belum punya jawaban untuk itu.", "4,3");
   }
 
-  const API = { kondisiJawab, tingkatSuhu, tingkatLembap, tingkatCahaya, jawabSuhu, jawabLembap, jawabCahaya, jawabGabungan, jawabKeluhPanas, jawabKeluhDingin,
+  const API = { kondisiJawab, bacaSemua, tingkatSuhu, tingkatLembap, tingkatCahaya, jawabSuhu, jawabLembap, jawabCahaya, jawabGabungan, jawabKeluhPanas, jawabKeluhDingin,
     jawabRobotPanas, jawabRobotDingin, jawabTipsPanas, jawabMinum, jawabKipas, jawabPakaian, jawabBelajar, jawabSaran, jawabWaktuTidur, jawabKabar, jawabSapa,
     jawabTerimaKasih, jawabPamit, urai, fase, larut, T_SUHU, T_LEMBAP, TIPS_PANAS };
   if (typeof window !== "undefined") { window.KONDISI = API; window.kondisiJawab = kondisiJawab; }
@@ -5977,6 +5981,735 @@ function jawabTalk(cmd) {
   );
 })();
 
+</script>
+<script>
+/* ===== PEMILAH MAKSUD V9: cacah kata -> skor persentase -> jalankan atau tanya balik ===== */
+(function () {
+  const asli = processUtterance;
+  let tunggu = null;
+  const set = s => new Set(s.split(" "));
+  const TOPIK = {
+    SUHU: set("suhu temperatur derajat celsius celcius panas dingin"),
+    HUMIDITY: set("kelembapan kelembaban lembap lembab humidity"),
+  };
+  const NAMA = { SUHU: "suhu", HUMIDITY: "kelembapan", CAHAYA: "cahaya", SENSOR_ALL: "semua sensor" };
+  const BACA = set("cek periksa berapa baca bacakan ukur lihat pantau sekarang saat ruangan kamar sebutkan ucapkan tampilkan info");
+  const TANYA = set("pengertian definisi jelaskan penjelasan fungsi kegunaan prinsip spesifikasi pin kaki rangkaian wiring harga beli beda perbedaan kelebihan kekurangan program kode cara kenapa mengapa arti maksimal minimal rentang akurasi mendidih membeku contoh sejarah satuan rumus");
+  const LEWATI = /\b(alarm|timer|stopwatch|ingatkan|pengingat|game|main|animasi|pasir|cuaca|kipas|jaket|pakaian|minum|kepanasan|kedinginan|kamu|sinkron|sinkronkan|atur|setel|belajar|pomodoro|kuis)\b/;
+  const ILMU = /\b(apa itu|itu apa|pengertian|definisi|jelaskan|penjelasan|fungsi|cara|kenapa|mengapa|beda|kelebihan|kekurangan|harga|spesifikasi|rangkaian|pin|kode|program|contoh|sejarah)\b/;
+
+  /* cacah kalimat: buang akhiran -nya/-kah/-lah */
+  const cacah = n => n.split(" ").map(w => w.replace(/^(.{3,}?)(nya|kah|lah)$/, "$1"));
+  const mirip = (w, s) => s.has(w) || (w.length >= 5 && [...s].some(k => k.length >= 5 && lev(w, k) <= 1));
+
+  function cekSensor(p) {
+    const c = state.commands.find(x => x.payload === p);
+    if (c) runCommands([c]); else kondisiJawab(({ SUHU: "suhu", HUMIDITY: "lembap", CAHAYA: "cahaya" })[p] || "ruangan");
+  }
+  function jelaskan(kalimat) { lastProcessed = { text: "", at: 0 }; asli(kalimat); }
+
+  function tanyaBalik(opsi) {
+    tunggu = { opsi, sampai: Date.now() + 45000 };
+    const [a, b] = opsi;
+    say("bingung", `Apakah kamu mau ${a.label} (${a.persen}%), atau ${b.label} (${b.persen}%)? Jawab “ya” atau “satu” untuk yang pertama, “dua” untuk yang kedua.`, "4,3");
+  }
+  function jawabPilihan(n) {
+    const t = tunggu; tunggu = null;
+    if (!t || Date.now() > t.sampai) return false;
+    if (/^(batal|tidak jadi|tidak usah)$/.test(n)) { say("senang", "Baik, dibatalkan."); return true; }
+    let i = -1;
+    if (/^(ya|iya|yes|betul|benar|boleh|oke|ok|satu|1|pertama|yang pertama|nomor (1|satu))$/.test(n)) i = 0;
+    else if (/^(tidak|bukan|dua|2|kedua|yang kedua|nomor (2|dua))$/.test(n)) i = 1;
+    else {
+      const w = cacah(n); if (w.length > 3 || /\b(umur|tertinggi|terendah)\b/.test(n)) return false; const nilai = t.opsi.map(o => w.filter(x => o.kunci.includes(x)).length);
+      if (nilai[0] !== nilai[1]) i = nilai[0] > nilai[1] ? 0 : 1;
+    }
+    if (i < 0) return false;
+    t.opsi[i].jalan(); return true;
+  }
+
+  /* 1) pertanyaan seputar sensor dan jam */
+  function pilahSensor(n) {
+    if (LEWATI.test(n)) return false;
+    const w = cacah(n);
+    let topik = Object.keys(TOPIK).filter(p => w.some(x => mirip(x, TOPIK[p])));
+    if (/\b(panas|dingin)\b/.test(n) && !/\b(berapa|suhu|temperatur)\b/.test(n)) topik = topik.filter(p => p !== "SUHU");
+    const dht = /\bdht( ?11)?\b/.test(n), sensor = w.includes("sensor"), komponen = dht || sensor || w.includes("ldr");
+    const semua = /\b(semua sensor|cek sensor|laporan sensor|kondisi ruangan|cek ruangan|keadaan ruangan)\b/.test(n);
+    if (!topik.length && !dht && !semua) return false;
+    let tanya = w.filter(x => TANYA.has(x)).length + (/\b(apa itu|itu apa|apa sih)\b/.test(n) ? 1 : 0);
+    let baca = w.filter(x => BACA.has(x) && !(tanya && x === "berapa")).length;
+    const sBaca = 1 + 2 * Math.min(baca, 3);
+    const sJelas = (komponen ? 1.5 : 0.5) + 2 * Math.min(tanya, 3);
+    const pBaca = semua && !tanya ? 100 : Math.round(100 * sBaca / (sBaca + sJelas));
+    const p = semua || topik.length > 1 || !topik.length ? "SENSOR_ALL" : topik[0];
+    log(`🧩 Kata: [${w.join(", ")}] · cek ${NAMA[p]} ${pBaca}% · penjelasan ${100 - pBaca}%`);
+    if (100 - pBaca >= 70) { if (!/\bsensor ldr\b/.test(n)) return false; jelaskan(n.replace("sensor ldr", "ldr")); return true; }
+    if (pBaca >= 70) { cekSensor(p); return true; }    /* jelas minta nilai sensor */
+    const alat = p === "CAHAYA" ? "LDR" : "sensor DHT11";
+    tanyaBalik([
+      { label: `mengecek ${NAMA[p]} sekarang`, persen: pBaca, kunci: ["cek", "nilai", "sekarang", "berapa", ...NAMA[p].split(" ")], jalan: () => cekSensor(p) },
+      { label: `mendengar penjelasan ${alat}`, persen: 100 - pBaca, kunci: ["penjelasan", "jelaskan", "pengertian", "sensor", "dht11", "ldr"], jalan: () => jelaskan("apa itu " + alat) }
+    ].sort((a, b) => b.persen - a.persen));
+    return true;
+  }
+
+  /* 2) perintah lain: didahulukan dari ensiklopedia, ditanya balik bila mirip */
+  const opsiPerintah = (c, persen) => ({ label: `menjalankan “${c.label}”`, persen, kunci: cacah(normalize(c.label)), jalan: () => runCommands([c]) });
+  function pilahPerintah(n, text) {
+    if (ILMU.test(n) || /\b(ingatkan|pengingat|belajar|pomodoro|kuis|game|main)\b/.test(n)) return false;
+    if (INTERAKSI.some(x => x[0].test(n)) || exactCommand(n, c => /^TALK:/.test(c.payload))) return false;
+    const boleh = c => !/^(TALK|AKSI|GAME):/.test(c.payload);
+    const hits = matchCommands(text).filter(boleh);
+    if (hits.length === 1 || (hits.length > 1 && /\b(dan|lalu|terus)\b/.test(n))) { runCommands(hits); return true; }
+    if (hits.length > 1) { tanyaBalik(hits.slice(0, 2).map(c => opsiPerintah(c, 50))); return true; }
+    const r = rankCommands(text).filter(x => boleh(x.cmd));
+    if (n.split(" ").length > 6 || !r[1] || r[0].score < 0.75 || r[0].score - r[1].score >= 0.07) return false;
+    const dua = r.slice(0, 2).map(x => ({ ...x.cmd, payload: resolvePayload(x.cmd.payload, text, canon(text)) }));
+    if (dua.some(c => c.payload === null) || dua[0].payload === dua[1].payload) return false;
+    const a = Math.round(100 * r[0].score / (r[0].score + r[1].score));
+    tanyaBalik([opsiPerintah(dua[0], a), opsiPerintah(dua[1], 100 - a)]);
+    return true;
+  }
+
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const text = isEN() ? enToId(ucapan) : ucapan;
+    const n = canon(text);
+    if (!n || game || (typeof quiz !== "undefined" && quiz)) return asli(ucapan);
+    lastSaid = normalize(text);
+    if (jawabPilihan(n) || pilahSensor(n) || pilahPerintah(n, text)) { log("📝 " + ucapan); return; }
+    asli(ucapan);
+  };
+})();
+</script>
+<script>
+/* ===== PENJELASAN KOMPONEN V10: jawaban khusus, tanpa templat ===== */
+(function () {
+  const K = (n, k, d, f, w, p) => FAQ_KB.push({ n, k: k.split("|"), d, f, w, p });
+  K("IR receiver", "ir receiver|ir reciver|receiver ir|receiver inframerah|penerima ir|penerima inframerah|sensor ir receiver|tsop1838|vs1838b|vs1838",
+    "IR receiver adalah komponen penerima sinyal inframerah, misalnya VS1838B atau TSOP1838, dengan tiga kaki: OUT, GND, dan VCC.",
+    "IR receiver dipakai untuk menerima perintah dari remote, misalnya untuk menyalakan lampu atau menggerakkan robot.",
+    "Fotodioda di dalamnya menangkap cahaya inframerah yang berkedip sekitar 38 kHz. Rangkaian di dalamnya memperkuat dan menyaring sinyal itu, lalu mengubahnya menjadi pulsa digital. Keluarannya HIGH saat diam dan LOW saat menerima sinyal. Mikrokontroler membaca pola pulsa tersebut untuk mengenali tombol remote.",
+    "VCC ke 3V3, GND ke GND, dan OUT ke pin input digital. Susunan kaki berbeda antar tipe, jadi cek datasheet. Gunakan library IRremote untuk membaca kode remote.");
+  K("IR transmitter", "ir transmitter|ir transmiter|transmitter ir|transmitter inframerah|pemancar ir|pemancar inframerah|led ir|led inframerah|ir led",
+    "IR transmitter adalah pemancar inframerah, biasanya berupa LED IR 940 nm yang cahayanya tidak terlihat mata.",
+    "IR transmitter dipakai untuk mengirim perintah, seperti remote TV, AC, atau komunikasi jarak dekat antar alat.",
+    "Saat dialiri arus, LED IR memancarkan cahaya inframerah. Mikrokontroler membuatnya berkedip sekitar 38 kHz, lalu kedipan itu diatur hidup dan mati dalam pola tertentu sebagai kode perintah. IR receiver di seberang menerima pola tersebut dan mengubahnya kembali menjadi data.",
+    "Pasang LED IR seri dengan resistor dari pin output ke GND. Untuk jarak lebih jauh, gerakkan LED lewat transistor. Modul jadi cukup disambung VCC, GND, dan sinyal.");
+  K("sensor IR penghalang", "ir obstacle|sensor halangan|sensor penghalang|ir proximity|tcrt5000|sensor garis",
+    "Sensor IR penghalang adalah modul berisi LED pemancar inframerah dan fotodioda penerima.",
+    "Dipakai untuk mendeteksi benda dekat atau garis hitam pada robot line follower.",
+    "LED IR memancarkan cahaya, lalu benda memantulkannya ke penerima. Komparator membandingkan kuat pantulan dengan batas yang diatur trimpot, kemudian mengubah keluaran digital.",
+    "VCC ke 3V3 atau 5V sesuai modul, GND ke GND, dan OUT ke pin input. Atur jarak deteksi dengan trimpot.");
+  K("buzzer", "buzzer",
+    "Buzzer adalah komponen yang menghasilkan bunyi dari sinyal listrik.", "Dipakai sebagai alarm dan tanda bunyi.",
+    "Elemen piezo atau kumparan di dalamnya bergetar sehingga menimbulkan suara. Buzzer aktif berbunyi cukup diberi tegangan, sedangkan buzzer pasif memerlukan sinyal berfrekuensi.",
+    "Kaki positif ke pin output atau transistor, kaki negatif ke GND.");
+  K("sensor sentuh", "sensor sentuh|touch sensor|ttp223",
+    "Sensor sentuh adalah sensor yang mendeteksi sentuhan jari tanpa tombol mekanis.", "Dipakai sebagai tombol sentuh.",
+    "Jari mengubah kapasitansi pada bantalan sensor. Chip mendeteksi perubahan itu lalu mengubah keluarannya.",
+    "VCC ke 3V3, GND ke GND, dan OUT atau SIG ke pin input digital.");
+  K("DFPlayer Mini", "dfplayer|dfplayer mini|df player",
+    "DFPlayer Mini adalah modul pemutar MP3 kecil dengan slot kartu microSD.", "Dipakai untuk memberi suara pada proyek.",
+    "Modul membaca berkas audio dari microSD, mengubahnya menjadi sinyal suara, lalu memperkuatnya ke speaker. Perintah putar dikirim lewat komunikasi serial.",
+    "VCC ke 5V, GND bersama, RX dan TX ke pin serial (beri resistor 1 kΩ pada RX), SPK1 dan SPK2 ke speaker.");
+  K("RTC DS1302", "rtc|ds1302",
+    "RTC DS1302 adalah modul jam waktu nyata dengan baterai cadangan.", "Dipakai untuk menyimpan jam dan tanggal.",
+    "Kristal 32,768 kHz menjadi patokan waktu yang dihitung oleh chip. Baterai menjaga jam tetap berjalan saat daya utama mati.",
+    "VCC, GND, CLK, DAT, dan RST ke pin mikrokontroler.");
+
+  const asli = processUtterance;
+  let tanyaIR = 0;
+  const tampil = (judul, isi) => { window.__tutorMatchPct = null; tampilTutor(judul, isi, "berpikir"); };
+  const INGIN = /\b(apa|jelaskan|jelasin|penjelasan|pengertian|definisi|fungsi|kegunaan|kerja|kerjanya|bekerja|prinsip|pasang|wiring|sambung|uji|tes|rusak|bermasalah|tidak|beda|perbedaan|bedanya)\b/;
+  const LAIN = /\b(harga|beli|proyek|kode|program|contoh|kelebihan|kekurangan|cek|berapa|nyalakan|matikan|main|game|pin)\b/;
+  const ISI = new Set("apa itu jelaskan jelasin penjelasan pengertian definisi fungsi fungsinya kegunaan cara kerja kerjanya bekerja prinsip memasang pasang wiring sambung menyambung uji menguji tes rusak bermasalah tidak bisa menyala beda perbedaan bedanya dan antara dengan dari pada tentang bagaimana sih dong tolong coba saya aku mau komponen sensor modul yang itu nya".split(" "));
+
+  function cari(n) {
+    const kena = [];
+    for (const c of FAQ_KB) for (const k of c.k) {
+      const m = (" " + n + " ").indexOf(" " + faqNorm(k) + " ");
+      if (m >= 0) kena.push({ c, a: m, b: m + faqNorm(k).length, t: faqNorm(k) });
+    }
+    kena.sort((x, y) => (y.b - y.a) - (x.b - x.a));
+    const pakai = [];
+    for (const h of kena) if (!pakai.some(o => o.c === h.c || (h.a < o.b && o.a < h.b))) pakai.push(h);
+    return pakai;
+  }
+  function jawab(c, n) {
+    let jenis = "semua";
+    if (/\b(rusak|bermasalah|tidak)\b/.test(n) && c.m) jenis = "m";
+    else if (/\b(uji|tes)\b/.test(n) && c.u) jenis = "u";
+    else if (/\b(pasang|memasang|wiring|sambung|menyambung)\b/.test(n)) jenis = "p";
+    else if (/\b(kerja|kerjanya|bekerja|prinsip)\b/.test(n)) jenis = "w";
+    else if (/\b(fungsi|fungsinya|kegunaan)\b/.test(n)) jenis = "f";
+    else if (/\b(apa itu|pengertian|definisi)\b/.test(n)) jenis = "d";
+    const judul = ({ d: "Apa itu ", f: "Fungsi ", w: "Cara kerja ", p: "Cara memasang ", u: "Cara menguji ", m: "Masalah pada ", semua: "Penjelasan " })[jenis] + c.n;
+    tampil(judul, jenis === "semua" ? [c.d, c.f, c.w].join(" ") : c[jenis]);
+  }
+  function komponen(n) {
+    if (tanyaIR && Date.now() < tanyaIR) {
+      const pilih = /^(satu|1|pertama|ya|receiver|penerima)$/.test(n) ? "IR receiver" : /^(dua|2|kedua|transmitter|pemancar)$/.test(n) ? "IR transmitter" : "";
+      tanyaIR = 0;
+      if (pilih) { jawab(FAQ_KB.find(c => c.n === pilih), ""); return true; }
+    }
+    if (LAIN.test(n)) return false;
+    const h = cari(n);
+    if (!h.length) {
+      if (!/\b(ir|inframerah|infrared)\b/.test(n) || !INGIN.test(n) || /\b(remote|suhu|termometer|jarak|api)\b/.test(n)) return false;
+      tanyaIR = Date.now() + 45000;
+      say("bingung", "Apakah kamu mau penjelasan IR receiver (penerima), atau IR transmitter (pemancar)? Jawab “satu” atau “dua”.", "4,3");
+      return true;
+    }
+    let sisa = " " + n + " ";
+    h.forEach(x => { sisa = sisa.split(" " + x.t + " ").join(" "); });
+    if (sisa.trim().split(" ").filter(w => w && !ISI.has(w)).length > 1) return false;
+    if (h.length === 2 && /\b(beda|perbedaan|bedanya)\b/.test(n)) {
+      h.sort((x, y) => x.a - y.a);
+      tampil(`Perbedaan ${h[0].c.n} dan ${h[1].c.n}`, `${h[0].c.d} ${h[0].c.f} Sedangkan ${h[1].c.d} ${h[1].c.f}`); return true;
+    }
+    if (h.length !== 1 || (!INGIN.test(n) && sisa.trim())) return false;
+    jawab(h[0].c, n); return true;
+  }
+
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const n = faqNorm(isEN() ? enToId(ucapan) : ucapan).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (n && !game && !(typeof quiz !== "undefined" && quiz)) {
+      lastSaid = n;
+      if (komponen(n)) { log("📝 " + ucapan); return; }
+    }
+    asli(ucapan);
+  };
+
+  /* ensiklopedia: tolak tebakan lemah dan jawaban templat */
+  const lama = jawabDariEnsiklopedia;
+  jawabDariEnsiklopedia = function (teks) {
+    const h = cariFaqEnsiklopedia(teks);
+    if (!h || h.score < 55 || /bergantung pada (mekanisme|model)|untuk kasus [A-Z]/.test(h.answer)) return false;
+    return lama(teks);
+  };
+})();
+</script>
+<script>
+/* ===== PERBAIKAN V11: topik tahap 1, 2, dan 5 ===== */
+(function () {
+  const asli = processUtterance, KUNCI = "robovox_suhu_harian";
+  let riwayat = null;
+  const hari = () => new Date().toDateString();
+  try { riwayat = JSON.parse(localStorage.getItem(KUNCI)); } catch (e) {}
+  window.catatSuhu = function (v) {
+    if (!Number.isFinite(v)) return;
+    if (!riwayat || riwayat.hari !== hari()) riwayat = { hari: hari(), min: v, max: v, kini: v, lalu: null };
+    else riwayat = { hari: riwayat.hari, min: Math.min(riwayat.min, v), max: Math.max(riwayat.max, v), lalu: riwayat.kini, kini: v };
+    try { localStorage.setItem(KUNCI, JSON.stringify(riwayat)); } catch (e) {}
+  };
+  const angka = x => String(Math.round(x * 10) / 10).replace(".", ",");
+  const bilang = t => say("senang", t);
+  const ada = () => riwayat && riwayat.hari === hari();
+  const KOSONG = "Belum ada catatan suhu hari ini. Ucapkan “cek suhu” dulu.";
+  /* tanggal tetap saja; hari raya yang berpindah tiap tahun tidak dicantumkan */
+  const LIBUR = [["1 Tahun Baru"], [], [], ["21 Hari Kartini"], ["1 Hari Buruh", "2 Hari Pendidikan Nasional", "20 Hari Kebangkitan Nasional"], ["1 Hari Lahir Pancasila"], ["23 Hari Anak Nasional"], ["17 Hari Kemerdekaan"], [], ["2 Hari Batik", "28 Hari Sumpah Pemuda"], ["10 Hari Pahlawan", "25 Hari Guru"], ["22 Hari Ibu", "25 Hari Natal"]];
+
+  const ATURAN = [
+    [/^(kamu (punya )?)?(ada )?(berapa|jumlah)( (buah|banyak))? sensor (sentuh|touch)( (kamu|mu|robot ini|robovox))?$|^sensor (sentuh|touch)(mu| kamu)? (ada )?berapa$/, () => bilang("Aku punya 8 sensor sentuh.")],
+    [/^(apa (saja )?)?komponen (kamu|mu|robot ini|robot kamu|robovox)( apa( saja)?)?$|^(kamu|robot ini) (terbuat|dirakit) dari apa( saja)?$/, () => bilang("Komponenku: ESP32, 8 sensor sentuh, sensor DHT11, sensor cahaya LDR, modul jam RTC, layar OLED, dan DFPlayer Mini untuk suara.")],
+    [/^(kamu )?(punya |pakai )?layar( (apa|kamu apa))?$|^layar (kamu|mu) apa$/, () => bilang("Layarku OLED.")],
+    [/\b(suhu|dht ?11)\b.*\b(gagal|error|eror|nan|tidak terbaca)\b/, () => bilang("Kalau DHT11 gagal dibaca, cek pin DATA sama dengan di program, pastikan VCC dan GND terpasang, beri resistor pull-up 10 kilo ohm bila bukan modul, dan jangan membaca lebih cepat dari sekali per detik.")],
+    [/\bkelebihan (kamu|mu|robot ini|robovox|mochi)\b/, () => bilang("Kelebihanku: bisa diajak bicara, membaca suhu dan kelembapan, menampilkan ekspresi di OLED, bermain game, dan menjelaskan komponen elektronika.")],
+    [/\b(siapa (pembuat|pencipta)( kamu|mu)?|kamu (buatan|dibuat) siapa)\b/, () => asli("siapa yang bikin kamu")],
+    [/\b(cara kerja (kamu|mu|robot ini|robovox)|kamu bekerja bagaimana|bagaimana kamu bekerja)\b/, () => bilang("Suaramu diubah HP menjadi teks, lalu kata-katanya dicocokkan dengan kata kunci. Setelah itu aku menjawab atau mengirim perintah ke ESP32.")],
+    [/^(apa itu |jelaskan |pengertian )(iot|internet of things)$/, () => bilang("IoT atau Internet of Things adalah benda yang terhubung ke jaringan sehingga bisa mengirim data dan dikendalikan, misalnya sensor suhu yang dipantau lewat HP.")],
+    [/\bsensor apa (saja|aja)\b|\bapa (saja )?sensor (kamu|yang (kamu )?(pakai|punya))\b/, () => bilang("Sensorku: DHT11 untuk suhu dan kelembapan, LDR untuk cahaya, serta 8 sensor sentuh.")],
+    [/^(sekarang )?hari apa( (sekarang|ini))?$|^hari ini hari apa$/, () => bilang("Hari ini hari " + new Date().toLocaleDateString("id-ID", { weekday: "long" }) + ".")],
+    [/\bhari (besar|penting|libur)\b/, () => {
+      const d = new Date(), b = d.toLocaleDateString("id-ID", { month: "long" }), l = LIBUR[d.getMonth()];
+      bilang(l.length ? `Hari peringatan bulan ${b}: ${l.join(", ")}.` : `Aku tidak punya catatan hari peringatan bertanggal tetap untuk bulan ${b}.`);
+    }],
+    [/\bsuhu (paling )?(tertinggi|maksimum|terpanas)\b|\bsuhu paling tinggi\b/, () => bilang(ada() ? `Suhu tertinggi yang tercatat hari ini ${angka(riwayat.max)} derajat Celsius.` : KOSONG)],
+    [/\bsuhu (paling )?(terendah|minimum|terdingin)\b|\bsuhu paling rendah\b/, () => bilang(ada() ? `Suhu terendah yang tercatat hari ini ${angka(riwayat.min)} derajat Celsius.` : KOSONG)],
+    [/\bperubahan suhu\b|\bsuhu (naik|turun)\b/, () => {
+      if (!ada() || riwayat.lalu === null) return bilang("Aku perlu dua kali pembacaan suhu. Ucapkan “cek suhu” dulu.");
+      const s = riwayat.kini - riwayat.lalu;
+      bilang(Math.abs(s) < 0.05 ? "Suhu tidak berubah sejak pembacaan sebelumnya." : `Suhu ${s > 0 ? "naik" : "turun"} ${angka(Math.abs(s))} derajat sejak pembacaan sebelumnya.`);
+    }]
+  ];
+  function konversi(n) {
+    const m = n.match(/(-?\d+(?:[.,]\d+)?) ?(?:derajat )?(celsius|celcius|fahrenheit)\b.*?\b(?:ke|jadi|menjadi) (celsius|celcius|fahrenheit)/);
+    if (!m || m[2][0] === m[3][0]) return false;
+    const x = parseFloat(m[1].replace(",", ".")), keF = m[3][0] === "f";
+    bilang(`${angka(x)} derajat ${keF ? "Celsius" : "Fahrenheit"} sama dengan ${angka(keF ? x * 9 / 5 + 32 : (x - 32) * 5 / 9)} derajat ${keF ? "Fahrenheit" : "Celsius"}.`);
+    return true;
+  }
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const mentah = String(isEN() ? enToId(ucapan) : ucapan).toLowerCase();
+    const n = mentah.replace(/[^a-z0-9,.\- ]+/g, " ").replace(/[.,](?!\d)/g, " ").replace(/\s+/g, " ").trim();
+    if (!game && !(typeof quiz !== "undefined" && quiz)) {
+      lastSaid = n;
+      const a = ATURAN.find(r => r[0].test(n));
+      if (a) { log("📝 " + ucapan); a[1](); return; }
+      if (konversi(n)) { log("📝 " + ucapan); return; }
+    }
+    asli(ucapan);
+  };
+})();
+</script>
+<script>
+/* ===== FITUR V12: tebak suhu, cek jemuran, laporan harian, pengingat minum ===== */
+(function () {
+  const asli = processUtterance, kondisiLama = window.kondisiJawab;
+  let tebak = null, alarmAir = null;
+  const angka = x => String(Math.round(x * 10) / 10).replace(".", ",");
+  const bilang = (t, emo) => say(emo || "senang", t);
+  const baca = async k => { const h = await KONDISI.bacaSemua(k); return h.offline ? null : h; };
+  const PUTUS = "Sensor belum terbaca. Sambungkan ESP32 dulu, lalu coba lagi.";
+
+  const FITUR = {
+    async tebaksuhu() {
+      const h = await baca(["T"]);
+      if (!h || h.T === null) return bilang(PUTUS, "bingung");
+      tebak = { t: h.T, sampai: Date.now() + 45000 };
+      bilang("Ayo tebak! Menurutmu suhu ruangan sekarang berapa derajat? Sebutkan angkanya.", "semangat");
+    },
+    async jemur() {
+      const h = await baca(["H", "L"]);
+      if (!h || h.H === null) return bilang(PUTUS, "bingung");
+      const saran = h.L && (h.L.tk === "gelap" || h.L.tk === "redup") ? "Cahayanya kurang, jadi jemuran akan lama kering." : h.H >= 75 ? "Udaranya lembap, jadi jemuran akan lama kering." : "Kondisinya cukup mendukung untuk menjemur.";
+      bilang(`Kelembapan ${angka(h.H)} persen. ${saran} Ini berdasarkan tempat sensor berada dan tidak bisa mendeteksi hujan.`);
+    },
+    async laporan() {
+      const h = await baca(["T", "H"]);
+      let r = null;
+      try { r = JSON.parse(localStorage.getItem("robovox_suhu_harian")); } catch (e) {}
+      const bagian = [];
+      if (h && h.T !== null) bagian.push(`Sekarang suhu ${angka(h.T)} derajat`);
+      if (h && h.H !== null) bagian.push(`kelembapan ${angka(h.H)} persen`);
+      let teks = bagian.length ? bagian.join(", ") + ". " : "";
+      if (r && r.hari === new Date().toDateString()) teks += `Hari ini suhu terendah ${angka(r.min)} dan tertinggi ${angka(r.max)} derajat. `;
+      if (h && h.T !== null) teks += h.T >= 31 ? "Udaranya panas, perbanyak minum." : h.T <= 22 ? "Udaranya sejuk, pakai pakaian hangat bila perlu." : "Suhunya nyaman.";
+      bilang(teks || PUTUS, teks ? "senang" : "bingung");
+    }
+  };
+  window.kondisiJawab = function (kode, opsi) { return FITUR[kode] ? FITUR[kode]() : kondisiLama(kode, opsi); };
+
+  function pengingat(menit) {
+    clearInterval(alarmAir);
+    alarmAir = setInterval(() => { if (!speaking && !game) bilang("Waktunya minum air. Ambil segelas, ya.", "semangat"); }, menit * 60000);
+    bilang(`Siap. Aku akan mengingatkanmu minum setiap ${menit} menit selama halaman ini tetap terbuka. Ucapkan “stop pengingat minum” untuk berhenti.`);
+  }
+
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const n = String(isEN() ? enToId(ucapan) : ucapan).toLowerCase().replace(/[^a-z0-9, ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (game || (typeof quiz !== "undefined" && quiz)) return asli(ucapan);
+    const selesai = () => { lastSaid = n; log("📝 " + ucapan); };
+    if (tebak) {
+      const t = tebak, m = n.match(/^(?:sekitar |mungkin |kira kira )?(\d{1,2}(?:,\d)?)(?: derajat)?(?: celsius| celcius)?$/);
+      if (/^(batal|menyerah|nyerah)$/.test(n)) { tebak = null; selesai(); return bilang(`Jawabannya ${angka(t.t)} derajat.`); }
+      if (m && Date.now() < t.sampai) {
+        tebak = null; selesai();
+        const beda = Math.abs(parseFloat(m[1].replace(",", ".")) - t.t);
+        return bilang(`${beda <= 0.5 ? "Hebat, tepat sekali!" : beda <= 2 ? "Hampir tepat!" : "Belum tepat."} Suhu sebenarnya ${angka(t.t)} derajat, selisih ${angka(beda)}.`, "semangat");
+      }
+      tebak = null;
+    }
+    let m;
+    if (/\b(stop|matikan|hentikan|batalkan) pengingat minum\b/.test(n)) { selesai(); clearInterval(alarmAir); alarmAir = null; return bilang("Pengingat minum dimatikan."); }
+    if ((m = n.match(/^(?:tolong )?(?:ingatkan(?: aku| saya)? (?:untuk )?minum(?: air)?|pengingat minum(?: air)?)(?: (?:tiap|setiap) (\d+) menit)?$/))) {
+      selesai(); return pengingat(Math.min(180, Math.max(1, +m[1] || 30)));
+    }
+    if (/\btebak suhu\b/.test(n)) { selesai(); return FITUR.tebaksuhu(); }
+    if (/\b(jemur|menjemur|jemuran)\b/.test(n)) { selesai(); return FITUR.jemur(); }
+    if (/\blaporan (harian|hari ini)\b/.test(n)) { selesai(); return FITUR.laporan(); }
+    if (/\bfitur (seru|baru)\b/.test(n)) { selesai(); return bilang("Coba ucapkan: tebak suhu, bisa jemur baju, laporan harian, atau ingatkan aku minum tiap 30 menit."); }
+    asli(ucapan);
+  };
+})();
+</script>
+<script>
+/* ===== FITUR V13: tugas, suit, pilihkan, latihan napas, mode fokus ===== */
+(function () {
+  const asli = processUtterance, lama = window.kondisiJawab, KUNCI = "robovox_tugas";
+  let tugas = [], suit = 0, fokus = null, napas = [];
+  try { tugas = JSON.parse(localStorage.getItem(KUNCI)) || []; } catch (e) {}
+  const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(tugas)); } catch (e) {} };
+  const bilang = (t, emo) => say(emo || "senang", t);
+  const acak = a => a[Math.floor(Math.random() * a.length)];
+
+  const F = {
+    daftartugas() { bilang(tugas.length ? "Tugasmu: " + tugas.map((t, i) => `${i + 1}. ${t}`).join("; ") : "Belum ada tugas. Ucapkan “tambah tugas” lalu isinya."); },
+    suit() { suit = Date.now() + 30000; bilang("Ayo suit! Sebutkan batu, gunting, atau kertas.", "semangat"); },
+    napas() {
+      napas.forEach(clearTimeout); napas = [];
+      const L = ["Tarik napas pelan.", "Tahan sebentar.", "Buang napas pelan."];
+      for (let i = 0; i < 9; i++) napas.push(setTimeout(() => bilang(L[i % 3]), 2000 + i * 5000));
+      napas.push(setTimeout(() => bilang("Selesai. Semoga lebih tenang."), 48000));
+      bilang("Kita latihan napas tiga putaran. Duduk santai. Ucapkan “stop latihan” untuk berhenti.");
+    },
+    fokus() {
+      clearInterval(fokus);
+      fokus = setInterval(async () => {
+        if (speaking || game) return;
+        const h = await KONDISI.bacaSemua(["T", "L"]);
+        if (h.offline) return;
+        if (h.L && h.L.tk === "gelap") return bilang("Ruangannya gelap. Nyalakan lampu supaya matamu tidak cepat lelah.");
+        if (h.T !== null && h.T >= 31) bilang("Ruangannya panas. Buka ventilasi atau nyalakan kipas, lalu minum.");
+      }, 5 * 60000);
+      bilang("Mode fokus aktif. Setiap 5 menit aku cek cahaya dan suhu, dan hanya bicara kalau terlalu gelap atau panas. Ucapkan “stop mode fokus” untuk berhenti.", "semangat");
+    }
+  };
+  window.kondisiJawab = function (kode, opsi) { return F[kode] ? F[kode]() : lama(kode, opsi); };
+
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const n = String(isEN() ? enToId(ucapan) : ucapan).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (game || (typeof quiz !== "undefined" && quiz)) return asli(ucapan);
+    const ok = () => { lastSaid = n; log("📝 " + ucapan); };
+    let m;
+    if (suit) {
+      const aktif = Date.now() < suit; suit = 0;
+      if (aktif && /^(batu|gunting|kertas)$/.test(n)) {
+        const robot = acak(["batu", "gunting", "kertas"]), menang = { batu: "gunting", gunting: "kertas", kertas: "batu" };
+        ok(); return bilang(`Aku pilih ${robot}. ${robot === n ? "Seri!" : menang[n] === robot ? "Kamu menang!" : "Aku menang!"} Ucapkan “main suit” untuk ulang.`, "semangat");
+      }
+    }
+    if ((m = n.match(/^(?:tambah|tambahkan) tugas (.+)$/))) {
+      ok(); if (tugas.length >= 20) return bilang("Daftar penuh. Hapus satu tugas dulu.");
+      tugas.push(m[1]); simpan(); return bilang(`Tugas “${m[1]}” disimpan.`);
+    }
+    if (/^(daftar tugas|tugasku|apa tugasku|bacakan tugas)$/.test(n)) { ok(); return F.daftartugas(); }
+    if (/^hapus semua tugas$/.test(n)) { ok(); tugas = []; simpan(); return bilang("Semua tugas dihapus."); }
+    if ((m = n.match(/^(?:hapus tugas|selesai tugas) (?:nomor )?(\d+)$/))) {
+      ok(); const x = tugas[m[1] - 1];
+      if (!x) return bilang("Nomor tugas itu tidak ada.");
+      tugas.splice(m[1] - 1, 1); simpan(); return bilang(`Mantap, “${x}” sudah dihapus.`);
+    }
+    if (/^(main |ayo )?(suit|batu gunting kertas)$/.test(n)) { ok(); return F.suit(); }
+    if ((m = n.match(/^(?:tolong )?(?:pilih|pilihkan)(?: aku| saya)? (.+?) atau (.+)$/))) { ok(); return bilang(`Aku pilih ${acak([m[1], m[2]])}.`); }
+    if (/^(latihan (napas|nafas|pernapasan))$/.test(n)) { ok(); return F.napas(); }
+    if (/^(stop|berhenti|hentikan) latihan( napas| nafas)?$/.test(n)) { ok(); napas.forEach(clearTimeout); napas = []; return bilang("Latihan dihentikan."); }
+    if (/^(mode fokus|mulai fokus)( belajar)?$/.test(n)) { ok(); return F.fokus(); }
+    if (/^(stop|matikan|hentikan) (mode )?fokus( belajar)?$/.test(n)) { ok(); clearInterval(fokus); return bilang("Mode fokus dimatikan."); }
+    asli(ucapan);
+  };
+})();
+</script>
+<script>
+/* ===== V14: sesuai perangkat (8 sentuh, RTC, DHT11, DFPlayer, ESP32) + jadwal pelajaran ===== */
+(function () {
+  const asli = processUtterance, KUNCI = "robovox_jadwal";
+  const HARI = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"];
+  let jadwal = {};
+  try { jadwal = JSON.parse(localStorage.getItem(KUNCI)) || {}; } catch (e) {}
+  const simpan = () => { try { localStorage.setItem(KUNCI, JSON.stringify(jadwal)); } catch (e) {} };
+  const bilang = (t, emo) => say(emo || "senang", t);
+
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const n = String(isEN() ? enToId(ucapan) : ucapan).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (game || (typeof quiz !== "undefined" && quiz)) return asli(ucapan);
+    const ok = () => { lastSaid = n; log("📝 " + ucapan); };
+    const ilmu = /\b(apa itu|jelaskan|pengertian|definisi|fungsi|cara|kenapa|beda|harga|wiring|pasang)\b/.test(n);
+    if (!ilmu && /\b(cek|baca) (pir|gerak|gerakan)\b|^(sensor )?(pir|gerak)$|\bdeteksi (gerak|gerakan|orang)\b|\bada (orang|gerakan)\b/.test(n)) {
+      ok(); return bilang("Robot ini tidak memakai sensor gerak. Yang bisa kubaca adalah suhu, kelembapan, cahaya, dan sentuhan.", "bingung");
+    }
+    if (n === "tebak angka") return asli("tebak angka rahasia");
+    let m;
+    if ((m = n.match(/^(?:tambah|tambahkan) jadwal (?:hari )?(senin|selasa|rabu|kamis|jumat|sabtu|minggu) (.+)$/))) {
+      ok(); const d = m[1]; jadwal[d] = (jadwal[d] || []).concat(m[2]).slice(0, 12); simpan();
+      return bilang(`Jadwal ${d} ditambah: ${m[2]}.`);
+    }
+    if ((m = n.match(/^hapus jadwal (?:hari )?(senin|selasa|rabu|kamis|jumat|sabtu|minggu)$/))) { ok(); delete jadwal[m[1]]; simpan(); return bilang(`Jadwal ${m[1]} dihapus.`); }
+    if ((m = n.match(/^(?:apa )?(?:jadwal|pelajaran)(?: pelajaran)?(?: hari)? (ini|besok|senin|selasa|rabu|kamis|jumat|sabtu|minggu)(?: apa)?$|^(besok|hari ini) (?:ada )?pelajaran apa$/))) {
+      ok(); const k = m[1] || m[2], besok = k === "besok";
+      const d = HARI.includes(k) ? k : HARI[(new Date().getDay() + (besok ? 1 : 0)) % 7];
+      return bilang(jadwal[d] && jadwal[d].length ? `Jadwal ${d}: ${jadwal[d].join(", ")}.` : `Jadwal ${d} masih kosong. Ucapkan “tambah jadwal ${d}” lalu nama pelajarannya.`);
+    }
+    asli(ucapan);
+  };
+})();
+</script>
+<script>
+/* ===== V15: PEMILAH TUJUAN BERBASIS KATA (satu kata per kata kunci) + tes komponen ===== */
+(function () {
+  const asli = processUtterance, lama = window.kondisiJawab;
+  const W = s => s.split(" ");
+  const OBJEK = {
+    suhu: W("suhu temperatur temperature hawa"), lembap: W("kelembapan kelembaban lembap lembab humidity"),
+    cahaya: W("cahaya pencahayaan ldr terang gelap"), dht: W("dht dht11"), jam: W("rtc ds1302 jam"),
+    sentuh: W("sentuh sentuhan touch ttp223"), layar: W("layar oled display"), suara: W("speaker dfplayer suara mp3"),
+    esp: W("esp esp32 mikrokontroler"), semua: W("semua komponen perangkat robot")
+  };
+  const NAMA = { suhu: "suhu", lembap: "kelembapan", cahaya: "cahaya", dht: "sensor DHT11", jam: "jam RTC", sentuh: "sensor sentuh", layar: "layar OLED", suara: "DFPlayer dan speaker", esp: "ESP32", semua: "semua komponen" };
+  const ASAL = { suhu: "sensor DHT11", lembap: "sensor DHT11", cahaya: "LDR", dht: "DHT11", jam: "RTC DS1302", sentuh: "sensor sentuh", layar: "OLED", suara: "DFPlayer", esp: "ESP32" };
+  /* [tujuan, bobot, kata] */
+  const TUJUAN = [
+    ["tes", 3, W("tes test uji mengetes menguji ngetes periksa diagnosa diagnosis")],
+    ["cek", 2, W("cek berapa baca bacakan ukur lihat pantau sekarang")],
+    ["apa", 2, W("jelaskan jelasin penjelasan pengertian definisi")],
+    ["fungsi", 2, W("fungsi fungsinya kegunaan manfaat tugasnya")],
+    ["kerja", 3, W("kerja kerjanya bekerja prinsip mekanisme")],
+    ["pasang", 3, W("pasang memasang wiring sambung menyambung rangkai rangkaian pin")],
+    ["rusak", 3, W("rusak error eror gagal bermasalah")]
+  ];
+  const LEWAT = new Set(W("alarm timer stopwatch tambah hapus jadwal tugas game main suit tebak laporan jemur jemuran mode fokus ingatkan pengingat nyalakan matikan hidupkan tampilkan tunjukkan atur setel naikkan turunkan kecilkan besarkan volume kunci harga beli proyek kode program contoh beda perbedaan kamu animasi mendidih maksimal minimal tertinggi terendah"));
+  const LABEL = { tes: "mengetes", cek: "mengecek", apa: "mendengar penjelasan", fungsi: "tahu fungsi", kerja: "tahu cara kerja", pasang: "tahu cara memasang", rusak: "tahu solusi masalah" };
+  const KALIMAT = { apa: "apa itu ", fungsi: "fungsi ", kerja: "cara kerja ", pasang: "cara pasang " };
+  let tunggu = null;
+  const bilang = (t, e) => say(e || "senang", t);
+  const nyambung = () => typeof isConnected !== "function" || isConnected();
+  const kirim = p => { const c = state.commands.find(x => x.payload === p) || { payload: p, label: p }; return sendCommand(c); };
+
+  async function tes(o) {
+    if (!nyambung()) return bilang("ESP32 belum tersambung, jadi komponen belum bisa dites. Sambungkan dulu di Setelan.", "bingung");
+    if (o === "sentuh") { await kirim("TOUCH_INFO"); return bilang("Sentuh satu per satu 8 sensornya dan perhatikan responsnya di robot."); }
+    if (o === "layar") { await kirim("OLED_WINK"); return bilang("Lihat OLED. Kalau wajah berkedip, layarnya bekerja. Kalau tidak, periksa VCC, GND, SDA, dan SCL."); }
+    if (o === "suara") { await kirim("BEEP"); return bilang("Aku mengirim bunyi uji. Kalau robot diam, periksa speaker, kartu microSD, serta kabel TX dan RX."); }
+    if (o === "jam") { await kirim("OLED_JAM"); return bilang("Jam RTC ditampilkan di OLED. Cocokkan dengan jam di HP."); }
+    if (o === "esp") { await kirim("STATUS"); return bilang("Permintaan status sudah dikirim ke ESP32."); }
+    const perlu = o === "cahaya" ? ["L"] : o === "semua" ? ["T", "H", "L"] : ["T", "H"];
+    const h = await KONDISI.bacaSemua(perlu);
+    if (h.offline) return bilang("Sensor tidak merespons. Periksa sambungan ESP32.", "bingung");
+    const hasil = perlu.map(k => ({ T: "suhu", H: "kelembapan", L: "cahaya" })[k] + (h[k] === null || h[k] === undefined ? " tidak merespons" : " normal"));
+    bilang("Hasil tes: " + hasil.join(", ") + (o === "semua" ? ". OLED, suara, dan sentuh bisa dites satu per satu, misalnya “tes layar”." : "."));
+  }
+  function lakukan(t, o) {
+    if (t === "tes") return tes(o);
+    if (t === "cek") {
+      if (o === "suhu" || o === "lembap" || o === "cahaya") return lama(o);
+      if (o === "jam") return tryTime("jam berapa");
+      return tes(o);
+    }
+    lastProcessed = { text: "", at: 0 };
+    if (t === "rusak") return asli(ASAL[o] + " tidak berfungsi");
+    asli(KALIMAT[t] + ASAL[o]);
+  }
+  window.kondisiJawab = function (kode, opsi) { return kode === "teskomponen" ? tes("semua") : lama(kode, opsi); };
+
+  function pilah(n) {
+    const w = n.split(" ").map(x => x.replace(/^(.{3,}?)(nya|kah|lah)$/, "$1"));
+    if (w.length > 9 || w.some(x => LEWAT.has(x))) return false;
+    let obj = Object.keys(OBJEK).filter(o => w.some(x => OBJEK[o].includes(x)));
+    if (obj.length > 1) obj = obj.filter(o => o !== "semua");
+    if (obj.length > 1 && obj.includes("dht")) obj = obj.filter(o => o !== "dht");
+    if (obj.length !== 1) return false;
+    const o = obj[0], skor = {};
+    TUJUAN.forEach(([t, b, k]) => w.forEach(x => { if (k.includes(x)) skor[t] = (skor[t] || 0) + b; }));
+    if (/\bapa itu\b|\bitu apa\b/.test(n)) skor.apa = (skor.apa || 0) + 3;
+    const u = Object.entries(skor).sort((a, b) => b[1] - a[1]);
+    if (!u.length || (o === "semua" && u[0][0] !== "tes")) return false;
+    const total = u.reduce((s, x) => s + x[1], 0), persen = x => Math.round(100 * x[1] / total);
+    log(`🧩 Objek: ${NAMA[o]} · ` + u.map(x => `${x[0]} ${persen(x)}%`).join(", "));
+    if (u[1] && persen(u[0]) < 65) {
+      tunggu = { o, t: [u[0][0], u[1][0]], sampai: Date.now() + 45000 };
+      bilang(`Apakah kamu mau ${LABEL[u[0][0]]} ${NAMA[o]} (${persen(u[0])}%), atau ${LABEL[u[1][0]]} (${persen(u[1])}%)? Jawab “satu” atau “dua”.`, "bingung");
+    } else lakukan(u[0][0], o);
+    return true;
+  }
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    const n = String(isEN() ? enToId(ucapan) : ucapan).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (game || (typeof quiz !== "undefined" && quiz)) return asli(ucapan);
+    if (tunggu) {
+      const t = tunggu; tunggu = null;
+      const i = /^(ya|iya|satu|1|pertama)$/.test(n) ? 0 : /^(dua|2|kedua)$/.test(n) ? 1 : -1;
+      if (i >= 0 && Date.now() < t.sampai) { log("📝 " + ucapan); return lakukan(t.t[i], t.o); }
+    }
+    lastSaid = n;
+    if (pilah(n)) { log("📝 " + ucapan); return; }
+    asli(ucapan);
+  };
+  const MASALAH = {
+    "RTC DS1302": "Periksa kabel CLK, DAT, RST, VCC, dan GND sesuai program. Pastikan baterai cadangan terpasang dan jam sudah pernah diatur.",
+    "DFPlayer Mini": "Periksa catu daya 5V, GND bersama, kabel TX dan RX, serta speaker di SPK1 dan SPK2. Format kartu microSD FAT32 dan beri nama berkas berurutan, misalnya 0001.mp3.",
+    "sensor sentuh": "Periksa VCC, GND, dan kabel SIG tiap sensor, pastikan pinnya sama dengan program, dan jauhkan kabel sinyal dari sumber gangguan."
+  };
+  FAQ_KB.forEach(c => { if (MASALAH[c.n] && !c.m) c.m = MASALAH[c.n]; });
+  /* satu frasa untuk dua tujuan: “ada petir” hanya untuk obrolan cuaca */
+  state.commands.forEach(c => { if (c.payload === "ANIM_PETIR") c.keywords = [].concat(c.keywords).filter(k => k !== "ada petir"); });
+})();
+</script>
+<style>
+.dial{display:block;margin:0 auto 10px;width:min(230px,70vw)}
+.dial .bg{fill:var(--surface);stroke:var(--border);stroke-width:3}
+.dial line{stroke:var(--text);stroke-linecap:round}
+.ukur{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.cincin{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--surface-3) 0)}
+.cincin b{line-height:1.2;width:76%;aspect-ratio:1;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:1.05rem}
+.kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.85rem}
+.kal i{font-style:normal;padding:6px 0;border-radius:8px}.kal .kini{background:var(--accent);color:var(--bg);font-weight:700}
+.besar{font-size:2rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0 8px}
+.tombol{display:flex;flex-wrap:wrap;gap:8px}.tombol .btn{flex:1 1 90px}
+.warna{width:44px;height:44px;border-radius:50%;border:3px solid var(--border);cursor:pointer}
+</style>
+<script>
+/* ===== V16: tawaran lanjutan + tampilan Jam, Info, Setelan ===== */
+(function () {
+  const el = id => document.getElementById(id);
+  const ambil = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const taruh = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  /* tawaran lanjutan: suhu -> kelembapan -> cahaya, lalu berhenti */
+  const LANJUT = { suhu: ["lembap", "kelembapan"], lembap: ["cahaya", "cahaya"] };
+  let tawaran = null, cek = null;
+  window.tawarkan = function (kode) {
+    clearInterval(cek); tawaran = null;
+    const l = LANJUT[kode]; if (!l) return;
+    const awal = talkCount, mulai = Date.now();
+    cek = setInterval(() => {
+      if (Date.now() - mulai > 20000) return clearInterval(cek);
+      if (talkCount === awal || speaking || game) return;
+      clearInterval(cek);
+      if (/gagal|belum|tidak/i.test((el("tA") || {}).textContent || "")) return;
+      tawaran = { kode: l[0], sampai: Date.now() + 25000 };
+      say("senang", `Mau sekalian cek ${l[1]}?`);
+    }, 700);
+  };
+  const asli = processUtterance;
+  processUtterance = function (ucapan) {
+    if (speaking) return;
+    clearInterval(cek);
+    const t = tawaran; tawaran = null;
+    if (t && Date.now() < t.sampai) {
+      const n = String(ucapan).toLowerCase().replace(/[^a-z ]/g, "").trim();
+      if (/^(ya|iya|boleh|mau|oke|ok|yes|lanjut)( dong| deh| boleh)?$/.test(n)) { log("📝 " + ucapan); return window.kondisiJawab(t.kode); }
+      if (/^(tidak|enggak|nggak|gak|no|tidak usah|tidak perlu)$/.test(n)) { log("📝 " + ucapan); return say("senang", "Oke."); }
+    }
+    asli(ucapan);
+  };
+
+  const depan = (tab, html) => { const s = el("tab-" + tab); if (s) s.insertAdjacentHTML("afterbegin", html); };
+  const tombol = list => `<div class="tombol">${list.map(([t, a]) => `<button class="btn btn-ghost btn-sm" data-a="${a}">${t}</button>`).join("")}</div>`;
+
+  depan("jam", `<svg class="dial" viewBox="-50 -50 100 100" role="img" aria-label="Jam analog"><circle class="bg" r="47"/>
+    ${[...Array(12)].map((_, i) => `<line y1="-43" y2="-39" stroke-width="1.5" transform="rotate(${i * 30})"/>`).join("")}
+    <line id="jJam" y2="-24" stroke-width="3.5"/><line id="jMnt" y2="-35" stroke-width="2.5"/><line id="jDtk" y2="-38" stroke-width="1" style="stroke:var(--amber)"/><circle r="2.5" fill="var(--accent)"/></svg>`);
+  el("tab-jam").insertAdjacentHTML("beforeend", `<div class="card"><h3>Stopwatch</h3><div id="swT" class="besar">00:00.0</div>${tombol([["Mulai / jeda", "sw"], ["Ulang", "swr"]])}</div>
+    <div class="card"><h3>Timer cepat</h3>${tombol([1, 5, 10, 25].map(m => [m + " menit", "timer " + m + " menit"]))}</div>
+    <div class="card"><h3 id="kalJudul"></h3><div id="kal" class="kal"></div></div>`);
+  depan("info", `<div class="card"><h3>Ruangan sekarang</h3><div class="ukur">${[["T", "Suhu"], ["H", "Lembap"], ["L", "Cahaya"]].map(([k, t]) => `<div><div class="cincin" id="c${k}" style="--v:0;--c:var(--${k === "T" ? "amber" : k === "H" ? "accent" : "success"})"><b id="v${k}">–</b></div>${t}</div>`).join("")}</div>
+    <div id="ukurKet" class="help mt-8">Ketuk Perbarui untuk membaca sensor.</div>${tombol([["Perbarui", "ukur"]])}</div>`);
+  const WARNA = ["#2ee6d6", "#ffb547", "#8b9dff", "#ff7eb6"];
+  depan("setelan", `<div class="card"><h3>Tampilan dan profil</h3><div class="tombol">${WARNA.map(w => `<button class="warna" style="background:${w};flex:0 0 44px" data-a="w${w}" aria-label="Warna ${w}"></button>`).join("")}</div>
+    <div class="field mt-12"><label for="namaKu">Nama panggilanmu</label><input id="namaKu" maxlength="20" placeholder="misalnya Budi"/></div></div>
+    <div class="card"><h3>Tes komponen</h3>${tombol(["suhu", "ldr", "layar", "speaker", "sensor sentuh", "rtc"].map(x => ["Tes " + x, "tes " + x]))}</div>`);
+
+  const warna = w => { const r = document.documentElement.style; r.setProperty("--accent", w); r.setProperty("--accent-soft", w + "24"); taruh("robovox_warna", w); };
+  if (ambil("robovox_warna")) warna(ambil("robovox_warna"));
+  el("namaKu").value = state.settings.userName || "";
+  el("namaKu").onchange = e => { state.settings.userName = e.target.value.trim(); saveState(); };
+
+  let swMulai = 0, swSimpan = 0;
+  async function ukur() {
+    el("ukurKet").textContent = "Membaca sensor…";
+    try {
+      const h = await KONDISI.bacaSemua(["T", "H", "L"]);
+      if (h.offline) throw 0;
+      const L = h.L ? (h.L.p ?? ({ gelap: 10, redup: 35, terang: 75 })[h.L.tk]) : null;
+      [["T", h.T, h.T * 2, "°"], ["H", h.H, h.H, "%"], ["L", L, L, "%"]].forEach(([k, v, p, u]) => {
+        const ok = Number.isFinite(v);
+        el("v" + k).textContent = ok ? Math.round(v) + u : "–"; el("c" + k).style.setProperty("--v", ok ? Math.min(100, p) : 0);
+      });
+      el("ukurKet").textContent = "Diperbarui pukul " + new Date().toLocaleTimeString("id-ID");
+    } catch (e) { el("ukurKet").textContent = "Sensor belum terbaca. Atur koneksi ESP32 di Setelan."; }
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-a]"); if (!b) return;
+    const a = b.dataset.a;
+    if (a === "ukur") ukur();
+    else if (a === "sw") { if (swMulai) { swSimpan += Date.now() - swMulai; swMulai = 0; } else swMulai = Date.now(); }
+    else if (a === "swr") { swMulai = 0; swSimpan = 0; }
+    else if (a[0] === "w") warna(a.slice(1));
+    else { if (a.startsWith("tes ") && typeof switchTab === "function") switchTab("utama"); processUtterance(a); }
+  });
+  let tglKal = "";
+  setInterval(() => {
+    const d = new Date(), det = d.getSeconds(), mnt = d.getMinutes();
+    [["jJam", (d.getHours() % 12) * 30 + mnt / 2], ["jMnt", mnt * 6], ["jDtk", det * 6]].forEach(([i, r]) => el(i).setAttribute("transform", `rotate(${r})`));
+    const ms = swSimpan + (swMulai ? Date.now() - swMulai : 0);
+    el("swT").textContent = `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${(ms % 60000 / 1000).toFixed(1).padStart(4, "0")}`;
+    if (tglKal !== d.toDateString()) {
+      tglKal = d.toDateString();
+      const awal = new Date(d.getFullYear(), d.getMonth(), 1).getDay(), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      el("kalJudul").textContent = d.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+      el("kal").innerHTML = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map(x => `<b>${x}</b>`).join("") + "<i></i>".repeat(awal) +
+        [...Array(n)].map((_, i) => `<i class="${i + 1 === d.getDate() ? "kini" : ""}">${i + 1}</i>`).join("");
+    }
+  }, 100);
+})();
+</script>
+<style id="fontVictory">
+@font-face{font-family:"Victory Striker Sans Demo";src:url(data:font/otf;base64,T1RUTwANAIAAAwBQQ0ZGIG8PppsAAAb8AAAav0RTSUcAAAACAAA5vAAAAAhHREVGABQAlgAAJrQAAAAWR1BPU2iyb6gAACbMAAARDkdTVUIZ7iGGAAA33AAAAd5PUy8yZU/++wAAAUAAAABgY21hcOhGELAAAAP4AAADBGhlYWQrnwKcAAAA3AAAADZoaGVhCYkDygAAARQAAAAkaG10eAAxEQgAAAGgAAACWG1heHAAllAAAAABOAAAAAZuYW1llvoJEwAAIbwAAATWcG9zdP+fADIAACaUAAAAIAABAAAAAQAAtNX5dF8PPPUAAwPoAAAAAOPU374AAAAA5CveOAAK/r0EfQUJAAAAAwACAAAAAAAAAAEAAAUJ/r0AAASbAAD/2wR9AAEAAAAAAAAAAAAAAAAAAACWAABQAACWAAAABAG4AZAABQAEAooCWAAAAEsCigJYAAABXgAyASwAAAAAAAAAAAAAAACAAACrAAAACgAAAAAAAAAAUFlSUwDAAAAhIgUJ/r0AAAUJAUMAAAABAAAAAAH0ArwAAAAgAAMA+gAAAAAAAAD6AAAA+gAAAN8AHgGsAB4DPQAeAbgAHgKpAB4B9AAeAOEAHgE7AB4BOwAeAZoAHgGTAB4A4QAeAZMAHgDfAB4CTwAeAbgAHgEOAB4BuAAeAbgAHgG4AB4BuAAeAbgAHgGgAB4BuAAeAbgAHgDfAB4A4QAeAcUAHgGTAB4BxQAeAbgAHgRpAB4BwgAeAbgAHgG4AB4BuAAeAYYAHgGGAB4BuAAeAbgAHgDIAB4BuAAeAbgAHgGGAB4CgAAeAbgAHgG4AB4BuAAeAbgAHgG4AB4BuAAeAdYAHgG4AB4BzAAeAvgAHgHCAB4BzAAeAaQAHgE7AB4CTwAeATsAHgKWAB4BkwAeAQ0AHgHCAB4BuAAeAbgAHgG4AB4BhgAeAYYAHgG4AB4BuAAeAMgAHgG4AB4BuAAeAYYAHgKAAB4BuAAeAbgAHgG4AB4BuAAeAbgAHgG4AB4B1gAeAbgAHgHMAB4C+AAeAcIAHgHMAB4BpAAeAa4AHgDIAB4BrgAeAkUAHgDfAB4BuAAeAggAHgH+AB4BzAAeAMgAHgJqAB4BvgAeBJsAHgEiAB4CIAAeAZQAHgSbAB4BkwAeAaEAHgGTAB4BHAAeAR4AHgENAB4ClAAeAN8AHgD/AAoAuAAeAR4AHgIgAB4DMQAeAyEAHgNnAB4BuAAeAYYAHgGoAB4BqAAeAN8AHgGhAB4A3gAeAfwAHgG4AB4B9wAeAnYAHgDhAB4A4QAeAOEAHgGsAB4BrAAeAawAHgHPAB4BUwAeAqsAHgFHAB4BRwAeAf8AHgKeAB4AAAADAAAAAwAAAiYAAQAAAAAAHAADAAEAAAImAAYCCgAAAAABAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAEAAUABgAHAAgACQAKAAsADAANAA4ADwAQABEAEgATABQAFQAWABcAGAAZABoAGwAcAB0AHgAfACAAIQAiACMAJAAlACYAJwAoACkAKgArACwALQAuAC8AMAAxADIAMwA0ADUANgA3ADgAOQA6ADsAPAA9AD4APwBAAEEAQgBDAEQARQBGAEcASABJAEoASwBMAE0ATgBPAFAAUQBSAFMAVABVAFYAVwBYAFkAWgBbAFwAXQBeAF8AYABhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI8AcABjAGQAaACQAHUAAABuAGoAlQB0AGkAAAAAAAAAAABxAAAAAABmAAAAAAAAAAAAAAAAAGsAeQAAAAAAAAB+AGIAbQAAAH8AAAAAAGwAegCRAAAAAAAAAAAAAAAAAIcAiACMAI0AiQCKAAAAAAAAAAAAAACUAJIAkwAAAAAAAAB2AIsAjgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAIUAbwAAAIIAgwB3AAAAhACBAAQA3gAAACgAIAAEAAgAAAANAH4ArAC0AL8BkgLHAtwDvCAUIBogHiAgICIgJiA6IKwhIv//AAAAAAANACAAoQCuALYBkgLGAtkDvCATIBggHCAgICIgJiA5IKwhIv//AAH/9f/j/8EAAP+//u0AAAAA/MoAAAAAAADgb+Bu4GsAAN/o33MAAQAAAAAAAAAAACAAAAAAACgAKgAAAC4AMAA0AAAAAAAAADIAAAAAAAAAbgBvAHAAcQByAHMAdACAAIEAggCDAIQAhQCHAIgAiQCKAIsAjACNAI4AkgCTAQAEAgABAQEbVmljdG9yeVN0cmlrZXJTYW5zRGVtby1SZWcAAQEBMPgfAPggAfghDAD4IgL4IwP4GAT7EQwDHAAKHP69HAR9HAUJBfe9D/hgEa0cEccSAAkBAQgPFhonVY6rxHVuaTAwMDB1bmkwMDBEdW5pMDNCQ0V1cm9WZXJzaW9uIDEuMDAwVmljdG9yeSBTdHJpa2VyIGlzIGEgdHJhZGVtYXJrIG9mIGFod2Vwcm9qZWN0LkNvcHlyaWdodCBcKGNcKSAyMDI1IGJ5IGFod2Vwcm9qZWN0LiBBbGwgcmlnaHRzIHJlc2VydmVkLlZpY3RvcnkgU3RyaWtlciBTYW5zIERlbW8gUmVnVmljdG9yeSBTdHJpa2VyIFNhbnMgRGVtbwAAAQGHAQABBgBoAAAJNwB8AABCIABnAABkAACgAABmAACDAACqAACLAABqAACXAAClAACAAAChAACcAACkAACpAAB9AABzAAByAACFAACWAACPAAB4AACeAACbAACjAAB7AABlAAB+AACIAACCAACEAACHAAB/AAGJAABvAACJAABBAAAIAAB1AABpAAB3AAB2AABwAAB0AAB5AABrAQGKAACZAACWAgABAAMABgAIAAoAKwAtAIgAsQEvAXcBeQGJAZkByQHPAdEB1wHmAfcB+QIRAjgCaAKHAqACugLYAzcDbAN+A5YDswPBA98EFASxBLMEtQS3BLkEuwS9BL8EwQTDBMUExwTJBMsEzQTPBNEE0wTVBNcE2QTbBN0E3wThBOME5QT3BQsFHwU9BVEFZgVoBWoFbAVuBXAFcgV0BXYFeAV6BXwFfgWABYIFhAWGBYgFigWMBY4FkAWSBZQFlgWYBZoF0AXdBhEGUgZ/BrIG5AdqB5wHtAgRCCAIcAihCLMIzgkoCTUJNwlFCZoKAQoYCj0KSgpxCokKzArbCxgLfgwkDHgMegyNDKAMqgysDNsNHA1KDVoNag1+DYANgg22DbgNwQ3nDgcOKA4yDjoOhA7LPA773Q48DjwOIYv3N/pQdxKpRgoT0LT3cBX3IPoX+yAGE+CA/qEVIQoOTQr4iKB294T3DPhL9wz3XHcBqfmVA9UW9yAGwfeEOwpV+4Q7CsH3hAX3EvcMJwbu+EsF9xL3DCeVCvsglQr7EvsM7wYo/EsF+xD7DO0G9zr3DBXu+Es7Cij8SwUOfwr4LvfocwoT0PBjxzugHtn7ID0HE+g7dmNPJnEKE9Ams0/bdh6SCg739Izv99jw0u/32PCIdxKp4b7h90PhvuET74CpFvcgBvh1Rwr8dfxFlAoT94DHU6lUU1NtTx7h+9UV97wHlJiQmJiXhoIe+7wHgn+Gfn5+kJQe98z9AZQKx1OpVFNTbU8e4fvVFfe8B5SYkJiYl4aCHvu8B4J/hn5+fpCUHg73PyIK+ETv9/kqCvhq+LwV7/uOOAr3lW4K+1kHTZpdqWsebWt8XU0a+6QHKQr3/gf7hPwSFffgOgoevfwSBmp7emlqepysHg5bCnkKSjgK+vOECv7LBy0KHg58CswxCvrLgwr+8ygKSgYO3PrzdwH3L+8D95P68xUnNwZEuFU33Vc5VsE30rgFN+/fB9Jewd85wN2/Vd9EXgUO1fiGagoOXArV+IaCCg4hi/c3Aan3NwOp3RUhCg73micK+KcDqRb3IAb4G0cKDj0KUKB2+nslCu8jCveEFvrz+2b7DNH+ewcOIgr6DSoKqfeiFfui+BD3DPuE9wIH95H3hPcSaAr7kfuE+xL7jxoOIAr4Tu/3+SoK9yr4vBXRegr7HwcpCveuB8l8uW2rHqmrmrnJGvdZbAr7lSgKRQYOoHb38PcM+R93MAr4Lhb68/sg/R9ZOAr47fsg/NmRCiAK+E7v9+9mCvfv94T3DPwQ/Mv3UnoKBw4gCvhO7/f5Zgr3xwZwCvcg/Z8V+By9B4kKDuKgdvp7JAr3+APbFvcgBvc6+nsF9wz7+PsM92wHDiAK+Dr3DPf5Kwr3mgfQeb1mqh6wqp290Br3WS4K+1kHRp1ZsGweZmx5WUYa9yD7rhX31joKrZt6ah771gdqeXpraXucrB74sgT3lQetnJusrJx7aR77lacKaXucrB4OIAr4A+/4RCsK+YsuCvukBy0KHr370QZqenpqaXucrB73M/sgB/cg98gV9+AHLwr8Elk4Cg4hi/c39+ZFCgOp3RVeSAq4awoj+In3NwGr9zcDq92ZCkQKnJyZoKUaawr3ECwK+B0DqfjDFffV+8LT6/tu92H3bvdhQ+sFDtX3vvcM24IK++v7XEIK9xAsCvgdA/g7+MMV+9X3wEMr9277Yftu+2HTKwUOi/c3+eL3DBKp9yBlRgp+9yATyPcj+AYV+yr3IPcCBxPk95H3E6VoChPIpAoT0ID7tBUhCg75tJL3DPcW9wxN9wz3zPcM9xH3DBKq9wz3HvcM94T3Dfdk9wwTv4D56PdrFVVE+wFp+wj80L/59fjA+GF7/MH7OBsmifeP9wIf0vtnBxPfgPvtg/z297kb7s3Q7bUfE7+AS6y/Xt336YD5sfz3/WBX/uX5cBv3HPcds9PqH7uvQ+sFE9+A/CX3EhX7E4f4BvdTG+UG+16CU/s8NhsOWQpKCk8KUwphCj4KTApkCngKVApeCnQKWApjCj0KUQpOCksKSQppCloKZQpWClUKXQpgCnkK+wccBMP3B/cM+5Mc+k0HDveaJwr4pwP4xRb8G0cK+Bv+8wUOfAr3kxwFs/uT+wz3Bxz7PfsHBg734TQK+O4D9+D68xX7wvvV60P3Yfdu92H7bevTBQ7V+wz3DAGp9+sDqRb7DPfr9wwHDk80CvdlA/cH+vMVNjb3EPsQ4OAFDlkKSgpPClMKYQo+CkwKZAp4ClQKXgp0ClgKYwo9ClEKTgpLCkkKaQpaCmUKVgpVCl0KYAp7Cvcl+FUV/EIHLQoezPcMSgZpe5ysH/gfB95uwlKmHsSmqMLeGvgfhAr8QigKSvsMzAYzCg6WCksV9yAcBN/7IAYOewr3sfhVFaybnK0ezPcMSgZpe5ysH/hCgwr8Hwc4qFTEcB5ScG5UOBr8HygKSvsMzDEKDveQ+Hn3DS33DRKp+J0ToPi7+KkVVPYFcVpmg2obE2BPXqZGG15VgGZBH8IgBaW8sJOsGxOgx7hw0Bu4wZaw1R8OIaB2+lD3NxKpRgoT0LT6FxX+F/cg+hcHE+D7K/ceFV9ICre4ZrBeX2ZmXh4Ofwqp95gVJrNP23YeE9CSCveO+yD7oiYK+RMHjAoT0PBjxzugHtn7ID0HE+g7dmNPJhoO91MiCvd09wz4tSUK9wI1CgP3Ahb4EPcM+4T3dPcsBor3DAX7K/iDBm8K/G87+wzbBw73SfgQ7/cx72V3tHcS2O73Me8TvKn4NhXfNszLBYCjpIWlG6WlkZekH8tL4N9LzKK7i8J0uxnLzDbfTEwFE8yXc3GQcRsTvHFxhn9yH0rLNzbLS3Rbi1KiWxn0oBVtqYq9qqoIE8ybm5+Snxufn4R7mh+qbItabGwIfHx3g3cbd3eTmnsfDvcXoHb3bfcM2/cM90WHCvcF/NoFOvsM8jsk+wzy+233IPdt7/cMJ9vv9ww7BvT42qAKlgr5HxX3IPio+yAGHPshBPcg+Kj7IAYO97WcCveqIwr44Pg4cwr3E0zK+xP7CUxWIIIe+wyIUEv7D3EKLQr3CcrA9pQe9wyPxsr3Dxr8NvgkFcYHqJibpI8ekvuE932e+4saTwdufntyhx6E94b7fXf3ixoO9wn6UEUKx3YK93MWIQoO+eYiCtnX+M/X2SQK9wz31OPL4/fTUAr31PuFFTqyY9zcsrPcHvcyM/s/B3aBgHV2gJagHviPB6CWlqChlYB2Hvs+4/cxB9xkszo6ZGM6Hg5k+P7R+EN3Aan3egP3S/heFdgGVvkpBfsQBlb9KQXSBpj3NAXDBljRFaL3raL7rQUO92ssCvh4A/eLfQr8J/vAhgoO1vnZJQr3fvcfA6n6URX7DPdgIvcgB4r3dQUO+eYiCvg61/dz2NwkCvcM99Lly+X30VAK99L7/BXl9+qrBqGVf3Yf+8nl97AHt3+rc58eo5+Xq7ca9wwH3GK0Oh77Dgbl+8AV93OrB6GVgHYf+zIHdoF/dR4O1fp7JAr36wOp+vNCClcK1fdZ9wz3SWoKJvvBQgpe+F7R+KbSAanexd4Dqfj9Ffsz93TR+yHMB7uXtqO0Hs/3BgWktJe2uhq6B9ZmsEBAZmZAHjne6QeelJWfnpWBeB5oB1t/YHNjHkf7BwVzYn5hWxoOYPhe0veVxvdp0gGp3sfeA/D5phW1Bp+VgXcf+1kHd4GBd3eBlZ8e6jg4Bz+wZtfWsbDXHvc2B6+Cp3meHp2elKawGvcJB9dlsEA/ZmY/Hjje6geflZWfn5WBdx77LQd4gYB3HmEGDk80CvdlA/cu+vMV+xD7EOA29xD3EAUO99+gdvqP7wH3ovcg2yMK+C4W+o/b/o/3IPrz/C4HMgof/BuRCiH4cUUKA6n4wxUhCg5B+9fvAfci8QP2wxVN+zYFaPcIsTn7URsnB/eXqPdE5fsTH6nYBQ77Jfqs0gHS3gP3LvheFfkp+xBEtPziBw5g+FfS+KzSAanex94DqfjIFT+xZtbXsLDXHvhYB9ZmsT9AZWVAHt78ZBX4cAeelZafn5WAeB78cAd3gYF3d4GVnx4O92ssCvh4dwr4J/fChQoO+HygdvdVzfmuzQHQ2PhD2MPYA/mnFvj/Pvv8bwd4gpSeH/fgPvvVB0SuadEep/tVBvzI+IifCqz8iJ4KDvhsi834hc34PM0B0Nj4M9jD2AP4xfcpFfsp92bN+xnIB7iXs6KxHsv2BaKxlrS3GrcH0WiuRUVoaEUePtjjB52UlZ6dlYF5HmsHXn9idGUeSyAFdGWAY14a/F/7KZ4K/Cv8/58KDviyoHb3Vc33hc73hcL3W86BdxKp2cPZ+BnYw9gT+8Ds+bwVsgaelIF5H/tNB3iCgnh4gpSeHuM9PgdErmjS0q6u0h73Kweug6V6nB6cnZOlrRr3AgfSaK5ERGhoRB4+2eMHnpSUnp6Ugnge+yMHeYKBeB5kBsb98xXbBhP3wPhX+vMFOwb3fv7zFfj/Pvv8bwd4gpSeH/fgPvvVB0SuadEep/tVBg4iCvni9zcSqfcgcvc3+yv3IHD3IBPI9735ixX3Kvsg+wIHE+SkCjwHKQr3H/sg+zMmCsYHE8j3kfcTpfePGhPQlve0FbhmsF9eZmZeX7BmuDwKHg4+Cp0K+vMV+0v7VutD4ebhMOvTBQ6dCvnpFfdJ91Yr0zUwNeYrQwUOIfpQ9zcBqXYKDlcKIPt47vcqdgGp8AP3BtMV+yH7J8j7M/cxG6Kjj5KmH3HrBYZ3eoh9G0ORzMvPHw73R/p08jvzkXcSqfhUE7D4cvqdFVznBXVha4NuGxNwV2WjUBtkXYFrSx+6LwWitquSqBsTsL6ydMYbsbmUq8sfDiAKLHb6+XcSqTUKE3ip+zEV9yD3KwYTuIianIqdG5gK+j/7IP5TJgr6U/sgBw73QviGJAr4T0MK+E/3DAcO98H4hiQK+M5DCvjO9wwHDiOjCvc5E8D3VYEKiAoeE8A8Ch8OWwpcCu6jCvgE+zn3NxPQ+CCBChPQiAo8Ch77XxamfqJ3mh6urlq8NjYFenp9dnEaX7BmuDwKHg5NCu5I93qPCt1SCvca+gglCvc1Iwr3NUsV9yD6SPcY9wz7GPdH+yD7R/sX+wz3FwYOlfg396sBqferA6n4wxU+ykzX2MrK2NdMyj4/TEw/Hg739ov3NwGp9zfO9zfO9zcUcKndFSEK93oWIQr3ehYhCg6JLAr3nwOpfQoOiSwK9593Cg73SiAK97X3DNv3DG6o97b3DBLwNQoT3vD3SBUpCveO+yD7oiYK94PG9wxQBxPu28YHE973DFD3hG0K+3BEBxPu+wzSO0T7DNIHDvfp+Vp39/vRAfcA3fcF3PdD3AP5FPhpFfke+wIHUfwtUPgtBfsC/R7c99wGwPvcBdAGwPfcBfvcB/xXFt342NnR+4JF2QYOgZX685UG+yCLB/cMCu8L0qiftgwMs5a8DA34TBT33RWtEwCIAgABAAUADAAQABQAGAAcACcALAAwADYAOwBAAEcATgBUAF4AZABoAG8AdQB7AIEAhgCLAJIAmgCgAKUAqgCyAL8AyADTAN4A4QDpAPEA+AD/AQYBDQFCAWgBlQG4AcIB4wH2AjcCWwJ5ApUCtgLjAwcDQQNyA6gDvQPHA9AD6gQLBB4ESARZBGAEhQSoBLoEwwTQBNkE+AUTBRsFKwUvBTMFPwVLBVgFagV4BYwFlQWfBacFsQW+BcYF2gXlBeoF9AYIBhQGJwYyBj0GSQZcBm8GewaGBo0GnQauBrgGwgbMBtsG5AbtBvsHBAcSBx8HLAc0BzgHQAdMB1cHYAdpB3QHfweGB40HlwehB6oHswe8B8KB9wwLXkgKuI4KC4v3DAv3IAMLJQqpC/cMAQsHant6aWp6nKweC6B2NAoLpwoeCy0KoQoeC/cMMAoL9wx1Cgv3lfjuAakL+xPKTPcTCzkKMgoeC6ycnKytm3pqHgsBqTUKAwsGmAoL+xNMTPsTC62bemofC/rzdwGpC/cg7/cgCwX7DAYLvQczCgsHaXucrB8LB/cTTMr7EwsHrJucrQsF9yAGC7ewsLcLIAr6FysKXwrIoHb4qJMK9yD4qIoKOQoe+1IG9yALnJyZoKUat2awXgsHanp6aml7nKweC6UKDgOp+P4V+wwLaGi8WuDgBQv3NwGp9zcL9zf7LPcgC/rzBfsgBguwZre4sLALnArvIwr4LveYFdx21GLQHvsI91YFYtB21Nwaxm4KPAc6oEK0Rh73CPtWBbRGoEI6gAopCg6K9wz4MfcM9+8qCqmKFfdSMQr3kXIK/nwV+DE3CvvNKApZ+Kl+Cp92oXb4qPcM9+/3DBKpNQoTfBO8qYoV9yD4qb0GMwoTfPx29yD4TnIK/Gd+CiAK+Dn3DPf6Kwr4a/tR+wy8/AcmCvmzBy8K+xX3IPcBLgoO7vrzd48K+qJSCvqFKgqp90gV+xDHTPcOiB7Y+xb3DdJR7AWxqp++0RpfCiAK+hcrCveO+yD7oiYK+bNtCg73DAOp+MQV+8n3j/uP98n3yPeP94/3yffI+4/3j/vI+8n7j/uP+8ge9wwW94b3WfdZ94f3hvdZpgqmCvdZ94ceC6B29/D3DPi77zAKqRb3IPfwvTEK+Bs/Cv0fFfi7Nwr8VygKDmIKE7BACl9mZl8e918WcJh0n3weRApACl9mZl8eDiIK+gMqCqkW91IxCvl3Pwr+exX6AzcK/Z8oCg4gCvoNKgr4LvdIFfo/++j7DPdc/dtBCvcW+yD7AgcpCg73DScK+BqiCvcX/NP7F/y0BfcMBtD3tM37tAX3Gwb7F/jT9xf4tDYKRvu0BQ74QycK+VCLCrf4Vbn8VQX3Zgbl+vM2CkP+EzP6EzYKM/4TBQ7j+Y/v9zHvAanv9zHvA/dl+vQVKTo7KSfcPO3u2tvu7DzcKB88+0YVta6vt7auaGBeaGlgX2iutx4O98snCvcg98AjCvj2Fvrz+1IHJ/1PJ/lPBftS/vP3IPjEBuX8xAX3DAbl+MQF/MQHDvcNoHb3ovcM+W13Aan4GgP3thb3FgYx+vMF+2YGMf7zBfcMBqH3ogXrBjT3DBWy+HSy/HQFDiAK+oV3dQr6P/sg/lMmCvpT+yAHDiP683eaCvqiZwojSPd6mgrdZwr3F6B2+V6HCvcb/UsF/Dz3IPg8B/cR+UugCpAK+JgG7/yYOwr7DPj99wz4igX7Fgb7AvxjBfhj+yAHDvmLLgr3IP2fFfmzBy8K/bMmCg7mIgr6AyQK9/wD95P6exX7df4DBfsM9/z3DPt1B/d1+gMF9wz7/PsMBw7IIgr4MJMK9973DPtS+DCKCpkKE8BECgsnCvcW9wz3FgOpFvcW+QIG7/0CBfcq+vP7Fv0CBif5AgX7KgYOoHb4qPcM+Gd3MAqpFvcg+Kjv/Kj3IPrz+yD8Zyf4Z/sgBg73FycK+CSLCuX68zYKRf36BQ4rCveuOQoeWQtiCkAKHhOgX2ZmXx8O948a2mwKUAcL9yGgdvp7JQr3OSMK9zkW9yD6e/cb9wz8LvsM9xsGDiUK9xf3IEMK8fsD9yD3A/D3DCX3BPsg+wQHC44K+IkEIQoOLgr7H/cg9zM6CqycemoeCwdvCgsHcAoLjAr3E0zK+xMyCh4LjQr3E0zK+xMyCh4LGjwH+5H3hKP7j4AKCwfQeb1mqh6wqp290Br3Tz8KCxX3kfuEc/ePGsYHjQoLyCIK+nt3lwr33vcM+1L6e/sgBg4wCqn3SBUpCgv3NwOp+qIVIQoLA/e9+MOFCgv7FZAK+vP7IAYOmwqpIwr3sfs+FfcMCwaJCvcz+yAL8Ps/9wz4uvcM+LolCvcl9yAU4AubCvclIwqp+z4VC/jDhgoLFffvNwr7iygKDov3Uvl391ISqfcgd/cgd/cgE+gLGk9BCvc0+yD7IAcL+l4Vpn6id5oeE6Curlq8NjYFCyQK9+sDqfj+pQoLOQoeSvsMzAYzCgs6Ch7M9wxKBjIKHwsV+073wDor9xL7YfsS+2HcKwULFfdO+8Lc6/sS92H3EvdhOusFC3f4PXcB9zn3IKIKC3p6fXZxGl+wZrgLMwr76kEKC/cg9wz7IPfv91L3DPveBg4D9z768xX7IAbl/vMF93AGCy8K+6H3IPeNBwsvCvsz9yD3HwcLt2awXl9mZl8eCxKp+AT8Avc3s/c3E7CrCycKIwqpFvcgCwctCh69+/AGDj33INkHE+jboLPH8BoL9wz37/cMlwoLFVDDbcPCw6nGHvfuBwsGuPdcBfsgBl77XAUL+xVLHATfAan3IAOpCwGp9yADqRYLoQofCxVwmHSffB4LEqn3Ofs39zcToKsLffs+9wwcBMMlCgsgCvoXJAr3IAvqNAr4AAP3aQsV2wb4V/rzBTsGCxX4//sISbL8vQcLNgpF/CkFDvcTysr3EwsD9zn68xX7GwYL+vN3Eqn3N/s3C/uR+xNx+48aCxX7DPfr9wwHC/tZ+4b7h/tZCwdqe3ppCwAAAAATAOoAAQAAAAAAAQAZAAAAAQAAAAAAAgAHABkAAQAAAAAABAAdACAAAQAAAAAABQANAD0AAQAAAAAABgAaAEoAAwABBAkAAABuAGQAAwABBAkAAQAyANIAAwABBAkAAgAOAQQAAwABBAkAAwBwARIAAwABBAkABAA6AYIAAwABBAkABQAaAbwAAwABBAkABgA0AdYAAwABBAkABwBcAgoAAwABBAkACAAWAmYAAwABBAkACQAaAnwAAwABBAkACgBuApYAAwABBAkACwAmAwQAAwABBAkADAAmAyoAAwABBAkADQCcA1BWaWN0b3J5IFN0cmlrZXIgU2FucyBEZW1vUmVndWxhclZpY3RvcnkgU3RyaWtlciBTYW5zIERlbW8gUmVnVmVyc2lvbiAxLjAwMFZpY3RvcnlTdHJpa2VyU2Fuc0RlbW8tUmVnAEMAbwBwAHkAcgBpAGcAaAB0ACAAKABjACkAIAAyADAAMgA1ACAAYgB5ACAAYQBoAHcAZQBwAHIAbwBqAGUAYwB0AC4AIABBAGwAbAAgAHIAaQBnAGgAdABzACAAcgBlAHMAZQByAHYAZQBkAC4AVgBpAGMAdABvAHIAeQAgAFMAdAByAGkAawBlAHIAIABTAGEAbgBzACAARABlAG0AbwBSAGUAZwB1AGwAYQByAFYAZQByAHMAaQBvAG4AIAAxAC4AMAAwADAAOwBQAFkAUgBTADsAVgBpAGMAdABvAHIAeQBTAHQAcgBpAGsAZQByAFMAYQBuAHMARABlAG0AbwAtAFIAZQBnADsAMgAwADIANQA7AEYATAA4ADQAMgBWAGkAYwB0AG8AcgB5ACAAUwB0AHIAaQBrAGUAcgAgAFMAYQBuAHMAIABEAGUAbQBvACAAUgBlAGcAVgBlAHIAcwBpAG8AbgAgADEALgAwADAAMABWAGkAYwB0AG8AcgB5AFMAdAByAGkAawBlAHIAUwBhAG4AcwBEAGUAbQBvAC0AUgBlAGcAVgBpAGMAdABvAHIAeQAgAFMAdAByAGkAawBlAHIAIABpAHMAIABhACAAdAByAGEAZABlAG0AYQByAGsAIABvAGYAIABhAGgAdwBlAHAAcgBvAGoAZQBjAHQALgBhAGgAdwBlAHAAcgBvAGoAZQBjAHQARABpAGQAYQAgAEEAaABsAHUAZABkAGkAbgBDAG8AcAB5AHIAaQBnAGgAdAAgACgAYwApACAAMgAwADIANQAgAGIAeQAgAGEAaAB3AGUAcAByAG8AagBlAGMAdAAuACAAQQBsAGwAIAByAGkAZwBoAHQAcwAgAHIAZQBzAGUAcgB2AGUAZAAuAHcAdwB3AC4AYQBoAHcAZQBwAHIAbwBqAGUAYwB0AC4AYwBvAG0AdwB3AHcALgBhAGgAdwBlAHAAcgBvAGoAZQBjAHQALgBjAG8AbQBQAGUAcgBzAG8AbgBhAGwAIABVAHMAZQAKAFAAbABlAGEAcwBlACAAdgBpAHMAaQB0ACAAdwB3AHcALgBhAGgAdwBlAHAAcgBvAGoAZQBjAHQALgBjAG8AbQAgAHQAbwAgAG8AYgB0AGEAaQBuACAAYQAgAGMAbwBtAG0AZQByAGMAaQBhAGwAIABsAGkAYwBlAG4AcwBlAC4AIAAAAAMAAAAAAAD/nAAyAAAAAAAAAAAAAAAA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AAAAAAAAAAAAAAAAAAD/6wAA//D/8P/mAAAAAAAA//D/4f/wAAAAAAAAAAD/8P/w//D/8P/w//AAAAAAAAAAAAAA/+b/zAAAAAAAAAAAAAAAAAAAAAD/8P/w/8z/8P/w//AAAAAAAAAAAAAA/+b/zAAA/70AAAAA/8L/xwAAAAAAAAAAAAAAAAAAAAD/6wAA//D/8P/mAAAAAAAA//D/5v/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AAAAAAAAAAAAAAAAD/5v/m/+b/5v/m/+YAAAAAAAAAAAAA/73/zAAAAAAAAAAAAAAAAAAAAAD/8P/w//D/8P/w//D/fv/w/7f/t/+t/7f/sv/XAAAAAAAAAAAAAP/MAAAAAAAAAAAAAAAAAAD/8AAA//D/8P/mAAAAAAAA//D/5v/wAAAAAAAAAAAAAAAA/8cAAAAAAAD/5gAA//D/8P/mAAAAAAAA/+L/5v/w/8IAAAAAAAAAAAAAAAAAAAAAAAD/8AAA//D/8P/mAAAAAAAA//D/5v/wAAAAAAAAAAAAAAAAAAAAAAAAAAD/5gAA//D/8P/mAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/8AAA//D/8P/m/+b/5gAA//D/5v/wAAAAAAAAAAD/8P/r/9z/8P/w//AAAAAAAAAAAAAA/8z/twAA/70AAAAA/73/0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AAAAAAAAAAAAAAAAD/8P/w/9H/8P/w//AAAAAAAAAAAAAA/+b/5gAA/70AAAAA/8z/5gAAAAD/8P/w/9H/8P/w//AAAAAAAAAAAAAA/+b/5gAA/70AAAAA/8z/5gAAAAD/5v/m/+H/5v/m/+YAAAAAAAAAAAAA/9z/wgAAAAAAAAAAAAAAAAAAAAD/5v/m/9z/5v/m/+YAAAAAAAAAAAAA/9z/1gAA/70AAAAA/73/zAAAAAD/8P/w//D/8P/w//AAAAAAAAAAAAAA/9z/zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/vQAA/8z/zP+9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8IAAAAA/+b/xwAA/+b/5v/cAAAAAAAA/+b/3P/cAAAAAAAAAAAAAAAA/7cAAAAA/+b/twAA/+b/5v/MAAAAAAAA/9z/wv+3AAAAAAAAAAAAAAAAAAAAAAAAAAD/wgAA/+b/5v/MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/vQAA/+b/5v/cAAAAAAAAAAAAAAAAAAAAAAAAAAIAFAAOABEAAAAdAB4ABAAgACAABgAjACoABwAtAC8ADwAyAD0AEgBEAEoAHgBNAE8AJQBSAF0AKABhAGEANABlAGYANQBqAGoANwBuAG4AOAB2AHYAOQB7AH0AOgB/AH8APQCGAIgAPgCLAIsAQQCOAI4AQgCQAJEAQwABAA4AhAAYABcAGAAXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaABoAAAAYAAAAAAAZAAEAAgADAAQABQAGAAcAAAAAAAgACQAKAAAAAAALAAwADQAOAA8AEAARABIAEwAUABUAFgAAAAAAAAAAAAAAAAABAAIAAwAEAAUABgAHAAAAAAAIAAkACgAAAAAACwAMAA0ADgAPABAAEQASABMAFAAVABYAAAAAAAAAGAAAAAAAAAAYABUAAAAAAAAAGQAAAAAAAAAZAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAABsAGwAbAAAABgAAAAAAAAAAAAAAAAARABgAGAAAAAAAFwAAAAAAFwAAABgAFwABAAUAkQAUAAAAAAAAAAAAFAAAAAAAFAAMABIADAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATABMAAAAMAAAAAAANAA8AAAABAAAAAAAAAAIAAAAAAAMAAAAAAAAAAAAEAAAABQAAAAYABwAIAAkACgAQAAsAEQAAAAAAAAAUAAAAFAAPAAAAAQAAAAAAAAACAAAAAAADAAAAAAAAAAAABAAAAAUAAAAGAAcACAAJAAoAEAALABEAAAAAAAAADAAAAAAAAAAMAAsAAAAAABQADQAUAAAAFAANABQAFAAAABQAFAAUAAAADAAAABQAFAAAAA4ADgAOAAAAAAAUABQAFAAUAAAAFAAAAAwADAAUABQAEgAUABQAEgAAAAwAEgAAAAAAAAAUAAAAAQAAAAoAVADmAANERkxUABRncmVrACZsYXRuADgABAAAAAD//wAEAAAAAwAGAAkABAAAAAD//wAEAAEABAAHAAoABAAAAAD//wAEAAIABQAIAAsADGFhbHQASmFhbHQAUGFhbHQAVmZyYWMAXGZyYWMAYmZyYWMAaG9yZG4Abm9yZG4AdG9yZG4AenN1cHMAgHN1cHMAhnN1cHMAjAAAAAEAAAAAAAEAAAAAAAEAAAAAAAEAAgAAAAEAAgAAAAEAAgAAAAEAAwAAAAEAAwAAAAEAAwAAAAEAAQAAAAEAAQAAAAEAAQAFAAwAFAAcACQALgABAAAAAQAqAAEAAAABADgABAAAAAEARgAGAAAAAgByAJYAAQAAAAEAsAACAAwAAwB4AHIAcwABAAMAFAAVABYAAgAMAAMAeAByAHMAAQADABQAFQAWAAEALAACAAoAIAACAAYADgB8AAMAEgAVAHsAAwASABcAAQAEAH0AAwASABcAAQACABQAFgADAAEAEgABABwAAAABAAAABAACAAEAEwAcAAAAAQACACQARAADAAEAEgABABwAAAABAAAABAACAAEAEwAcAAAAAQACADIAUgACAA4ABABrAHkAawB5AAEABAAkADIARABSAAAAAAABAAAAAQ==) format("opentype");font-display:swap;unicode-range:U+0000-0025,U+0027-00D6,U+00D8-00F6,U+00F8-FFFF}
+html:not([data-font="bawaan"]) body,html:not([data-font="bawaan"]) body *,html:not([data-font="bawaan"]) input,html:not([data-font="bawaan"]) textarea,html:not([data-font="bawaan"]) select,html:not([data-font="bawaan"]) button{font-family:"Victory Striker Sans Demo","Sora",-apple-system,"Segoe UI",Roboto,sans-serif!important;letter-spacing:.02em}
+html[data-angka="jelas"]:not([data-font="bawaan"]) body .clk-time,html[data-angka="jelas"]:not([data-font="bawaan"]) body .besar,html[data-angka="jelas"]:not([data-font="bawaan"]) body .cincin b{font-family:"Sora",-apple-system,sans-serif!important;letter-spacing:0}
+</style>
+<style id="uiStudio">
+/* ===== V17: Studio Tampilan ===== */
+html[data-tema="terang"]{--bg:#eef2fb;--surface:#fff;--surface-2:#f3f6fd;--surface-3:#dfe6f6;--border:#cfd8ee;--text:#16203a;--text-dim:#52607f;--text-dimmer:#8794b3;--shadow:0 6px 22px rgba(40,60,120,.14)}
+html[data-tema="amoled"]{--bg:#000;--surface:#0b0b10;--surface-2:#14141c;--surface-3:#1f1f2b;--border:#26263a}
+html[data-tema="senja"]{--bg:#1a1030;--surface:#24173f;--surface-2:#2f1f52;--surface-3:#3d2a68;--border:#4a3478}
+html[data-tema="hutan"]{--bg:#08201a;--surface:#0f2e25;--surface-2:#143c31;--surface-3:#1d5042;--border:#24604f}
+body{background:var(--bg)!important;transition:background .4s}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(60% 40% at 15% 0%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),
+  radial-gradient(50% 40% at 90% 20%,color-mix(in srgb,var(--amber) 16%,transparent),transparent 70%);animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(0,4%,0) scale(1.12)}}
+html[data-latar="grid"] body::before{background:linear-gradient(var(--border) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--border) 1px,transparent 1px) 0 0/28px 28px;opacity:.35;animation:none}
+html[data-latar="polos"] body::before{display:none}
+#topbar,.tabbar,nav{background:color-mix(in srgb,var(--bg) 82%,transparent)!important;backdrop-filter:blur(14px)}
+.card{border-radius:var(--r);transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--accent)}
+html[data-kartu="kaca"] .card{background:color-mix(in srgb,var(--surface) 62%,transparent);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+html[data-kartu="garis"] .card{background:transparent;border:1.5px solid var(--border)}
+.btn{transition:transform .12s,filter .2s}.btn:active{transform:scale(.95)}.btn:hover{filter:brightness(1.12)}
+.tab-panel:not(.hidden){animation:masuk .35s ease both}
+@keyframes masuk{from{opacity:0;transform:translateY(10px)}}
+.clk-time{display:block;line-height:1.3!important;padding:.12em .1em .06em;overflow:visible;background:linear-gradient(90deg,var(--accent),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important}
+html[data-anim="mati"] *,html[data-anim="mati"] *::before{animation:none!important;transition:none!important}
+html[data-wajah="analog"] .clock{display:none}html[data-wajah="digital"] .dial{display:none}
+.seg{display:flex;background:var(--surface-3);border-radius:var(--r-pill);padding:3px;gap:2px;margin:4px 0 10px}
+.seg button{flex:1;padding:7px 4px;border-radius:var(--r-pill);font-size:.8rem;color:var(--text-dim);transition:all .2s}
+.seg button.on{background:var(--accent);color:var(--bg);font-weight:700;box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 50%,transparent)}
+.lbl{font-size:.78rem;color:var(--text-dim);letter-spacing:.04em;text-transform:uppercase}
+</style>
+<script>
+(function () {
+  const KEY = "robovox_ui", DEF = { tema: "malam", kartu: "kaca", sudut: "sedang", teks: "normal", latar: "aurora", anim: "hidup", wajah: "dua", font: "victory", angka: "sama", warna: "" };
+  let u = Object.assign({}, DEF);
+  try { Object.assign(u, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const R = { tajam: ["4px", "3px"], sedang: ["14px", "10px"], bulat: ["24px", "16px"] }, T = { kecil: "13.5px", normal: "15px", besar: "17px" };
+  function terap() {
+    const h = document.documentElement, st = h.style;
+    ["tema", "kartu", "latar", "anim", "wajah", "font", "angka"].forEach(k => h.dataset[k] = u[k]);
+    st.setProperty("--r", R[u.sudut][0]); st.setProperty("--r-sm", R[u.sudut][1]); document.body.style.fontSize = T[u.teks];
+    if (u.warna) { st.setProperty("--accent", u.warna); st.setProperty("--accent-soft", u.warna + "24"); }
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", u[b.dataset.k] === b.dataset.v));
+    try { localStorage.setItem(KEY, JSON.stringify(u)); } catch (e) {}
+  }
+  const seg = (k, judul, opsi) => `<div class="lbl">${judul}</div><div class="seg">${opsi.map(([v, t]) => `<button data-k="${k}" data-v="${v}">${t}</button>`).join("")}</div>`;
+  document.getElementById("tab-setelan").insertAdjacentHTML("afterbegin", `<div class="card"><h3>🎨 Studio tampilan</h3>
+    ${seg("tema", "Tema", [["malam", "Malam"], ["terang", "Terang"], ["amoled", "Hitam"], ["senja", "Senja"], ["hutan", "Hutan"]])}
+    ${seg("kartu", "Gaya kartu", [["kaca", "Kaca"], ["solid", "Solid"], ["garis", "Garis"]])}
+    ${seg("sudut", "Sudut", [["tajam", "Tajam"], ["sedang", "Sedang"], ["bulat", "Bulat"]])}
+    ${seg("teks", "Ukuran teks", [["kecil", "Kecil"], ["normal", "Normal"], ["besar", "Besar"]])}
+    ${seg("latar", "Latar", [["aurora", "Aurora"], ["grid", "Grid"], ["polos", "Polos"]])}
+    ${seg("wajah", "Tampilan jam", [["analog", "Analog"], ["digital", "Digital"], ["dua", "Keduanya"]])}
+    ${seg("font", "Font", [["victory", "Victory Striker"], ["bawaan", "Bawaan"]])}
+    ${seg("angka", "Angka jam dan pengukur", [["sama", "Sama dengan font"], ["jelas", "Lebih jelas"]])}
+    ${seg("anim", "Animasi", [["hidup", "Hidup"], ["mati", "Mati"]])}
+    <div class="lbl">Warna aksen sendiri</div><input type="color" id="uiWarna" style="width:100%;height:42px;border:0;background:none;margin:4px 0 10px">
+    <button class="btn btn-ghost btn-sm" id="uiReset" style="width:100%">Kembalikan bawaan</button></div>`);
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".seg button");
+    if (b) { u[b.dataset.k] = b.dataset.v; terap(); }
+    if (e.target.id === "uiReset") { u = Object.assign({}, DEF); ["--accent", "--accent-soft"].forEach(v => document.documentElement.style.removeProperty(v)); terap(); }
+  });
+  document.getElementById("uiWarna").value = /^#[0-9a-f]{6}$/i.test(u.warna) ? u.warna : "#2ee6d6";
+  document.getElementById("uiWarna").oninput = e => { u.warna = e.target.value; terap(); };
+  terap();
+})();
 </script>
 </body>
 </html>
